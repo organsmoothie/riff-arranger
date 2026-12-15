@@ -708,7 +708,7 @@ function renderSel(){
   const acts=(lk,mu,one,n)=>`<div class="ra">${one?`<button id="bPlay" aria-label="Play this part" title="Play just this part, from its place in the song">${I(playing&&playing.part?'stop':'play')}</button>`:''}${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the part before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the part after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>${one?`<button class="sw" id="bSwap" aria-label="Swap with the riff in the browser" title="Swap this part with the riff in the browser" ${bk&&bk!==b?.key?'':'disabled'}>${I('swap')}</button>`:''}</div>`;
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff for this part" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff for this part" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
-    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' parts'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
+    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' parts'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
   else if(!b){el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
@@ -834,7 +834,14 @@ function copySel(){if(!ms.size)return false;clip=selBlocks().map(b=>({...bdata(b
 function pasteAt(idx,items){const nb=items.filter(c=>riffs.has(c.key)).map(c=>({...c,id:nid++}));if(!nb.length)return;push();blocks.splice(idx,0,...nb);ms=new Set(nb.map(b=>b.id));sel=nb.at(-1).id;anchor=nb[0].id;all();save()}
 function paste(){if(!clip.length){toast('Nothing copied yet');return}const j=lastSelIdx();pasteAt(j<0?blocks.length:j+1,clip)}
 function dupSel(){if(!ms.size)return;pasteAt(lastSelIdx()+1,selBlocks().map(b=>({...bdata(b),locked:false,sec:undefined,sn:undefined})))}
-function reps(d){if(!ms.size)return;push();selBlocks().forEach(b=>b.reps=Math.min(16,Math.max(1,b.reps+d)));all();save()}
+function secRep(cs){const S=blocks.slice(cs.a,cs.z),n=S.length,g=(b,i)=>[b.key,b.reps,b.bpm||0,b.muted?1:0,i?b.gap||0:0].join();
+  for(let p=1;p<=n;p++){if(n%p)continue;if(S.every((b,i)=>g(b,i%p===0?0:1)===g(S[i%p],i%p===0?0:1)))return {p,n:n/p}}return {p:n,n:1}}
+function setSecReps(N){const cs=curSec();if(!cs||ms.size<2)return false;N=Math.max(1,Math.min(16,N));const {p,n}=secRep(cs);if(N===n)return true;
+  push();const base=blocks.slice(cs.a,cs.a+p),out=[];
+  for(let k=0;k<N;k++)base.forEach((b,j)=>out.push(k?{...b,id:nid++,sec:undefined,sn:undefined,locked:false,gap:j?b.gap:0}:b));
+  out.forEach(b=>{if(b.sec===undefined)delete b.sec;if(b.sn===undefined)delete b.sn;if(!b.gap)delete b.gap});
+  blocks.splice(cs.a,cs.z-cs.a,...out);ms=new Set(out.map(b=>b.id));sel=out.at(-1).id;anchor=out[0].id;all();save();return true}
+function reps(d){if(!ms.size)return;{const cs=curSec();if(cs&&ms.size>1){setSecReps(secRep(cs).n+d);return}}push();selBlocks().forEach(b=>b.reps=Math.min(16,Math.max(1,b.reps+d)));all();save()}
 function lockSel(){if(!ms.size)return;push();const v=selBlocks().some(b=>!b.locked);selBlocks().forEach(b=>b.locked=v);all();save()}
 function nudge(d){
   if(!ms.size)return;
@@ -1266,15 +1273,15 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
   if(k==='tpo'){const same=sb.every(x=>eb(x)===eb(sb[0])),c=same?col(eb(sb[0])):'var(--ink)';pPop.style.setProperty('--c',c);
     h=`<h3>Tempo</h3><div class="pr"><button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button></div>`+
       (sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first part</button>`:'');}
-  else{const same=sb.every(x=>x.reps===sb[0].reps),n=same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
-    h=`<h3>Repeats</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+n:'mixed'}</span><button data-a="rp">+</button></div>`}
+  else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
+    h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+n:'mixed'}</span><button data-a="rp">+</button></div>`}
   pPop.innerHTML=h;const r=pPop._r,w=pPop.offsetWidth,ht=pPop.offsetHeight;pPop.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';pPop.style.top=(r.bottom+8+ht>innerHeight-8?Math.max(8,r.top-ht-8):r.bottom+8)+'px'}
 pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   if(a==='type'){pPop.hidden=true;return typeTempo()}
   if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
   else if(a==='rst')tempoReset();else if(a==='match')tempoMatch();
   else if(a==='rm')reps(-1);else if(a==='rp')reps(1);
-  else if(a[0]==='r'){const n=+a.slice(1);push();selBlocks().forEach(b=>b.reps=n);all();save()}
+  else if(a[0]==='r'){const n=+a.slice(1);if(!setSecReps(n)){push();selBlocks().forEach(b=>b.reps=n);all();save()}}
   pRender()});
 document.addEventListener('pointerdown',e=>{if(!pPop.hidden&&!e.target.closest('#pPop,#tNum,#bRep,#askDlg'))pPop.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pPop.hidden){pPop.hidden=true;e.stopPropagation()}},true);
