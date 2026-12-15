@@ -133,6 +133,19 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 10px;width:5.5em}
 #songName{flex:1;width:auto;min-width:8em}
 .small{font-size:13px;color:var(--mu);margin:6px 0 0}
+.songbar{padding:6px max(16px,3vw);border-bottom:1px solid var(--ln);background:#0f0c0b}
+.sbh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.sbt{border:0;background:none;font:500 15px Oswald,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:0 6px;gap:8px}
+.sbt .chev{width:0;height:0;border:5px solid transparent;border-left:7px solid currentColor;border-right:0;transition:transform .15s}
+.sbt[aria-expanded=true] .chev{transform:rotate(90deg)}
+.sbt #songCount{text-transform:none;letter-spacing:0;color:var(--mu)}
+.sbc{display:flex;gap:4px;align-items:center}.sbc input{width:min(240px,40vw)}
+.sbc>*,.sbc #songName{min-height:34px;height:34px;font-size:13px;padding-top:0;padding-bottom:0}.sbc button.ib{width:36px}
+#songBody .song .sl{min-height:44px}
+@media(pointer:coarse){.sbc>*{min-height:44px;height:44px}.sbc button.ib{width:44px}}
+#songBody{padding:8px 0 4px}#songBody[hidden]{display:none}
+#songList{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 10px}
+#songBody #songNote{margin:8px 0 0}
 .song{display:flex;gap:6px;align-items:stretch;margin-top:8px}
 .song .sl{flex:1;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 12px;text-align:left;white-space:normal;min-height:52px}
 .song .sl b{font-weight:600}
@@ -280,6 +293,13 @@ button.lcd{cursor:pointer;min-width:64px}
     <button id="wavBtn" class="exp" data-ic="wave" title="Export the arrangement as an MP3 (muted parts stay silent, no click)">Export audio</button>
   </div>
 </header>
+<section class="songbar" id="songBar">
+  <div class="sbh">
+    <button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button>
+    <span class="sbc"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button><button id="codeIn">Load a code</button></span>
+  </div>
+  <div id="songBody" hidden><div id="songList"></div><p class="small" id="songNote"></p></div>
+</section>
 <div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
   <div class="tg">
     <button id="tpoNow" class="lcd" title="Tempo at the playhead. Click to change it from here">120.0</button>
@@ -327,13 +347,6 @@ button.lcd{cursor:pointer;min-width:64px}
     <div class="card" id="notes">
       <h2>Song notes</h2>
       <textarea id="songNotes" rows="3" aria-label="Song notes" placeholder="Structure ideas, who plays what, what still needs fixing…"></textarea>
-    </div>
-    <div class="card">
-      <h2>Songs</h2>
-      <div class="row"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button></div>
-      <div class="row"><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="codeIn">Load a code</button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button></div>
-      <p class="small" id="songNote"></p>
-      <div id="songList"></div>
     </div>
   </section>
 </main>
@@ -698,6 +711,7 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
+  $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songBody').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songNote').textContent='Songs save on this computer. Right-click (or long-press) a song to share, rename, duplicate or delete it.';
   $('#songList').innerHTML=list.length?list.map(({id,s})=>`<div class="song${id===loadedId?' cur':''}"><button class="sl" data-load="${esc(id)}"><b>${esc(s.name)}</b><em>${s.blocks.length} part${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</em></button><button class="${delArm===id?'arm':'x'}" data-del="${esc(id)}" aria-label="Delete ${esc(s.name)}">${delArm===id?'Delete?':'×'}</button></div>`).join('')
     :'<p class="small">No songs saved yet. Build an arrangement and press Save.</p>';
@@ -972,6 +986,7 @@ $('#oSmooth').onchange=e=>{opt.smooth=e.target.checked;renderOpts();save()};
 $('#oReps').onchange=e=>{opt.reps=e.target.checked;save()};
 $('#oOnce').onchange=e=>{opt.once=e.target.checked;save()};
 $('#go').onclick=randomise;
+$('#songTog').onclick=()=>{opt.songsOpen=!opt.songsOpen;renderSongs();save()};
 $('#rndOpt').onclick=e=>{e.stopPropagation();const p=$('#rndPop'),o=p.hidden;p.hidden=!o;$('#rndOpt').classList.toggle('on',o);$('#rndOpt').setAttribute('aria-expanded',o)};
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw')){$('#rndPop').hidden=true;$('#rndOpt').classList.remove('on');$('#rndOpt').setAttribute('aria-expanded',false)}});
 
