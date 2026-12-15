@@ -4,6 +4,11 @@ A browser app for the band **To the Grave** (Sydney deathcore). It arranges the 
 
 Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). The user works from `C:\Users\nicmc\Desktop\RIFF ARRANGER` (a copy of this repo's files; not a git clone yet). Open `index.html` there, or run `Make desktop shortcut.bat` for an app-window shortcut. An older copy also sits on the T7 drive at `J:\TEMP (SEND ACROSS)\CLAUDE\Riff Arranger\`. Keep the desktop folder in step with `index.html` after each change.
 
+## Names the user uses
+- **Riffs** box = the left box (`#sel`, code calls it the Part box): the selected timeline riff(s) or section.
+- **Browse** box = the right box (`#binList`, the riff browser / deck).
+- On screen, timeline items are called riffs, not parts. Code still says blocks/parts.
+
 ## How to work with the user
 - Be a creative collaborator: a fellow guitarist and producer. Suggest musical improvements, and point out what DAW users expect (Bitwig, Guitar Pro, Ableton).
 - If an ask can be read more than one way, ask with 2–4 concrete options and give your recommendation first. If you make a musical or design call yourself, say so plainly.
