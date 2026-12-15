@@ -355,7 +355,7 @@ button.lcd{cursor:pointer;min-width:64px}
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
   <div class="sbh">
     <span class="sgw"><button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button></span>
-    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="codeIn" class="ib" data-ic="up" aria-label="Import song" title="Import a song or playlist code (or Ctrl+V a link anywhere)"></button></span>
+    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="newSong" class="ib" data-ic="plus" aria-label="New song" title="New song: name it and start from a fresh roll"></button><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="codeIn" class="ib" data-ic="up" aria-label="Import song" title="Import a song or playlist code (or Ctrl+V a link anywhere)"></button></span>
   </div>
   <div class="loads">
     <label hidden><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
@@ -1543,6 +1543,10 @@ async function shareSong(name,p){
 async function hashSong(){if(/(song|list)=RIFF[01P]1?-/.test(location.hash)){const t=decodeURIComponent(location.hash);history.replaceState(null,'',location.pathname+location.search);await importCode(t)}}
 addEventListener('hashchange',hashSong);
 $('#codeIn').onclick=()=>openCode('in');
+/* new song: name it, roll a fresh arrangement (a new running order, whatever the dice mode) and save it under that name */
+$('#newSong').onclick=()=>ask('New song','Name the new song. The timeline gets a fresh roll of the dice to start from.','Song '+(listSongs().length+1),v=>{v=v.trim().slice(0,60);if(!v||!riffs.size)return;
+  stop();const md=opt.mode;opt.mode='new';loadedId=null;try{randomise()}finally{opt.mode=md}
+  songNotes='';$('#songNotes').value='';$('#songName').value=v;setSel(null);cursor=0;const id='l'+Date.now().toString(36);songs[id]=payload(v);loadedId=id;all();save();renderSongs();fit();toast('New song "'+v+'"')});
 $('#codeGo').onclick=()=>importCode($('#codeTxt').value);
 $('#codeClose').onclick=()=>{$('#codeDlg').hidden=true};
 $('#askClose').onclick=()=>{$('#askDlg').hidden=true};
