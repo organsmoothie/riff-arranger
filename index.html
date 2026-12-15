@@ -354,7 +354,7 @@ button.lcd{cursor:pointer;min-width:64px}
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
   <div class="sbh">
     <span class="sgw"><button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button></span>
-    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button></span>
+    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="codeIn" class="ib" data-ic="up" aria-label="Import song" title="Import a song or playlist code (or Ctrl+V a link anywhere)"></button></span>
   </div>
   <div class="loads">
     <label hidden><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
@@ -367,7 +367,7 @@ button.lcd{cursor:pointer;min-width:64px}
   </div>
 </header>
 <section class="songbar" id="songBar" hidden>
-  <div id="songBody" hidden><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p><button id="codeIn" title="Import a song or playlist code">Import</button></div><label class="tn sgn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label></div>
+  <div id="songBody" hidden><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p></div><label class="tn sgn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label></div>
 </section>
 <div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
   <div class="tg">
@@ -460,6 +460,7 @@ const ICONS={sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy
  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 011-1h11"/>',
  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/>',
  save:'<path d="M5 3h11l5 5v11a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
+ up:'<path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/>',
  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
  swap:'<path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/>',grid:'<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>',
  dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle class="f" cx="8" cy="8" r="1.6"/><circle class="f" cx="16" cy="8" r="1.6"/><circle class="f" cx="12" cy="12" r="1.6"/><circle class="f" cx="8" cy="16" r="1.6"/><circle class="f" cx="16" cy="16" r="1.6"/>'};
