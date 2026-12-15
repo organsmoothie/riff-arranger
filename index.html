@@ -1441,7 +1441,7 @@ $('#openDir').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.cl
    Private folders need Google sign-in (Identity Services token, read-only Drive; test users only). Link one or more folders,
    download new or changed recordings into IndexedDB ('gd:'+fileId) and feed them to addFiles().
    Re-checks every minute and when the window comes back into focus (private folders only while the 1-hour sign-in is fresh). */
-const GD_API_KEY='';// browser API key, restricted to the Drive API and organsmoothie.github.io
+const GD_API_KEY='AIzaSyAnvFGgSZ3lhK3C6s6O_wb1vbnmS-sbheg';// browser API key, restricted to the Drive API and organsmoothie.github.io
 const GD_CLIENT_ID='1014728472289-vhor2k7qo5o1pes7knrj623csdd0i0u0.apps.googleusercontent.com';// fill in once the Google Cloud OAuth client exists (or paste it in the app)
 const GD_SCOPE='https://www.googleapis.com/auth/drive.readonly',GD_LS='riffArranger.gdrive',GD_AUD=/\.(wav|mp3|flac|ogg|aif|aiff|m4a)$/i;
 const GD={cfg:{clientId:'',apiKey:'',folders:[],seen:{},last:0},rk:{},tok:null,exp:0,busy:false,gsi:null};
