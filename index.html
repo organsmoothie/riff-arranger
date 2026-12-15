@@ -473,6 +473,9 @@ const rlen=r=>r.bars*240/r.bpm;
 const eb=b=>b.bpm||riffs.get(b.key)?.bpm||120;
 const boff=b=>{const RB=(riffs.get(b.key)?.bars||1)*4;return(((b.off||0)%RB)+RB)%RB};
 const rbt=b=>(riffs.get(b.key)?.bars||1)*4,clen=b=>b.cl||rbt(b),cph=b=>{const c=clen(b);return(((b.ph||0)%c)+c)%c},nbt=b=>clen(b)*b.reps;
+// tempo changes inside a block, as [beat into the block, bpm]: one entry, or several for a consolidated clip that kept its tempo map (r.tmap, riff beats)
+function tchanges(b){const r=riffs.get(b.key),bp=eb(b);if(!r?.tmap)return [[0,bp]];const f=bp/r.bpm,tm=r.tmap,at=q=>{let v=tm[0][1];for(const [x,t] of tm)if(x<=q+1e-6)v=t;return v},out=[],add=(p,t)=>{t=Math.round(t*f*1000)/1000;if(!out.length||out.at(-1)[1]!==t)out.push([p,t])};
+  const RB=r.bars*4,CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;while(p<NB-1e-6){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p);add(p,at(q));for(const [x,t] of tm)if(x>q+1e-6&&x<q+len-1e-6)add(p+x-q,t);p+=len}return out}
 const segLen=b=>{const r=riffs.get(b.key);return r?clen(b)*60/eb(b):0};
 const blen=b=>segLen(b)*b.reps;
 const bdata=b=>{const o={key:b.key,reps:b.reps,locked:!!b.locked};if(b.off)o.off=b.off;if(b.cl)o.cl=b.cl;if(b.ph)o.ph=b.ph;if(b.muted)o.muted=true;if(b.bpm)o.bpm=b.bpm;if(b.sec)o.sec=b.sec;if(b.note)o.note=b.note;if(b.sn)o.sn=b.sn;if(b.gap)o.gap=b.gap;return o};
@@ -499,8 +502,8 @@ function parse(fname){
 }
 
 function save(){try{localStorage.setItem(LS,JSON.stringify({
-  riffs:[...riffs.values()].map(r=>({key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,demo:!!r.demo,noBpm:!!r.noBpm,note:r.note||''})),
-  blocks:blocks.map(bdata),opt,songs,favs,pps,songNotes,songName:$('#songName')?.value||'',loadedId}))}catch(e){}}
+  riffs:[...riffs.values()].map(r=>({key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,demo:!!r.demo,noBpm:!!r.noBpm,note:r.note||'',...(r.tmap?{tmap:r.tmap}:{}),...(r.ts?{ts:r.ts}:{})})),
+  blocks:blocks.map(bdata),opt,songs,favs,tfix,pps,songNotes,songName:$('#songName')?.value||'',loadedId}))}catch(e){}}
 
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2600)}
 
@@ -560,13 +563,13 @@ async function addFiles(list){
 /* ---------- rendering ---------- */
 const tw=(()=>{const c=document.createElement('canvas').getContext('2d');return t=>{c.font='700 13px Inter,sans-serif';return c.measureText(t).width+9}})();
 function renderTL(){
-  const {L,end,endBeat}=layout();let h='',rh='';const tLabs=[];starts=[];
+  const {L,end,endBeat}=layout();let h='',rh='',tLast=null;const tLabs=[];starts=[];
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
     h+=`<div class="blk${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${clipWave(r,b)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
-    if(!i||bp!==L[i-1].bpm){const full=fmt(bp)+' bpm',short=fmt(bp),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
-      tLabs.push({i,x,c,full,short,wf,ws})}
+    for(const [p,t] of tchanges(b)){if(t===tLast)continue;tLast=t;const full=fmt(t)+' bpm',short=fmt(t),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
+      tLabs.push({i,x:x+p*60/bp*pps,c:col(t),full,short,wf,ws})}
   });
   // bar numbers follow the running tempo, gaps included
   tLabs.forEach((t,k)=>{const room=(tLabs[k+1]?.x??Infinity)-t.x-6,lab=t.wf<=room?t.full:t.ws<=room?t.short:'';
@@ -769,7 +772,11 @@ function renderOpts(){
   const songNames=Object.keys(songs);
   renderSongs();
 }
-function all(){if(playing&&blocks.length&&sig()!==playing.sig)replan();autoZoom();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
+/* source tempo: the tempo a recording was really played at (fixes a wrong filename). Kept per riff in tfix and re-applied whenever the riff list is rebuilt. */
+const tfix={};
+function applySrc(r,v){const dur=r.dur||r.buf?.duration||rlen(r);r.bpm=v;r.noBpm=false;r.bars=guessBars(dur,v);for(const k of [...RB.cache.keys()])if(k.startsWith(r.key+'@'))RB.cache.delete(k);blocks.forEach(b=>{if(b.key===r.key&&b.bpm===v)delete b.bpm})}
+function setSrc(k,v){const r=riffs.get(k);if(!r||!(v>=20&&v<=400))return;push();tfix[k]=v;applySrc(r,v);all();save();toast(r.label+' is now treated as recorded at '+fmt(v)+' bpm')}
+function all(){for(const k in tfix){const r=riffs.get(k);if(r&&r.bpm!==tfix[k])applySrc(r,tfix[k])}if(playing&&blocks.length&&sig()!==playing.sig)replan();autoZoom();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
 
 /* ---------- band songs (shared) ---------- */
 let me=null,loadedId=null,delArm=null;
@@ -878,10 +885,11 @@ async function consolidate(){const sb=selBlocks();if(!sb.length||consBusy)return
     const keep=blocks,g0=grp.map((b,j)=>{const x={...b};if(!j)delete x.gap;return x}),ring=opt.ring;
     blocks=g0;let end,endBeat,off;try{({end,endBeat}=layout());const sr=R0.buf.sampleRate;off=new OfflineAudioContext(2,Math.max(1,Math.ceil(end*sr)),sr);opt.ring=false;schedule(0,0,Infinity,off,true)}finally{blocks=keep;opt.ring=ring}
     const buf=await off.startRendering();
-    const same=grp.every(b=>eb(b)===eb(grp[0])),bpm=same?eb(grp[0]):Math.round(60*endBeat/end*1000)/1000;
+    const tm=[];{const L2=(()=>{const k2=blocks;blocks=g0;try{return layout().L}finally{blocks=k2}})();g0.forEach((b,j)=>{for(const [p,t] of tchanges(b)){const x=r4(L2[j].bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}})}
+    const same=tm.length<2,bpm=same?eb(grp[0]):Math.round(60*endBeat/end*1000)/1000;
     let k,nn=0;do k='cn:'+Date.now().toString(36)+(nn++||'');while(riffs.has(k));
     const labs=[...new Set(grp.map(b=>riffs.get(b.key).label))],label=labs.length===1?labs[0]:labs.slice(0,2).join(' + ')+(labs.length>2?' + '+(labs.length-2)+' more':'');
-    const r={key:k,file:label+'.wav',label,num:0,bpm,bars:r4(endBeat/4),noBpm:false,note:'',buf,lazy:k,dur:buf.duration,demo:grp.every(b=>riffs.get(b.key).demo)};r.peaks=peaks({buf});
+    const r={key:k,file:label+'.wav',label,num:0,bpm,...(same?{}:{tmap:tm}),...(R0.ts?{ts:R0.ts}:{}),bars:r4(endBeat/4),noBpm:false,note:'',buf,lazy:k,dur:buf.duration,demo:grp.every(b=>riffs.get(b.key).demo)};r.peaks=peaks({buf});
     try{await kv(k,{ab:wav(buf),meta:{dur:buf.duration,peaks:r.peaks}})}catch(e){toast('Could not store the consolidated audio in this browser')}
     riffs.set(k,r);push();
     const nb={id:nid++,key:k,reps:1,locked:grp.some(b=>b.locked)},f=grp[0];if(f.gap)nb.gap=f.gap;if(f.sec)nb.sec=f.sec;if(f.sn)nb.sn=f.sn;
@@ -1400,7 +1408,7 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
   if(k==='tpo'){const same=sb.every(x=>eb(x)===eb(sb[0])),c=same?col(eb(sb[0])):'var(--ink)';pPop.style.setProperty('--c',c);
     const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="tmx" style="--c:${col(eb(b))}" title="Match the ${w} riff">${fmt(eb(b))}</button>`:'';
     h=`<h3>Tempo</h3><div class="pr">${m(pb,'previous','mprev')}<button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button>${m(nb,'next','mnext')}</div>`+
-      (sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
+      (sb.length===1?`<button data-a="src" class="pw" title="The tempo this recording was really played at">Source tempo ${fmt(riffs.get(sb[0].key).bpm)}</button>`:'')+(sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+rx(n):'mixed'}</span><button data-a="rp">+</button></div>`}
   pPop.innerHTML=h;const r=pPop._r,w=pPop.offsetWidth,ht=pPop.offsetHeight;pPop.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';pPop.style.top=(r.bottom+8+ht>innerHeight-8?Math.max(8,r.top-ht-8):r.bottom+8)+'px'}
@@ -1408,6 +1416,7 @@ pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.
   if(a==='type'){pPop.hidden=true;return typeTempo()}
   if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
   else if(a==='mprev'||a==='mnext')matchNb(a);
+  else if(a==='src'){pPop.hidden=true;const r=riffs.get(selBlocks()[0]?.key);if(r)ask('Source tempo','The tempo '+r.label+' was really recorded at. Fixes this riff everywhere it is used.',fmt(r.bpm),v=>setSrc(r.key,Math.round(parseFloat(v)*100)/100));return}
   else if(a==='rst')tempoReset();else if(a==='match')tempoMatch();
   else if(a==='rm')reps(-1);else if(a==='rp')reps(1);
   else if(a[0]==='r'){const n=+a.slice(1);if(!setSecReps(n)){push();selBlocks().forEach(b=>b.reps=n);all();save()}}
@@ -1631,7 +1640,7 @@ function mapText(){
   blocks.forEach((b,i)=>{const r=riffs.get(b.key),nb=rx(nbt(b)/4),x=Y[i];
     const bp=eb(b);if(b.sec)L.push(`-- ${b.sec} --`);
     if(b.gap)L.push(`       (${fmt(b.gap)} beat${b.gap===1?'':'s'} of silence)`);
-    if(bp!==prev){ch.push(`bar ${barLbl(x.bt)}: ${fmt(bp)}`);prev=bp}
+    for(const [p,t] of tchanges(b))if(t!==prev){ch.push(`bar ${barLbl(x.bt+p)}: ${fmt(t)}`);prev=t}
     L.push(`Bar ${barLbl(x.bt).padStart(3)}  ${(fmt(bp)+' bpm').padEnd(9)} ${mmss(x.t).padStart(5)}  ${String(i+1).padStart(2)}. ${r.label}${b.muted?' (muted)':''}${b.reps!==1?' x'+rx(b.reps):''}  (${nb} bar${nb>1?'s':''}, ${r.file})`)});
   L.push(`Bar ${barLbl(endBeat).padStart(3)}  end      ${mmss(end).padStart(5)}`,'','All 4/4. Tempo changes: '+ch.join(', '));
   return L.join('\n');
@@ -1645,7 +1654,7 @@ function mapMidi(){
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),ts=r.ts||[4,4],beatT=PPQ*4/ts[1],barT=beatT*ts[0];
     if(b.gap){for(let n=0;n<b.gap-1e-6;n++){const t=Math.round(tick+n*PPQ);notes.push([t,1,[0x90,60,n%4===0?127:80]],[t+120,0,[0x80,60,0]])}tick+=Math.round(b.gap*PPQ)}
-    const bp=eb(b),tc=bp!==prevBpm;if(tc){const us=Math.round(6e7/bp);cond.push([i?tick:0,1,meta(0x51,[us>>16&255,us>>8&255,us&255])]);prevBpm=bp}
+    const bp=eb(b),tc=bp!==prevBpm;for(const [p,t] of tchanges(b))if(t!==prevBpm){const us=Math.round(6e7/t),at=Math.round(tick+p*PPQ);cond.push([i||p?at:0,1,meta(0x51,[us>>16&255,us>>8&255,us&255])]);prevBpm=t}
     if(tc||String(ts)!==prevTs){cond.push([i?tick:0,1,meta(0x58,[ts[0],Math.log2(ts[1]),24,8])]);prevTs=String(ts)}
     cond.push([tick,2,meta(0x06,txt(`${i+1}. ${b.sec?b.sec+': ':''}${r.label}${b.reps!==1?' x'+rx(b.reps):''} (${fmt(bp)})`))]);
     const nb=nbt(b)/4,o0=0;
@@ -2036,6 +2045,7 @@ let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(st&&st.favs&&Array.isArray(st.favs.liked))favs={liked:st.favs.liked.map(String),lists:(st.favs.lists||[]).filter(l=>l&&l.id).map(l=>({id:String(l.id),name:String(l.name||'Playlist'),keys:(l.keys||[]).map(String)}))};
 if(st&&st.opt)Object.assign(opt,st.opt);setTab(opt.tab||'b');$('#tabR').onclick=()=>{setTab('r');save()};$('#tabB').onclick=()=>{setTab('b');save()};opt.countIn=false;opt.ring=false;opt.autoFit=true;
 if(st&&st.songs)for(const k in st.songs){const v=st.songs[k];songs[Array.isArray(v)?'l'+k:k]=clean(Array.isArray(v)?{name:k,blocks:v,riffs:[]}:v)}
+if(st&&st.tfix&&typeof st.tfix==='object')for(const k in st.tfix){const v=+st.tfix[k];if(v>=20&&v<=400)tfix[k]=v}
 if(st&&st.pps)pps=st.pps;
 if(st&&st.songNotes)songNotes=st.songNotes;$('#songNotes').value=songNotes;if(st&&st.songName)$('#songName').value=st.songName;if(st&&st.loadedId&&songs[st.loadedId])loadedId=st.loadedId;
 const real=st&&st.riffs&&st.riffs.some(r=>!r.demo);
