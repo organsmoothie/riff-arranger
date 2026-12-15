@@ -470,15 +470,16 @@ const fmt=b=>Number.isInteger(b)?String(b):b.toFixed(1);
 const TC=[[60,[150,160,172]],[95,[214,196,158]],[125,[255,122,48]],[160,[226,44,40]],[210,[255,66,96]]];
 const col=b=>{let i=0;while(i<TC.length-2&&b>TC[i+1][0])i++;const [b0,c0]=TC[i],[b1,c1]=TC[i+1],t=Math.min(1,Math.max(0,(b-b0)/(b1-b0)));return `rgb(${c0.map((v,k)=>Math.round(v+(c1[k]-v)*t)).join(',')})`};
 const rlen=r=>r.bars*240/r.bpm;
-const eb=b=>b.bpm||riffs.get(b.key)?.bpm||120;
-const boff=b=>{const RB=(riffs.get(b.key)?.bars||1)*4;return(((b.off||0)%RB)+RB)%RB};
-const rbt=b=>(riffs.get(b.key)?.bars||1)*4,clen=b=>b.cl||rbt(b),cph=b=>{const c=clen(b);return(((b.ph||0)%c)+c)%c},nbt=b=>clen(b)*b.reps;
+const eb=b=>b.bpm||b.src||riffs.get(b.key)?.bpm||120;
+const rsrc=b=>b.src||riffs.get(b.key)?.bpm||120;// a cut clip can carry its own source tempo (b.src)
+const boff=b=>{const RB=rbt(b);return(((b.off||0)%RB)+RB)%RB};
+const rbt=b=>{const r=riffs.get(b.key);return r?r.bars*4*(b.src?b.src/r.bpm:1):4},clen=b=>b.cl||rbt(b),cph=b=>{const c=clen(b);return(((b.ph||0)%c)+c)%c},nbt=b=>clen(b)*b.reps;
 // tempo changes inside a block, as [beat into the block, bpm]: one entry, or several for a consolidated clip that kept its tempo map (r.tmap, riff beats)
 function tchanges(b){const r=riffs.get(b.key),bp=eb(b);if(!r?.tmap)return [[0,bp]];const f=bp/r.bpm,tm=r.tmap,at=q=>{let v=tm[0][1];for(const [x,t] of tm)if(x<=q+1e-6)v=t;return v},out=[],add=(p,t)=>{t=Math.round(t*f*1000)/1000;if(!out.length||out.at(-1)[1]!==t)out.push([p,t])};
-  const RB=r.bars*4,CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;while(p<NB-1e-6){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p);add(p,at(q));for(const [x,t] of tm)if(x>q+1e-6&&x<q+len-1e-6)add(p+x-q,t);p+=len}return out}
+  const RB=rbt(b),k=rsrc(b)/r.bpm,CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;while(p<NB-1e-6){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p);add(p,at(q/k));for(const [x0,t] of tm){const x=x0*k;if(x>q+1e-6&&x<q+len-1e-6)add(p+x-q,t)}p+=len}return out}
 const segLen=b=>{const r=riffs.get(b.key);return r?clen(b)*60/eb(b):0};
 const blen=b=>segLen(b)*b.reps;
-const bdata=b=>{const o={key:b.key,reps:b.reps,locked:!!b.locked};if(b.off)o.off=b.off;if(b.cl)o.cl=b.cl;if(b.ph)o.ph=b.ph;if(b.muted)o.muted=true;if(b.bpm)o.bpm=b.bpm;if(b.sec)o.sec=b.sec;if(b.note)o.note=b.note;if(b.sn)o.sn=b.sn;if(b.gap)o.gap=b.gap;return o};
+const bdata=b=>{const o={key:b.key,reps:b.reps,locked:!!b.locked};if(b.off)o.off=b.off;if(b.cl)o.cl=b.cl;if(b.ph)o.ph=b.ph;if(b.src)o.src=b.src;if(b.muted)o.muted=true;if(b.bpm)o.bpm=b.bpm;if(b.sec)o.sec=b.sec;if(b.note)o.note=b.note;if(b.sn)o.sn=b.sn;if(b.gap)o.gap=b.gap;return o};
 const bpmOf=k=>riffs.get(k)?.bpm??120;
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const guessBars=(dur,bpm)=>Math.max(1,Math.floor(dur*bpm/240+0.1));
@@ -566,7 +567,7 @@ function renderTL(){
   const {L,end,endBeat}=layout();let h='',rh='',tLast=null;const tLabs=[];starts=[];
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
-    starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
+    starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm,rsrc(b)),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
     h+=`<div class="blk${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${clipWave(r,b)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
     for(const [p,t] of tchanges(b)){if(t===tLast)continue;tLast=t;const full=fmt(t)+' bpm',short=fmt(t),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
       tLabs.push({i,x:x+p*60/bp*pps,c:col(t),full,short,wf,ws})}
@@ -625,7 +626,7 @@ function peaksL(r){
 }
 const rx=n=>String(Math.round(n*100)/100);
 function clipWave(r,b){
-  const pk=peaksL(r);if(!pk)return'';let d='';const RB=r.bars*4,CL=clen(b),o0=boff(b),h0=cph(b),NB=nbt(b),W=Math.max(1,Math.round(96*NB/RB)),reps=W/96;
+  const pk=peaksL(r);if(!pk)return'';let d='';const RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b),NB=nbt(b),W=Math.max(1,Math.round(96*NB/RB)),reps=W/96;
   for(let i=0;i<W;i++){const p=(i+.5)*RB/96,q=(o0+(h0+p)%CL)%RB,v=pk[Math.min(95,Math.floor(q*96/RB))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
   return `<svg class="bw" viewBox="0 0 ${96*reps} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 }
@@ -774,7 +775,12 @@ function renderOpts(){
 }
 /* source tempo: the tempo a recording was really played at (fixes a wrong filename). Kept per riff in tfix and re-applied whenever the riff list is rebuilt. */
 const tfix={};
-function applySrc(r,v){const dur=r.dur||r.buf?.duration||rlen(r);r.bpm=v;r.noBpm=false;r.bars=guessBars(dur,v);for(const k of [...RB.cache.keys()])if(k.startsWith(r.key+'@'))RB.cache.delete(k);blocks.forEach(b=>{if(b.key===r.key&&b.bpm===v)delete b.bpm})}
+function applySrc(r,v){const dur=r.dur||r.buf?.duration||rlen(r);blocks.forEach(b=>{if(b.key===r.key&&!b.src&&(b.cl||b.off||b.ph))b.src=r.bpm});// cut clips keep their own reading
+  r.bpm=v;r.noBpm=false;r.bars=guessBars(dur,v);for(const k of [...RB.cache.keys()])if(k.startsWith(r.key+'@'))RB.cache.delete(k);blocks.forEach(b=>{if(b.key===r.key&&b.bpm===v)delete b.bpm})}
+function setSrcClip(b,v){if(!(v>=20&&v<=400))return;const r=riffs.get(b.key),old=rsrc(b),f=v/old;push();
+  if(b.off)b.off=r4(b.off*f);if(b.cl)b.cl=r4(b.cl*f);if(b.ph)b.ph=r4(b.ph*f);b.src=v;if(b.bpm===v)delete b.bpm;
+  all();save();toast('This clip is now treated as recorded at '+fmt(v)+' bpm')}
+const isCut=b=>!!(b.cl||b.off||b.ph||b.src);
 function setSrc(k,v){const r=riffs.get(k);if(!r||!(v>=20&&v<=400))return;push();tfix[k]=v;applySrc(r,v);all();save();toast(r.label+' is now treated as recorded at '+fmt(v)+' bpm')}
 function all(){for(const k in tfix){const r=riffs.get(k);if(r&&r.bpm!==tfix[k])applySrc(r,tfix[k])}if(playing&&blocks.length&&sig()!==playing.sig)replan();autoZoom();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
 
@@ -785,7 +791,7 @@ function clean(d){
   const num=(v,lo,hi,df)=>{v=+v;return v>=lo&&v<=hi?v:df};
   return {name:String(d?.name||'Untitled'),by:d?.by?String(d.by):null,at:+d?.at||0,
     notes:String(d?.notes||'').slice(0,5000),
-    blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1/256,64,1)*1e4)/1e4,locked:!!b?.locked};const of=num(b?.off,0,4096,0);if(of)o.off=of;const cl=num(b?.cl,0,4096,0);if(cl)o.cl=cl;const ph=num(b?.ph,0,4096,0);if(ph)o.ph=ph;if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);const gp=num(b?.gap,0,4096,0);if(gp)o.gap=gp;return o}).filter(b=>b.key),
+    blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1/256,64,1)*1e4)/1e4,locked:!!b?.locked};const of=num(b?.off,0,4096,0);if(of)o.off=of;const cl=num(b?.cl,0,4096,0);if(cl)o.cl=cl;const ph=num(b?.ph,0,4096,0);if(ph)o.ph=ph;const sr=num(b?.src,20,400,0);if(sr)o.src=sr;if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);const gp=num(b?.gap,0,4096,0);if(gp)o.gap=gp;return o}).filter(b=>b.key),
     riffs:(Array.isArray(d?.riffs)?d.riffs:[]).map(r=>({key:String(r?.key||''),file:String(r?.file||r?.key||''),label:String(r?.label||r?.key||''),num:r?.num==null?null:+r.num,bpm:num(r?.bpm,20,400,120),bars:Math.round(num(r?.bars,1,256,1)),note:String(r?.note||'').slice(0,2000)})).filter(r=>r.key)};
 }
 function listSongs(){const a=[];for(const id in songs)a.push({id,s:songs[id]});return a.sort((x,y)=>(y.s.at||0)-(x.s.at||0))}
@@ -820,7 +826,7 @@ const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint
 async function zip(u8,dir){const cs=dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer())}
 async function makeCode(name,p=payload(name)){
   const ks=p.riffs.map(r=>r.key);
-  const o={n:name,t:p.notes||undefined,r:p.riffs.map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]),b:p.blocks.map(b=>{const a=[ks.indexOf(b.key),b.reps,b.locked?1:0,b.muted?1:0,b.bpm||0,b.sec||'',b.note||'',b.sn||'',b.gap||0,b.off||0,b.cl||0,b.ph||0];while(a.length>3&&!a.at(-1))a.pop();return a})};
+  const o={n:name,t:p.notes||undefined,r:p.riffs.map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]),b:p.blocks.map(b=>{const a=[ks.indexOf(b.key),b.reps,b.locked?1:0,b.muted?1:0,b.bpm||0,b.sec||'',b.note||'',b.sn||'',b.gap||0,b.off||0,b.cl||0,b.ph||0,b.src||0];while(a.length>3&&!a.at(-1))a.pop();return a})};
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(window.CompressionStream)return PFX+b64u(await zip(raw,true));
   return 'RIFF0-'+b64u(raw);
@@ -830,7 +836,7 @@ async function readCode(t){
   let u8=unb64u(m[2]);if(m[1]==='1')u8=await zip(u8,false);
   const o=JSON.parse(new TextDecoder().decode(u8));
   const rf=(o.r||[]).map(a=>({key:a[0],file:a[1],label:a[2],num:a[3],bpm:a[4],bars:a[5],note:a[6]||''}));
-  return clean({name:o.n,notes:o.t||'',at:Date.now(),riffs:rf,blocks:(o.b||[]).map(a=>({key:rf[a[0]]?.key,reps:a[1],locked:!!a[2],muted:!!a[3],bpm:a[4]||0,sec:a[5]||'',note:a[6]||'',sn:a[7]||'',gap:a[8]||0,off:a[9]||0,cl:a[10]||0,ph:a[11]||0}))});
+  return clean({name:o.n,notes:o.t||'',at:Date.now(),riffs:rf,blocks:(o.b||[]).map(a=>({key:rf[a[0]]?.key,reps:a[1],locked:!!a[2],muted:!!a[3],bpm:a[4]||0,sec:a[5]||'',note:a[6]||'',sn:a[7]||'',gap:a[8]||0,off:a[9]||0,cl:a[10]||0,ph:a[11]||0,src:a[12]||0}))});
 }
 function openCode(mode,text){
   const d=$('#codeDlg');d.hidden=false;d.dataset.mode=mode;
@@ -879,8 +885,8 @@ async function consolidate(){const sb=selBlocks();if(!sb.length||consBusy)return
   consBusy=true;try{toast('Consolidating…');
     for(const b of grp){const r=riffs.get(b.key);if(!r.buf)await gdNeed(r)}
     if(grp.some(b=>!riffs.get(b.key).buf)){toast('Could not load all the audio');return}
-    for(let n=0;n<240&&grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm));n++)await new Promise(ok=>setTimeout(ok,250));
-    if(grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm))){toast('Still stretching. Try again in a moment');return}
+    for(let n=0;n<240&&grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)));n++)await new Promise(ok=>setTimeout(ok,250));
+    if(grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)))){toast('Still stretching. Try again in a moment');return}
     if(blocks.indexOf(grp[0])!==i0||grp.some(b=>!blocks.includes(b))){toast('The timeline changed. Try again');return}
     const keep=blocks,g0=grp.map((b,j)=>{const x={...b};if(!j)delete x.gap;return x}),ring=opt.ring;
     blocks=g0;let end,endBeat,off;try{({end,endBeat}=layout());const sr=R0.buf.sampleRate;off=new OfflineAudioContext(2,Math.max(1,Math.ceil(end*sr)),sr);opt.ring=false;schedule(0,0,Infinity,off,true)}finally{blocks=keep;opt.ring=ring}
@@ -897,7 +903,7 @@ async function consolidate(){const sb=selBlocks();if(!sb.length||consBusy)return
     blocks.splice(i0,grp.length,nb);setSel(nb.id);all();save();toast('Consolidated '+grp.length+' riff'+(grp.length>1?'s':'')+' into one');
   }finally{consBusy=false}}
 function dupSel(){if(!ms.size)return;pasteAt(lastSelIdx()+1,selBlocks().map(b=>({...bdata(b),locked:false,sec:undefined,sn:undefined})))}
-function secRep(cs){const S=blocks.slice(cs.a,cs.z),n=S.length,g=(b,i)=>[b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.bpm||0,b.muted?1:0,i?b.gap||0:0].join();
+function secRep(cs){const S=blocks.slice(cs.a,cs.z),n=S.length,g=(b,i)=>[b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.src||0,b.bpm||0,b.muted?1:0,i?b.gap||0:0].join();
   for(let p=1;p<=n;p++){if(n%p)continue;if(S.every((b,i)=>g(b,i%p===0?0:1)===g(S[i%p],i%p===0?0:1)))return {p,n:n/p}}return {p:n,n:1}}
 function setSecReps(N){const cs=curSec();if(!cs||ms.size<2)return false;N=Math.max(1,Math.min(16,N));const {p,n}=secRep(cs);if(N===n)return true;
   push();const base=blocks.slice(cs.a,cs.a+p),out=[];
@@ -1019,9 +1025,9 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
     o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(acc?.32:.18,w);g.gain.exponentialRampToValueAtTime(.001,w+.05);
     o.connect(g).connect(c.destination);o.start(w);o.stop(w+.06);srcs.push({n:o,id,k})};
   outer:for(let i=0;i<blocks.length;i++){
-    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),beat=60/eb(b),abuf=b.muted?null:b.bpm?stretched(r,b.bpm):r.buf;
+    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),beat=60/eb(b),abuf=b.muted?null:b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf;
     if(b.gap&&opt.click&&!noClick){const gb=60/gapTempo(i),g0=L[i].t-b.gap*gb;for(let n=0;n<b.gap-1e-6;n++){const bt=g0+n*gb;if(bt>=to-1e-6)break outer;if(bt>=from-1e-4)tick(bt,n%4===0,b.id,-2)}}
-    const t0=L[i].t,RB=r.bars*4,CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
+    const t0=L[i].t,RB=rbt(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
     for(let k=0;p<NB-1e-6;k++){
       const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),s0=t0+p*beat,L=len*beat;p+=len;t=s0+L;
       if(s0>=to-1e-6)break outer;
@@ -1042,7 +1048,7 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
   }
   return {srcs,map,end:Math.min(t,to)};
 }
-const sig=()=>JSON.stringify([blocks.map(b=>[b.id,b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.bpm||0,b.muted?1:0,b.gap||0,b.bpm&&riffs.get(b.key)?.buf?stretchReady(riffs.get(b.key),b.bpm):1]),opt.loop&&loopRange(),[...new Set(blocks.map(b=>b.key))].map(k=>{const r=riffs.get(k);return[r.bpm,r.bars,!!r.buf]}),opt.click,opt.ring]);
+const sig=()=>JSON.stringify([blocks.map(b=>[b.id,b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.bpm||0,b.muted?1:0,b.gap||0,b.bpm&&riffs.get(b.key)?.buf?stretchReady(riffs.get(b.key),b.bpm,rsrc(b)):1]),opt.loop&&loopRange(),[...new Set(blocks.map(b=>b.key))].map(k=>{const r=riffs.get(k);return[r.bpm,r.bars,!!r.buf]}),opt.click,opt.ring]);
 const curPos=()=>playing.from+(ac().currentTime-playing.t0);
 function play(from,until){
   stop();if(pv)stopPv();if(!blocks.length)return;
@@ -1077,7 +1083,7 @@ function replan(){
   const seg=playing.map.find(s=>pos>=s.s0&&pos<s.s0+s.L);
   const nb=seg&&blocks.find(b=>b.id===seg.id&&b.key===seg.key);
   const r=nb&&riffs.get(nb.key);
-  const okSeg=()=>{const RB=r.bars*4,CL=clen(nb),bt=60/eb(nb),p=seg.rel/bt,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,len=Math.min(RB-q,CL-pc,nbt(nb)-p)*bt;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6};
+  const okSeg=()=>{const RB=rbt(nb),CL=clen(nb),bt=60/eb(nb),p=seg.rel/bt,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,len=Math.min(RB-q,CL-pc,nbt(nb)-p)*bt;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6};
   if(!seg||!nb||seg.rel==null||!okSeg()){const t=Math.min(pos,songLen());play.noCount=true;play(t);return}
   const off=pos-seg.s0,ns0=startOf(nb.id)+seg.rel,next=ns0+seg.L,at=now+(seg.L-off);
   const keep=[];for(const x of playing.srcs){if(x.id===seg.id&&x.k===seg.k)keep.push(x);else{try{x.n.stop()}catch(e){}}}
@@ -1281,7 +1287,7 @@ function cutAt(cx,g){const t=Math.max(0,(cx-inner.getBoundingClientRect().left)/
   return {i:-1,t}}
 function cutShow(on,shift){inner.classList.toggle('cutting',!!on);if(!on||!cutPt){cutEl.style.display='none';return}const c=cutAt(cutPt,shift?.25:opt.grid);cutEl.className=c.ok?'on':'';cutEl.style.left=c.t*pps+'px';cutEl.style.display='block'}
 function splitAt(cx,g){const c=cutAt(cx,g);if(!c.ok)return false;const b=blocks[c.i],L=layout().L[c.i],D=c.X-L.bt,o=clipOf(b);
-  push();const nb={...bdata(b),id:nid++,locked:b.locked};delete nb.gap;delete nb.sec;delete nb.sn;clipSet(nb,subClip(o,D,L.beats-D));clipSet(b,subClip(o,0,D));
+  push();const nb={...bdata(b),id:nid++,locked:b.locked};delete nb.gap;delete nb.sec;delete nb.sn;clipSet(nb,subClip(o,D,L.beats-D));clipSet(b,subClip(o,0,D));b.src=nb.src=rsrc(b);// halves of a cut are their own clips
   blocks.splice(c.i+1,0,nb);setSel(nb.id);all();save();return true}
 inner.addEventListener('pointermove',e=>{cutPt=e.clientX;cutShow(e.altKey,e.shiftKey)});
 inner.addEventListener('pointerleave',()=>{cutPt=null;cutShow(false)});
@@ -1408,7 +1414,7 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
   if(k==='tpo'){const same=sb.every(x=>eb(x)===eb(sb[0])),c=same?col(eb(sb[0])):'var(--ink)';pPop.style.setProperty('--c',c);
     const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="tmx" style="--c:${col(eb(b))}" title="Match the ${w} riff">${fmt(eb(b))}</button>`:'';
     h=`<h3>Tempo</h3><div class="pr">${m(pb,'previous','mprev')}<button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button>${m(nb,'next','mnext')}</div>`+
-      (sb.length===1?`<button data-a="src" class="pw" title="The tempo this recording was really played at">Source tempo ${fmt(riffs.get(sb[0].key).bpm)}</button>`:'')+(sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
+      (sb.length===1?`<button data-a="src" class="pw" title="The tempo this recording was really played at">Source tempo ${fmt(rsrc(sb[0]))}</button>`:'')+(sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+rx(n):'mixed'}</span><button data-a="rp">+</button></div>`}
   pPop.innerHTML=h;const r=pPop._r,w=pPop.offsetWidth,ht=pPop.offsetHeight;pPop.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';pPop.style.top=(r.bottom+8+ht>innerHeight-8?Math.max(8,r.top-ht-8):r.bottom+8)+'px'}
@@ -1416,7 +1422,7 @@ pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.
   if(a==='type'){pPop.hidden=true;return typeTempo()}
   if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
   else if(a==='mprev'||a==='mnext')matchNb(a);
-  else if(a==='src'){pPop.hidden=true;const r=riffs.get(selBlocks()[0]?.key);if(r)ask('Source tempo','The tempo '+r.label+' was really recorded at. Fixes this riff everywhere it is used.',fmt(r.bpm),v=>setSrc(r.key,Math.round(parseFloat(v)*100)/100));return}
+  else if(a==='src'){pPop.hidden=true;const b=selBlocks()[0],r=b&&riffs.get(b.key);if(r){const cut=isCut(b);ask('Source tempo',cut?'The tempo this cut clip was really recorded at. Only this clip changes.':'The tempo '+r.label+' was really recorded at. Fixes this riff everywhere it is used.',fmt(rsrc(b)),v=>{v=Math.round(parseFloat(v)*100)/100;cut?setSrcClip(b,v):setSrc(r.key,v)})}return}
   else if(a==='rst')tempoReset();else if(a==='match')tempoMatch();
   else if(a==='rm')reps(-1);else if(a==='rp')reps(1);
   else if(a[0]==='r'){const n=+a.slice(1);if(!setSecReps(n)){push();selBlocks().forEach(b=>b.reps=n);all();save()}}
@@ -1584,12 +1590,12 @@ function rbInit(){
   }catch(e){RB.failed=true;ok(false)}});
   return RB.ready;
 }
-const skey=(r,bpm)=>r.key+'@'+bpm;
-const stretchReady=(r,bpm)=>RB.cache.has(skey(r,bpm));
-function stretched(r,bpm){
-  if(!r.buf)return null;const k=skey(r,bpm);
+const skey=(r,bpm,src)=>r.key+'@'+bpm+(src&&src!==r.bpm?'/'+src:'');
+const stretchReady=(r,bpm,src)=>RB.cache.has(skey(r,bpm,src));
+function stretched(r,bpm,src){
+  if(!r.buf)return null;const k=skey(r,bpm,src);
   if(RB.cache.has(k))return RB.cache.get(k);
-  if(!RB.queue.some(j=>j.k===k)&&RB.busy!==k&&!RB.failed){RB.queue.push({k,r,bpm});pumpRB()}
+  if(!RB.queue.some(j=>j.k===k)&&RB.busy!==k&&!RB.failed){RB.queue.push({k,r,bpm,src});pumpRB()}
   return null;
 }
 let rbIds=0;
@@ -1603,7 +1609,7 @@ async function pumpRB(){
     if(j.r.buf===b&&out[0].length){const ab=ac().createBuffer(out.length,out[0].length,b.sampleRate);out.forEach((d,c)=>ab.copyToChannel(d,c));RB.cache.set(j.k,ab)}
     RB.busy=null;all();pumpRB();
   });
-  RB.w.postMessage({id,chans,sr:b.sampleRate,ratio:j.r.bpm/j.bpm},chans.map(x=>x.buffer));
+  RB.w.postMessage({id,chans,sr:b.sampleRate,ratio:(j.src||j.r.bpm)/j.bpm},chans.map(x=>x.buffer));
 }
 
 /* ---------- tooltips: show after a short hover ---------- */
@@ -1682,8 +1688,8 @@ async function exportWav(){
   await Promise.all(blocks.map(b=>riffs.get(b.key)).filter(r=>r&&r.lazy&&!r.buf).map(r=>gdNeed(r)));
   const need=blocks.filter(b=>!b.muted),miss=need.filter(b=>!riffs.get(b.key).buf);
   if(miss.length){toast(`${new Set(miss.map(b=>b.key)).size} riff${miss.length>1?'s are':' is'} not loaded, so the audio can't be exported yet`);return}
-  const wait=need.filter(b=>b.bpm&&!stretchReady(riffs.get(b.key),b.bpm));
-  if(wait.length){wait.forEach(b=>stretched(riffs.get(b.key),b.bpm));toast('Still time-stretching some riffs. Try again in a moment');return}
+  const wait=need.filter(b=>b.bpm&&!stretchReady(riffs.get(b.key),b.bpm,rsrc(b)));
+  if(wait.length){wait.forEach(b=>stretched(riffs.get(b.key),b.bpm,rsrc(b)));toast('Still time-stretching some riffs. Try again in a moment');return}
   const sr=ac().sampleRate,len=songLen(),tail=1,n=Math.ceil((len+tail)*sr);
   const btn=$('#wavBtn');btn.disabled=true;toast('Rendering audio…');
   try{

@@ -35,6 +35,7 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
   - Drag from empty lane space draws a selection box (`mq`, Shift/Ctrl adds). Riffs and Browse are tabs in one box (`setTab`, `opt.tab`); selecting a timeline riff opens Riffs, whose header row (`#bhR`) holds repeats, lock, mute, move and remove.
   - Hold Alt: grid-snapped cut line (`cutAt`, `cutShow`); Alt+click splits the riff under it (`splitAt`).
   - Ctrl+J `consolidate()` renders the selected run offline into a new riff `cn:<id>` (lazy, WAV in IndexedDB `kv`, this browser only). It keeps the tempo map inside it as `r.tmap` ([riff beat, bpm]); `tchanges(b)` gives a block's internal changes for the ruler, tempo map text and MIDI.
+  - A cut clip has its own source tempo `b.src` (`rsrc`, `rbt` scales riff beats; split pins it on both halves, `setSrcClip` rescales off/cl/ph). Stretch cache key includes it.
   - Source tempo (tempo popup): `tfix{key:bpm}` in localStorage, `applySrc` re-applied in `all()`; recomputes bars and drops stretch caches.
   - `gap` is silent beats before the part, counted at the running tempo (the part before, or its own for the first). `layout()` gives each part's start time and beat; use it (or `startOf`, `songLen`, `beatAt`) instead of summing `blen`.
   - Parts are dragged with pointer events (`planPlace`, `place`): a selection moves as one group, snapping to the global beat grid (`opt.grid`, Shift = 1/16, Bar = ruler bar lines). Other parts keep their beat position; an overlap pushes later parts until a gap absorbs it.
