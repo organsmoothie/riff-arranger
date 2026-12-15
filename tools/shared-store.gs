@@ -6,12 +6,49 @@
  * Deploy: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
  * Backups: a copy is made once a day in the "Riff Arranger backups" folder (kept 90 days),
  * and every change is logged with its old value in "Riff Arranger history.json".
+ * Riff audio: GET ?f=<fileId> returns the file as base64, only for files in RIFF_FOLDERS.
  * To roll back, run restoreFrom('2026-12-15') from the editor (pick a date from the backups folder).
  */
 const FILE = 'Riff Arranger shared.json', HIST = 'Riff Arranger history.json', BACKUPS = 'Riff Arranger backups';
 const MAX_HIST = 3000, KEEP_DAYS = 90, MAX_BYTES = 8e6;
 
-function doGet() { return out_(read_()); }
+// Band riff folders the app may load audio from (browsers can't download Drive files with an API key).
+const RIFF_FOLDERS = ['1hi2NC8YXo6EnL585jwE8t5nQjqjzp8EQ', '1RLsnvrWtqzYR-uQMeoIESAmtW_D3YubN', '1BJTsb3xHz2IifkkXQEbwIwbb0Nb4I5v0'];
+
+function doGet(e) {
+  const f = e && e.parameter && e.parameter.f;
+  return f ? audio_(String(f)) : out_(read_());
+}
+
+/** Returns a riff's audio as base64, only for files inside RIFF_FOLDERS (up to 3 subfolders deep). */
+function audio_(id) {
+  try {
+    const cache = CacheService.getScriptCache(), ok = cache.get('ok:' + id);
+    const file = DriveApp.getFileById(id);
+    if (!ok) {
+      if (indexIds_().indexOf(id) < 0 && !inBand_(file.getParents(), 0)) return out_({ error: 'not a band riff' });
+      cache.put('ok:' + id, '1', 21600);
+    }
+    const blob = file.getBlob();
+    return out_({ type: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) });
+  } catch (err) { return out_({ error: String(err).slice(0, 200) }); }
+}
+function indexIds_() {
+  const c = CacheService.getScriptCache(), hit = c.get('ids');
+  if (hit) return hit.split(',');
+  try {
+    const j = JSON.parse(UrlFetchApp.fetch('https://raw.githubusercontent.com/organsmoothie/riff-arranger/main/riffs-index.json').getContentText());
+    const ids = Object.keys(j.files || {}); c.put('ids', ids.join(','), 1800); return ids;
+  } catch (e) { return []; }
+}
+function inBand_(parents, depth) {
+  while (parents.hasNext()) {
+    const p = parents.next();
+    if (RIFF_FOLDERS.indexOf(p.getId()) >= 0) return true;
+    if (depth < 3 && inBand_(p.getParents(), depth + 1)) return true;
+  }
+  return false;
+}
 
 function doPost(e) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);

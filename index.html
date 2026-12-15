@@ -1592,9 +1592,16 @@ const gdDecode=x=>(x instanceof ArrayBuffer?Promise.resolve(x):x.arrayBuffer()).
    that won't decode is fetched again; downloads run 3 at a time and retry once. */
 const gdQ3={n:0,w:[]};
 async function gdSlot(f){while(gdQ3.n>=3)await new Promise(r=>gdQ3.w.push(r));gdQ3.n++;try{return await f()}finally{gdQ3.n--;gdQ3.w.shift()?.()}}
+/* Browsers can't download Drive files with an API key (no CORS on alt=media), so without a sign-in the
+   audio comes through the shared store's Apps Script (?f=<fileId>), which only serves band riffs. */
+async function gdViaStore(id){
+  const r=await fetch(SH_URL+'?f='+encodeURIComponent(id));if(!r.ok)throw Object.assign(new Error('store'),{code:r.status});
+  const j=await r.json();if(!j.b64)throw Object.assign(new Error(j.error||'store'),{code:'store: '+(j.error||'no data')});
+  const t=atob(j.b64),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer;
+}
 async function gdFetchAudio(id){
   let last;
-  for(let a=0;a<2;a++){try{return await gdSlot(()=>gdApi('files/'+id+'?alt=media&supportsAllDrives=true',true).then(b=>b.arrayBuffer()))}
+  for(let a=0;a<2;a++){try{return await gdSlot(()=>!gdLive()&&SH_URL?gdViaStore(id):gdApi('files/'+id+'?alt=media&supportsAllDrives=true',true).then(b=>b.arrayBuffer()))}
     catch(e){last=e;if(e.code===401||e.code===404)break;await new Promise(r=>setTimeout(r,800*(a+1)))}}
   throw Object.assign(new Error('download'),{why:'download '+(last?.code||'failed')});
 }
@@ -1671,7 +1678,7 @@ async function gdSync(interactive){
       if(x&&x.m&&x.m===f.md5Checksum&&x.p){// index has its length and waveform: no download until it's played or used
         const pk=atob(x.p),c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,meta:{dur:x.d,peaks:[...pk].map(ch=>ch.charCodeAt(0)/255)}};
         await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c});n++;continue}
-      try{const ab=await gdApi('files/'+f.id+'?alt=media&supportsAllDrives=true',true).then(b=>b.arrayBuffer());
+      try{const ab=await gdFetchAudio(f.id);
         const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,ab};
         await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c})}
       catch(e){if(e.code===401)authErr=e}
