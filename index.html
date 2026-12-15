@@ -65,6 +65,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #tlInner.cutting,#tlInner.cutting *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='-1 -1 26 26' fill='none' stroke-linecap='round'%3E%3Cg stroke='%230b0909' stroke-width='4.5'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/g%3E%3Cg stroke='%23ece3d2' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/g%3E%3C/svg%3E") 13 13,crosshair!important}
 #dupB{position:fixed;z-index:40;pointer-events:none;width:18px;height:18px;margin:14px 0 0 10px;border-radius:50%;background:var(--or);color:#0b0909;font:700 16px/18px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #0b0909;display:none}
 #lane .blk.ghost{opacity:.45;pointer-events:none;box-shadow:none}
+#lane .blk.tm{z-index:0;background:#0b0909}#lane .blk.tm.mv{z-index:5}.blk .ts{position:absolute;top:0;bottom:0;z-index:-1;text-decoration:none;background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 1px,transparent 1px var(--bar)),repeating-linear-gradient(90deg,rgba(0,0,0,.1) 0 1px,transparent 1px var(--beat)),var(--c)}
 #mq{position:absolute;z-index:8;pointer-events:none;border:1px solid var(--or);background:rgba(255,74,10,.12);display:none}
 #cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
@@ -478,7 +479,13 @@ const rbt=b=>{const r=riffs.get(b.key);return r?r.bars*4*(b.src?b.src/r.bpm:1):4
 function tchanges(b){const r=riffs.get(b.key),bp=eb(b);if(!r?.tmap)return [[0,bp]];const f=bp/r.bpm,tm=r.tmap,at=q=>{let v=tm[0][1];for(const [x,t] of tm)if(x<=q+1e-6)v=t;return v},out=[],add=(p,t)=>{t=Math.round(t*f*1000)/1000;if(!out.length||out.at(-1)[1]!==t)out.push([p,t])};
   const RB=rbt(b),k=rsrc(b)/r.bpm,CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;while(p<NB-1e-6){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p);add(p,at(q/k));for(const [x0,t] of tm){const x=x0*k;if(x>q+1e-6&&x<q+len-1e-6)add(p+x-q,t)}p+=len}return out}
 const segLen=b=>{const r=riffs.get(b.key);return r?clen(b)*60/eb(b):0};
-const blen=b=>segLen(b)*b.reps;
+const blen=b=>riffs.get(b.key)?.tmap?bTime(b,nbt(b)):segLen(b)*b.reps;
+/* time inside a block. tchanges() gives its tempo pieces; a consolidated clip (r.tmap) has several, everything else one */
+function bTime(b,p){const ch=tchanges(b);let s=0;for(let i=0;i<ch.length;i++){const a=ch[i][0],z=i+1<ch.length?ch[i+1][0]:Infinity;if(p<=a)break;s+=(Math.min(p,z)-a)*60/ch[i][1]}return s}
+function bBeat(b,s){const ch=tchanges(b);let acc=0;for(let i=0;i<ch.length;i++){const a=ch[i][0],z=i+1<ch.length?ch[i+1][0]:Infinity,d=(z-a)*60/ch[i][1];if(s<=acc+d+1e-9||i===ch.length-1)return a+(s-acc)*ch[i][1]/60;acc+=d}return 0}
+function bTempoAt(b,p){const ch=tchanges(b);let v=ch[0][1];for(const [a,t] of ch)if(a<=p+1e-9)v=t;return v}
+function osec(b,q){const r=riffs.get(b.key),src=rsrc(b);if(!r?.tmap)return q*60/src;const k=src/r.bpm,tm=r.tmap;let s=0;for(let i=0;i<tm.length;i++){const a=tm[i][0]*k,z=i+1<tm.length?tm[i+1][0]*k:Infinity;if(q<=a)break;s+=(Math.min(q,z)-a)*60/(tm[i][1]*k)}return s}// riff audio seconds at riff beat q
+const tlist=b=>{const ch=tchanges(b);return ch.length>1?[...new Set(ch.map(c=>c[1]))]:[eb(b)]},tstr=b=>tlist(b).map(fmt).join(' → '),rtstr=r=>r.tmap?[...new Set(r.tmap.map(c=>c[1]))].map(fmt).join(' → '):fmt(r.bpm);
 const bdata=b=>{const o={key:b.key,reps:b.reps,locked:!!b.locked};if(b.off)o.off=b.off;if(b.cl)o.cl=b.cl;if(b.ph)o.ph=b.ph;if(b.src)o.src=b.src;if(b.muted)o.muted=true;if(b.bpm)o.bpm=b.bpm;if(b.sec)o.sec=b.sec;if(b.note)o.note=b.note;if(b.sn)o.sn=b.sn;if(b.gap)o.gap=b.gap;return o};
 const bpmOf=k=>riffs.get(k)?.bpm??120;
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
@@ -488,7 +495,7 @@ const gapTempo=i=>eb(blocks[i-1]||blocks[i]);
 function layout(){let t=0,bt=0;const L=[];blocks.forEach((b,i)=>{const g=b.gap||0;t+=g*60/gapTempo(i);bt+=g;const r=riffs.get(b.key),nb=nbt(b),len=blen(b);L.push({t,bt,len,beats:nb,bpm:eb(b)});t+=len;bt+=nb});return {L,end:t,endBeat:bt}}
 const songLen=()=>layout().end;
 function beatAt(s){const {L}=layout();let pe=0,pb=0,bpm=L[0]?.bpm||120;
-  for(let i=0;i<L.length;i++){const x=L[i],gt=gapTempo(i);if(s<x.t)return {beat:pb+(s-pe)*gt/60,bpm:gt,i};if(s<x.t+x.len)return {beat:x.bt+(s-x.t)*x.bpm/60,bpm:x.bpm,i};pe=x.t+x.len;pb=x.bt+x.beats;bpm=x.bpm}
+  for(let i=0;i<L.length;i++){const x=L[i],gt=gapTempo(i);if(s<x.t)return {beat:pb+(s-pe)*gt/60,bpm:gt,i};if(s<x.t+x.len){const p=bBeat(blocks[i],s-x.t);return {beat:x.bt+p,bpm:bTempoAt(blocks[i],p),i}}pe=x.t+x.len;pb=x.bt+x.beats;bpm=x.bpm}
   return {beat:pb+(s-pe)*bpm/60,bpm,i:-1}}
 const bbs=(B,len)=>{B=Math.round(Math.max(0,B)*1000)/1000;const br=Math.floor(B/4),bt=Math.floor(B%4),sx=Math.floor((B%1)*4);return len?`${br}. ${bt}. ${sx}`:`${br+1}. ${bt+1}. ${sx+1}`};
 const barLbl=B=>{const br=Math.floor(B/4+1e-6)+1,rem=B-(br-1)*4;return rem>1e-3?br+'.'+(Math.round(rem*4)/4+1):String(br)};
@@ -568,15 +575,15 @@ function renderTL(){
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm,rsrc(b)),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
-    h+=`<div class="blk${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${clipWave(r,b)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
+    h+=`<div class="blk${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
     for(const [p,t] of tchanges(b)){if(t===tLast)continue;tLast=t;const full=fmt(t)+' bpm',short=fmt(t),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
-      tLabs.push({i,x:x+p*60/bp*pps,c:col(t),full,short,wf,ws})}
+      tLabs.push({i,x:x+bTime(b,p)*pps,c:col(t),full,short,wf,ws})}
   });
   // bar numbers follow the running tempo, gaps included
   tLabs.forEach((t,k)=>{const room=(tLabs[k+1]?.x??Infinity)-t.x-6,lab=t.wf<=room?t.full:t.ws<=room?t.short:'';
     rh+=`<div class="tempo" data-ti="${t.i}" style="left:${t.x}px;--c:${t.c}" title="${t.full}. Right-click to change this tempo">${lab}</div>`});
   let pe=0,pb=0;const seg=(t0,b0,beats,bpm)=>{const barPx=240/bpm*pps,stp=barPx>=24?1:barPx>=7?4:16;for(let k=Math.ceil(b0/4-1e-6)*4;k<b0+beats-1e-6;k+=4){const n=k/4+1;if((n-1)%stp===0)rh+=`<div class="bn" style="left:${(t0+(k-b0)*60/bpm)*pps}px">${n}</div>`}};
-  L.forEach((x,i)=>{if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i));seg(x.t,x.bt,x.beats,x.bpm);pe=x.t+x.len;pb=x.bt+x.beats});
+  L.forEach((x,i)=>{if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i));{const b=blocks[i],ch=tchanges(b);ch.forEach(([a,t],j)=>{const z=j+1<ch.length?ch[j+1][0]:x.beats;seg(x.t+bTime(b,a),x.bt+a,z-a,t)})}pe=x.t+x.len;pb=x.bt+x.beats});
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
   $('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=!undo.length;$('#redoB').disabled=!redo.length;
@@ -625,8 +632,12 @@ function peaksL(r){
   r._pk=key;return r._pl=out.map(v=>v/mx);
 }
 const rx=n=>String(Math.round(n*100)/100);
+function tsegs(b,bt){const ch=tchanges(b),NB=nbt(b);return ch.map(([a,t],j)=>{const z=j+1<ch.length?ch[j+1][0]:NB,x0=bTime(b,a)*pps,x1=bTime(b,z)*pps,bp=60/t*pps;return `<u class="ts" style="left:${x0}px;width:${x1-x0}px;--c:${col(t)};--bar:${bp*4}px;--beat:${bp}px;background-position:${-((((bt+a)%4)+4)%4)*bp}px 0"></u>`}).join('')}
 function clipWave(r,b){
-  const pk=peaksL(r);if(!pk)return'';let d='';const RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b),NB=nbt(b),W=Math.max(1,Math.round(96*NB/RB)),reps=W/96;
+  const pk=peaksL(r);if(!pk)return'';let d='';
+  if(r.tmap){const T=blen(b),RL=rlen(r),W=Math.max(1,Math.round(96*T/RL)),RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b);
+    for(let i=0;i<W;i++){const p=bBeat(b,(i+.5)/W*T),q=(o0+(h0+p)%CL)%RB,v=pk[Math.max(0,Math.min(95,Math.floor(osec(b,q)/RL*96)))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
+    return `<svg class="bw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`}const RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b),NB=nbt(b),W=Math.max(1,Math.round(96*NB/RB)),reps=W/96;
   for(let i=0;i<W;i++){const p=(i+.5)*RB/96,q=(o0+(h0+p)%CL)%RB,v=pk[Math.min(95,Math.floor(q*96/RB))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
   return `<svg class="bw" viewBox="0 0 ${96*reps} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 }
@@ -693,7 +704,7 @@ function renderBin(){
   if(r){
     const on=pv?.k===r.key;
     h=`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${r.bars} bar${r.bars>1?'s':''}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected riff on the timeline for this one" title="${ms.size?'Swap the selected riff'+(ms.size>1?'s':'')+' for this riff':'Select a riff on the timeline to swap it for this one'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
+    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><em>${r.bars} bar${r.bars>1?'s':''}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected riff on the timeline for this one" title="${ms.size?'Swap the selected riff'+(ms.size>1?'s':'')+' for this riff':'Select a riff on the timeline to swap it for this one'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===bk?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===bk}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
@@ -742,7 +753,7 @@ function renderSel(){
   else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(fmt(bp)+' bpm')}</div><em>${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}</em>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
+  el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><em>${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}</em>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
   $('#noteSlot').appendChild(noteWrap);
 }
 
@@ -1029,11 +1040,11 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
     if(b.gap&&opt.click&&!noClick){const gb=60/gapTempo(i),g0=L[i].t-b.gap*gb;for(let n=0;n<b.gap-1e-6;n++){const bt=g0+n*gb;if(bt>=to-1e-6)break outer;if(bt>=from-1e-4)tick(bt,n%4===0,b.id,-2)}}
     const t0=L[i].t,RB=rbt(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
     for(let k=0;p<NB-1e-6;k++){
-      const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),s0=t0+p*beat,L=len*beat;p+=len;t=s0+L;
+      const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),pb=p,tA=bTime(b,p),s0=t0+tA,L=bTime(b,p+len)-tA;p+=len;t=s0+L;
       if(s0>=to-1e-6)break outer;
       if(t<=from+1e-6)continue;
-      map.push({id:b.id,k,key:b.key,s0,L,q,rel:s0-t0,SL:L0});
-      const off=Math.max(0,from-s0),when=at+s0+off-from,bo=q*beat;
+      map.push({id:b.id,k,key:b.key,s0,L,q,pb,rel:tA,SL:L0});
+      const off=Math.max(0,from-s0),when=at+s0+off-from,bo=osec(b,q)*rsrc(b)/eb(b);
       if(abuf&&bo+off<abuf.duration){
         const src=c.createBufferSource(),g=c.createGain();src.buffer=abuf;src.connect(g).connect(c.destination);
         const ring=opt.ring&&p>=NB-1e-6;
@@ -1042,9 +1053,9 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
         if(!ring){g.gain.setValueAtTime(1,Math.max(when,when+d-.012));g.gain.linearRampToValueAtTime(0,when+d)}
         src.start(when,bo+off,d);srcs.push({n:src,id:b.id,k});
       }
-      if(opt.click&&!noClick)for(let n=Math.ceil(q-1e-6);n<q+len-1e-6;n++){const bt=s0+(n-q)*beat;if(bt<from-1e-4)continue;tick(bt,n%4===0,b.id,k)}
+      if(opt.click&&!noClick)for(let n=Math.ceil(q-1e-6);n<q+len-1e-6;n++){const bt=t0+bTime(b,pb+n-q);if(bt<from-1e-4)continue;tick(bt,n%4===0,b.id,k)}
     }
-    t=t0+NB*beat;
+    t=t0+blen(b);
   }
   return {srcs,map,end:Math.min(t,to)};
 }
@@ -1083,7 +1094,7 @@ function replan(){
   const seg=playing.map.find(s=>pos>=s.s0&&pos<s.s0+s.L);
   const nb=seg&&blocks.find(b=>b.id===seg.id&&b.key===seg.key);
   const r=nb&&riffs.get(nb.key);
-  const okSeg=()=>{const RB=rbt(nb),CL=clen(nb),bt=60/eb(nb),p=seg.rel/bt,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,len=Math.min(RB-q,CL-pc,nbt(nb)-p)*bt;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6};
+  const okSeg=()=>{if(seg.pb==null)return false;const RB=rbt(nb),CL=clen(nb),p=seg.pb,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,lb=Math.min(RB-q,CL-pc,nbt(nb)-p),tA=bTime(nb,p),len=bTime(nb,p+lb)-tA;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6&&Math.abs(tA-seg.rel)<1e-6};
   if(!seg||!nb||seg.rel==null||!okSeg()){const t=Math.min(pos,songLen());play.noCount=true;play(t);return}
   const off=pos-seg.s0,ns0=startOf(nb.id)+seg.rel,next=ns0+seg.L,at=now+(seg.L-off);
   const keep=[];for(const x of playing.srcs){if(x.id===seg.id&&x.k===seg.k)keep.push(x);else{try{x.n.stop()}catch(e){}}}
@@ -1282,8 +1293,8 @@ function edgeMove(eg,e){if(!eg.on){if(Math.abs(e.clientX-eg.cx)<3)return;eg.on=t
 /* Alt: a grid-snapped cut line follows the cursor; Alt+click splits the riff under it */
 const cutEl=document.createElement('div');cutEl.id='cut';inner.appendChild(cutEl);let cutPt=null;
 function cutAt(cx,g){const t=Math.max(0,(cx-inner.getBoundingClientRect().left)/pps),{L}=layout();
-  for(let i=0;i<blocks.length;i++){const x=L[i];if(t<x.t||t>x.t+x.len)continue;const sp=60/x.bpm,X=Math.round((x.bt+(t-x.t)/sp)/g)*g;
-    return {i,X,t:x.t+(X-x.bt)*sp,ok:X>x.bt+1e-6&&X<x.bt+x.beats-1e-6}}
+  for(let i=0;i<blocks.length;i++){const x=L[i];if(t<x.t||t>x.t+x.len)continue;const b=blocks[i],X=Math.round((x.bt+bBeat(b,t-x.t))/g)*g;
+    return {i,X,t:x.t+bTime(b,X-x.bt),ok:X>x.bt+1e-6&&X<x.bt+x.beats-1e-6}}
   return {i:-1,t}}
 function cutShow(on,shift){inner.classList.toggle('cutting',!!on);if(!on||!cutPt){cutEl.style.display='none';return}const c=cutAt(cutPt,shift?.25:opt.grid);cutEl.className=c.ok?'on':'';cutEl.style.left=c.t*pps+'px';cutEl.style.display='block'}
 function splitAt(cx,g){const c=cutAt(cx,g);if(!c.ok)return false;const b=blocks[c.i],L=layout().L[c.i],D=c.X-L.bt,o=clipOf(b);
