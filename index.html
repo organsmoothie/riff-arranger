@@ -334,7 +334,7 @@ button.lcd{cursor:pointer;min-width:64px}
 <section class="songbar" id="songBar">
   <div class="sbh">
     <button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button>
-    <span class="sbc"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button><button id="codeIn" title="Import a song or playlist code">Import</button></span>
+    <span class="sbc"><input type="text" id="songName" autocomplete="off" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button><button id="codeIn" title="Import a song or playlist code">Import</button></span>
     <span class="tnotes"><label class="tn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label><label class="tn" id="secNoteW"><span id="secNoteLbl">Section notes</span><textarea id="secNote" rows="1" aria-label="Section notes"></textarea></label></span>
   </div>
   <div id="songBody" hidden><div id="songList"></div><p class="small" id="songNote"></p></div>
@@ -372,7 +372,7 @@ button.lcd{cursor:pointer;min-width:64px}
 </section>
 <main>
   <section>
-    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
+    <div class="bh"><h2>Riffs</h2><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
     <div id="binList" class="cards"><div id="strip" hidden></div><div id="deck"></div><p class="small" id="binNote"></p></div>
   </section>
   <section>
