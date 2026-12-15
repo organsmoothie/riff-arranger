@@ -1334,7 +1334,9 @@ const mqEl=document.createElement('div');mqEl.id='mq';inner.appendChild(mqEl);
  addEventListener('keydown',dgKey,true);addEventListener('keyup',dgKey,true);
  lane.addEventListener('pointerleave',()=>{if(!eg)edgeShow(null)});
  const end=()=>{if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
-   if(d.ctrl&&d.p){const cp=d.grp.map((b,k)=>{const c={...bdata(b),id:nid++,locked:false};delete c.sec;delete c.sn;if(!k)delete c.gap;return c});place(cp,d.p,true);ms=new Set(cp.map(b=>b.id));sel=cp.at(-1).id;anchor=cp[0].id;if(!playing)cursor=startOf(cp[0].id);all();save();toast('Duplicated '+cp.length+' riff'+(cp.length>1?'s':''));return}
+   if(d.ctrl&&d.p){const cp=d.grp.map((b,k)=>{const c={...bdata(b),id:nid++,locked:false};delete c.sec;delete c.sn;if(!k)delete c.gap;return c});{// insert the copies; whatever they land on moves forward to sit right after them, keeping the gaps after it
+     const L0=layout().L,nx=blocks[d.p.j],nxStart=nx?L0[d.p.j].bt:0;push();blocks.splice(d.p.j,0,...cp);setGap(cp[0],d.p.gap);
+     if(nx){const L2=layout().L,e=L2[d.p.j+cp.length-1];setGap(nx,Math.max(0,nxStart-(e.bt+e.beats)))}}ms=new Set(cp.map(b=>b.id));sel=cp.at(-1).id;anchor=cp[0].id;if(!playing)cursor=startOf(cp[0].id);all();save();toast('Duplicated '+cp.length+' riff'+(cp.length>1?'s':''));return}
    if(d.p&&place(d.grp,d.p,false)){if(d.grp.length===1&&!ms.has(d.grp[0].id))setSel(d.grp[0].id);if(!playing)cursor=startOf(d.grp[0].id);all();save()}else renderTL()};
  lane.addEventListener('pointerup',end);lane.addEventListener('pointercancel',end);
  lane.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation()}},true);
