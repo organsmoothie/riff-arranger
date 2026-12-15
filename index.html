@@ -302,7 +302,9 @@ button.lcd{cursor:pointer;min-width:64px}
 #pPop .pr{display:flex;gap:4px;align-items:center}#pPop .pr button{min-width:40px;padding:0 8px}
 #pPop .pv{flex:1;display:flex;align-items:baseline;justify-content:center;gap:4px;color:var(--c);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;min-width:90px}#pPop .pv small{font-size:12px;font-weight:600}
 #pPop .pc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#pPop .pc button{padding:0;min-width:0}#pPop .pc button.on{border-color:var(--ink);background:#2a1e1a}
-#pPop .pw{font-size:13px}#pPop .pr .pw{flex:1;padding:0 8px;gap:4px}
+#pPop .pw{font-size:13px}
+.tmx{color:var(--c);font-weight:700;font-variant-numeric:tabular-nums;border:1px solid transparent;background:none;min-height:30px;padding:0 6px;font-size:14px;opacity:.85}.tmx:hover{opacity:1;border-color:var(--c)}
+.tpw2{display:inline-flex;align-items:center;gap:4px}#pPop .tmx{font-size:15px;opacity:1;border-color:var(--ln)}#pPop .pr .pw{flex:1;padding:0 8px;gap:4px}
 #sel .ra{flex-wrap:wrap}
 #sel .ra{gap:4px}
 #sel .ra button{flex:1 1 32px;min-width:32px;padding:0 4px}
@@ -704,7 +706,8 @@ const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 function renderSel(){
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
-  const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
+  const nbr=()=>{const sb=selBlocks();if(!sb.length)return['',''];const pb=blocks[blocks.indexOf(sb[0])-1],nb=blocks[blocks.indexOf(sb.at(-1))+1],m=(b,a,t)=>b?`<button class="tmx" data-mx="${a}" style="--c:${col(eb(b))}" title="${t} riff's tempo: click to match">${fmt(eb(b))}</button>`:'';return[m(pb,'mprev','Previous'),m(nb,'mnext','Next')]};
+  const tpo=(val)=>{const [l,r]=nbr();return `<span class="tpw2">${l}<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>${r}</span>`};
   const repsC=v=>`<button id="bRep" class="rp1" aria-haspopup="dialog" aria-label="Repeats ${v}" title="Repeats (+ / −)">${v}</button>`;
   const acts=(lk,mu,one,n)=>`<div class="ra">${one?`<button id="bPlay" aria-label="Play this riff" title="Play just this riff, from its place in the song">${I(playing&&playing.part?'stop':'play')}</button>`:''}${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the part before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the part after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>${one?`<button class="sw" id="bSwap" aria-label="Swap with the riff in the browser" title="Swap this part with the riff in the browser" ${bk&&bk!==b?.key?'':'disabled'}>${I('swap')}</button>`:''}</div>`;
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
@@ -1251,6 +1254,7 @@ $('#sel').addEventListener('click',e=>{
   const ps=e.target.closest('[data-pstep]');if(ps)return partRiff(+ps.dataset.pstep);
   const id=e.target.closest('button')?.id;
   if(id==='rDn')reps(-1);
+  {const mx=e.target.closest('[data-mx]');if(mx)return matchNb(mx.dataset.mx)}
   if(id==='bRep')return pToggle('rep',e.target.closest('button'));
   if(e.target.closest('#tNum'))return pToggle('tpo',e.target.closest('#tNum'));
   if(id==='bLock')lockSel();
@@ -1269,11 +1273,12 @@ $('#sel').addEventListener('click',e=>{
   if(id==='bPlay')playPart();
 });
 const pPop=document.createElement('div');pPop.id='pPop';pPop.hidden=true;pPop.setAttribute('role','dialog');document.body.appendChild(pPop);
+function matchNb(a){const sb=selBlocks();if(!sb.length)return;const o=a==='mprev'?blocks[blocks.indexOf(sb[0])-1]:blocks[blocks.indexOf(sb.at(-1))+1];if(!o)return;const t=eb(o);push();sb.forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()}
 function pToggle(k,a){if(!pPop.hidden&&pPop._k===k){pPop.hidden=true;return}pPop._k=k;pPop._r=a.getBoundingClientRect();pPop.hidden=false;pRender()}
 function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}const sb=selBlocks(),k=pPop._k;let h='';
   if(k==='tpo'){const same=sb.every(x=>eb(x)===eb(sb[0])),c=same?col(eb(sb[0])):'var(--ink)';pPop.style.setProperty('--c',c);
     h=`<h3>Tempo</h3><div class="pr"><button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button></div>`+
-      (()=>{const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="pw" style="--c:${col(eb(b))}">Match ${w} riff <b style="color:var(--c)">${fmt(eb(b))}</b></button>`:'';return (pb||nb)?`<div class="pr">${m(pb,'previous','mprev')}${m(nb,'next','mnext')}</div>`:''})()+
+      (()=>{const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="pw tmx" style="--c:${col(eb(b))}" title="Match the ${w} riff">${fmt(eb(b))}</button>`:'<span class="pw"></span>';return (pb||nb)?`<div class="pr">${m(pb,'previous','mprev')}${m(nb,'next','mnext')}</div>`:''})()+
       (sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+n:'mixed'}</span><button data-a="rp">+</button></div>`}
@@ -1281,7 +1286,7 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
 pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   if(a==='type'){pPop.hidden=true;return typeTempo()}
   if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
-  else if(a==='mprev'||a==='mnext'){const sb=selBlocks(),o=a==='mprev'?blocks[blocks.indexOf(sb[0])-1]:blocks[blocks.indexOf(sb.at(-1))+1];if(o){const t=eb(o);push();sb.forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()}}
+  else if(a==='mprev'||a==='mnext')matchNb(a);
   else if(a==='rst')tempoReset();else if(a==='match')tempoMatch();
   else if(a==='rm')reps(-1);else if(a==='rp')reps(1);
   else if(a[0]==='r'){const n=+a.slice(1);if(!setSecReps(n)){push();selBlocks().forEach(b=>b.reps=n);all();save()}}
