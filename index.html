@@ -1493,7 +1493,7 @@ function gdShow(t){
   $('#gdName').textContent=t||(f.length===1?f[0].name:f.length?'Drive · '+f.length:'Google Drive');
   gdBtn.classList.toggle('stale',gdNeedSign()&&!t);
   gdBtn.title=!f.length?'Load riffs from Google Drive folders':
-    (!gdNeedSign()?'Synced with Drive'+(GD.cfg.last?' at '+new Date(GD.cfg.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Checks every minute. Right-click for folders':'Click to sign in and check Drive for new riffs. Right-click for folders');
+    (!gdNeedSign()?'Synced with Drive'+(GD.cfg.last?' at '+new Date(GD.cfg.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Checks Drive when the app opens; click to check again. Right-click for folders':'Click to sign in and check Drive for new riffs. Right-click for folders');
 }
 function gdLoadGsi(){
   if(GD.gsi||!gdWeb||!GD.cfg.clientId)return GD.gsi;
@@ -1541,7 +1541,10 @@ const GD_KEEP=24,gdRecent=[];
 const gdDecode=blob=>blob.arrayBuffer().then(ab=>new Promise((ok,no)=>{const r=ac().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)}));
 function gdNeed(r){
   if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
-  return r._ld||(r._ld=kv(r.lazy).then(c=>c&&gdDecode(c.blob)).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);all()}return b||null},()=>{r._ld=null;return null}));
+  return r._ld||(r._ld=kv(r.lazy).then(async c=>{if(!c)return null;
+    if(!c.blob){const id=r.lazy.slice(3);gdShow('Loading '+r.label+'…');
+      try{c.blob=await gdApi('files/'+id+'?alt=media&supportsAllDrives=true',true);await kv(r.lazy,c)}finally{gdShow()}}
+    return gdDecode(c.blob)}).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);all()}return b||null},()=>{r._ld=null;toast('Could not load '+r.label+' from Drive');return null}));
 }
 function gdTouch(k){const i=gdRecent.indexOf(k);if(i>=0)gdRecent.splice(i,1);gdRecent.push(k)}
 function gdTrim(){
@@ -1559,7 +1562,7 @@ async function gdAdd(items,fresh){
     const p=parse(c.name),old=riffs.get(p.key);
     try{
       let buf=null;
-      if(fresh||!c.meta){buf=await gdDecode(c.blob);c.meta={dur:buf.duration,peaks:peaks({buf})};await kv('gd:'+id,c);for(const k of [...RB.cache.keys()])if(k.startsWith(p.key+'@'))RB.cache.delete(k)}
+      if(!c.meta||fresh&&c.blob){buf=await gdDecode(c.blob);c.meta={dur:buf.duration,peaks:peaks({buf})};await kv('gd:'+id,c);for(const k of [...RB.cache.keys()])if(k.startsWith(p.key+'@'))RB.cache.delete(k)}
       const bpm=old?.bpm??p.bpm??120;
       riffs.set(p.key,{...p,bpm,noBpm:old?old.noBpm:!p.bpm,note:old?.note||'',buf:used.has(p.key)?(buf||(old?.lazy==='gd:'+id&&!fresh?old.buf:null)):null,dur:c.meta.dur,peaks:c.meta.peaks,lazy:'gd:'+id,bars:old?.bars??guessBars(c.meta.dur,bpm)});
       if(buf&&used.has(p.key))gdTouch(p.key);added++;
@@ -1569,9 +1572,16 @@ async function gdAdd(items,fresh){
   all();save();
   if(fresh||bad)toast(added+' riff'+(added===1?'':'s')+' from Drive'+(bad?', '+bad+' could not be read':''));
 }
+/* riffs-index.json (built by .github/workflows/riff-index.yml) has each band riff's length and waveform,
+   so a first visit fetches ~110 KB instead of every recording. Raw GitHub first: it updates without a Pages build. */
+async function gdIndex(){
+  for(const u of ['https://raw.githubusercontent.com/organsmoothie/riff-arranger/main/riffs-index.json','riffs-index.json']){
+    try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.files)return j.files}}catch(e){}}
+  return {};
+}
 async function gdFromCache(){
   const out=[];
-  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&c.blob)out.push({id,c})}catch(e){}}
+  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&(c.blob||c.meta))out.push({id,c})}catch(e){}}
   await gdAdd(out,false);
 }
 async function gdSync(interactive){
@@ -1589,8 +1599,12 @@ async function gdSync(interactive){
       catch(e){if(e.code===401)throw e;if(interactive)toast('Could not read the Drive folder "'+fo.name+'"'+(gdLive()?'':'. If it is private, right-click Drive and sign in'));keep()}
     }
     const todo=Object.values(found).filter(f=>f&&GD.cfg.seen[f.id]?.s!==gdStamp(f));
-    let n=0,i=0,authErr=null;
-    const one=async()=>{while(i<todo.length&&!authErr){const f=todo[i++];
+    let n=0,i=0,authErr=null,ix={};
+    if(todo.length)ix=await gdIndex();
+    const one=async()=>{while(i<todo.length&&!authErr){const f=todo[i++],x=ix[f.id];
+      if(x&&x.m&&x.m===f.md5Checksum&&x.p){// index has its length and waveform: no download until it's played or used
+        const pk=atob(x.p),c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,meta:{dur:x.d,peaks:[...pk].map(ch=>ch.charCodeAt(0)/255)}};
+        await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c});n++;continue}
       try{const blob=await gdApi('files/'+f.id+'?alt=media&supportsAllDrives=true',true);
         const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,blob};
         await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c})}
@@ -1668,9 +1682,6 @@ gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
 });
 async function gdStart(){
   gdShow();
-  setInterval(()=>{if(!document.hidden&&(gdLive()||gdKey()))gdSync(false)},60e3);
-  const again=()=>{if(!document.hidden&&(gdLive()||gdKey())&&Date.now()-GD.cfg.last>20e3)gdSync(false);else gdShow()};
-  addEventListener('focus',again);document.addEventListener('visibilitychange',again);
   if(gdWeb&&GD.cfg.clientId)gdLoadGsi()?.catch(()=>{});
   if(!GD.cfg.folders.length)return;
   await gdFromCache();

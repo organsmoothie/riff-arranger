@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Builds riffs-index.json: length and waveform of every riff in the band's Drive folders.
+The app reads it so a first visit doesn't download every recording. Only new or changed files
+(by md5) are downloaded. Needs ffmpeg. Folders and API key are read from index.html."""
+import base64, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+KEY = re.search(r"const GD_API_KEY='([^']+)'", html).group(1)
+FOLDERS = re.findall(r"\{id:'([\w-]+)',name:'[^']*'\}", re.search(r"const GD_FOLDERS=\[(.*?)\];", html).group(1))
+REF = 'https://organsmoothie.github.io/riff-arranger/'
+AUD = re.compile(r'\.(wav|mp3|flac|ogg|aif|aiff|m4a)$', re.I)
+OUT = os.path.join(ROOT, 'riffs-index.json')
+
+def api(path, params=None, raw=False):
+    q = dict(params or {}, key=KEY, supportsAllDrives='true')
+    req = urllib.request.Request('https://www.googleapis.com/drive/v3/' + path + '?' + urllib.parse.urlencode(q), headers={'Referer': REF})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read() if raw else json.load(r)
+
+def walk(fid, depth=0, out=None):
+    out = [] if out is None else out
+    tok = None
+    while True:
+        p = {'q': f"'{fid}' in parents and trashed=false", 'pageSize': 1000, 'includeItemsFromAllDrives': 'true',
+             'fields': 'nextPageToken,files(id,name,mimeType,md5Checksum,shortcutDetails)'}
+        if tok: p['pageToken'] = tok
+        j = api('files', p)
+        for f in j.get('files', []):
+            sd = f.get('shortcutDetails')
+            if f['mimeType'] == 'application/vnd.google-apps.folder' or (sd and sd.get('targetMimeType') == 'application/vnd.google-apps.folder'):
+                if depth < 3: walk(sd['targetId'] if sd else f['id'], depth + 1, out)
+            elif f['mimeType'].startswith('audio/') or AUD.search(f['name']):
+                out.append(f)
+        tok = j.get('nextPageToken')
+        if not tok: return out
+
+def analyse(data):
+    with tempfile.NamedTemporaryFile(delete=False) as t:
+        t.write(data); name = t.name
+    try:
+        sr = 48000
+        pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', name, '-af', 'pan=mono|c0=c0', '-ar', str(sr), '-f', 'f32le', '-'],
+                             check=True, capture_output=True).stdout
+    finally:
+        os.unlink(name)
+    import array
+    d = array.array('f'); d.frombytes(pcm)
+    n, st = 160, max(1, len(d) // 160)
+    pk = [max((abs(d[j]) for j in range(i * st, min(len(d), (i + 1) * st), 4)), default=0) for i in range(n)]
+    mx = max(pk) or 1e-6
+    return {'d': round(len(d) / sr, 3), 'p': base64.b64encode(bytes(min(255, round(v / mx * 255)) for v in pk)).decode()}
+
+def main():
+    old = {}
+    if os.path.exists(OUT):
+        try: old = json.load(open(OUT)).get('files', {})
+        except Exception: pass
+    files, new = {}, 0
+    for fid in FOLDERS:
+        for f in walk(fid):
+            o = old.get(f['id'])
+            if o and o.get('m') == f.get('md5Checksum'):
+                files[f['id']] = o; continue
+            try:
+                files[f['id']] = {'n': f['name'], 'm': f.get('md5Checksum'), **analyse(api('files/' + f['id'], {'alt': 'media'}, raw=True))}
+                new += 1
+            except Exception as e:
+                print('skip', f['name'], e, file=sys.stderr)
+    if files == old:
+        print('index unchanged'); return
+    json.dump({'v': 1, 'files': files}, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)
+    print(f'{len(files)} riffs, {new} analysed')
+
+main()

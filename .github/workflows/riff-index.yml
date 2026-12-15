@@ -1,0 +1,25 @@
+name: Riff index
+# Keeps riffs-index.json (lengths and waveforms of the Drive riffs) up to date.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [index.html, tools/build-index.py]
+permissions:
+  contents: write
+concurrency: riff-index
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: python3 tools/build-index.py
+      - name: Commit if changed
+        run: |
+          git add riffs-index.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='riff-index bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update riff index'
+          git push
