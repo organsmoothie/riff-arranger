@@ -33,6 +33,7 @@ h3{font-size:26px}
 .loads .exp:hover{border-color:var(--ink)}
 #gdBtn.stale{border-style:dashed;color:var(--mu)}
 .loads{margin-left:auto}
+.top .sbh{display:flex;align-items:center;gap:8px 14px;margin-left:clamp(8px,3vw,40px)}.top .sbc{margin-top:0}.songbar[hidden]{display:none}
 button,.btn{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--mu)}
 button:disabled{opacity:.4;cursor:default}
@@ -226,7 +227,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .loads #openDir{width:44px;padding:0;flex:none}.loads #dirName{display:none}
 .loads #gdBtn{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
 .songbar{padding:6px 12px}
-.sgw{flex:1;min-width:0}.sbt{max-width:100%;overflow:hidden;white-space:nowrap}.sbt #songCount{overflow:hidden;text-overflow:ellipsis}.sbc{margin-left:auto}.tnotes{flex-basis:100%}
+.top .sbh{order:2;width:100%;margin-left:0}.sgw{flex:1;min-width:0}.sbt{max-width:100%;overflow:hidden;white-space:nowrap}.sbt #songCount{overflow:hidden;text-overflow:ellipsis}.sbc{margin-left:auto}.tnotes{flex-basis:100%}
 .tnotes{justify-content:stretch}.tn{width:100%}.tn>span{width:84px;flex:none;text-align:right}
 .tbar{padding:6px 10px;gap:6px;justify-content:flex-start}
 .tbar .dim,#loopS,#loopL,.tbar .zm,#keysBtn,#fit{display:none}
@@ -333,6 +334,10 @@ button.lcd{cursor:pointer;min-width:64px}
 </style></head><body>
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
+  <div class="sbh">
+    <span class="sgw"><button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button></span>
+    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button></span>
+  </div>
   <div class="loads">
     <label hidden><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
     <button id="openDir" hidden data-ic="folder" title="Reload your riff folder (right-click to choose another)"><span id="dirName">Open riff folder</span></button>
@@ -343,11 +348,7 @@ button.lcd{cursor:pointer;min-width:64px}
     <button id="wavBtn" hidden class="exp" data-ic="wave" title="Export the arrangement as an MP3 (muted riffs stay silent, no click)">Export audio</button>
   </div>
 </header>
-<section class="songbar" id="songBar">
-  <div class="sbh">
-    <span class="sgw"><button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button></span>
-    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button></span>
-  </div>
+<section class="songbar" id="songBar" hidden>
   <div id="songBody" hidden><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p><button id="codeIn" title="Import a song or playlist code">Import</button></div><label class="tn sgn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label></div>
 </section>
 <div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
@@ -374,7 +375,7 @@ button.lcd{cursor:pointer;min-width:64px}
 <section class="tl">
   <div class="tlbar">
     <label class="grid" title="Grid for moving riffs (hold Shift while dragging for 1/16)" data-ic="grid"><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
-    <span>Drag parts to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
+    <span>Drag riffs to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
     <span id="total" class="stat"></span>
   </div>
   <div id="tlScroll"><div id="tlInner"><div id="secLane"></div><div id="ruler"></div><div id="lane"></div><div id="empty">Drag riffs here, or roll the dice</div><div id="ph"></div><div id="ins"></div></div></div>
@@ -763,7 +764,7 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
-  $('#songBody').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
+  $('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
   $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="pip song${id===loadedId?' cur':''}" data-load="${esc(id)}" style="--c:${id===loadedId?'var(--or)':'var(--tan)'}" title="${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · saved '+ago(s.at):''}"><b>${esc(s.name)}</b><span>${s.blocks.length}</span></button>`).join('')
@@ -1053,7 +1054,7 @@ const rndShow=o=>{$('#rndPop').hidden=!o;$('#go').setAttribute('aria-expanded',o
 $('#go').onclick=e=>{e.stopPropagation();if(ms.size===1&&!curSec()&&$('#rndPop').hidden){swap();return}rndShow($('#rndPop').hidden)};
 $('#roll').onclick=()=>randomise();
 document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=ms.size===1&&!curSec()?'Swap the selected riff for a random one (S)':(g._t||'Randomise (R)')}},true);
-const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
+const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songBar').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
 $('#songTog').onclick=()=>{songShow($('#songBody').hidden);save()};
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw'))rndShow(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidden){rndShow(false);e.stopPropagation()}},true);
