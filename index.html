@@ -201,6 +201,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #ctx button{display:flex;width:100%;justify-content:space-between;gap:24px;border:0;min-height:38px;padding:0 10px;font-size:14px}
 #ctx button:hover,#ctx button:focus-visible{background:#2a1e1a;outline:none}
 #ctx kbd{border:0;color:var(--mu)}
+#ctx,#ctx *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ctx hr{border:0;border-top:1px solid var(--ln);margin:4px 0}
 .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(8px,2vw,32px);padding:0 max(12px,2vw);border-top:2px solid var(--ac);background:linear-gradient(180deg,#120c0b,#070505);overflow:hidden}
 .foot .dog{width:clamp(110px,18vw,240px);height:auto;margin-top:24px;margin-bottom:-6px;display:block;flex:none}
@@ -1422,10 +1423,11 @@ async function pumpRB(){
  document.addEventListener('pointerdown',hide,true);addEventListener('scroll',hide,true);addEventListener('blur',hide);
 }
 /* ---------- touch ---------- */
-{let lp=null,lastCtx=0,swallow=false;
+{let lp=null,lastCtx=0,swallow=false,lpAt=0;
+ document.addEventListener('selectstart',e=>{if(Date.now()-lpAt<1500||e.target.closest?.('#ctx')||e.target.parentElement?.closest('#ctx'))e.preventDefault()},true);
  document.addEventListener('contextmenu',()=>{lastCtx=Date.now()},true);
  const start=e=>{if(e.pointerType==='mouse')return;const t=e.target.closest('.blk,.rc,.pip,#lane,.song');if(!t)return;
-   lp={x:e.clientX,y:e.clientY,t:e.target,h:setTimeout(()=>{if(Date.now()-lastCtx<800){lp=null;return}swallow=true;e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));lp=null},520)}};
+   lp={x:e.clientX,y:e.clientY,t:e.target,h:setTimeout(()=>{if(Date.now()-lastCtx<800){lp=null;return}swallow=true;lpAt=Date.now();e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));getSelection().removeAllRanges();lp=null},520)}};
  const move=e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.h);lp=null}};
  const end=()=>{if(lp){clearTimeout(lp.h);lp=null}};
  document.addEventListener('pointerdown',start,true);document.addEventListener('pointermove',move,true);document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
