@@ -481,7 +481,7 @@ function renderTL(){
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
-    h+=`<div class="blk${ms.has(b.id)?' on':''}${r.buf?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*r.bars}px" title="${esc(r.file)}">${clipWave(r,b.reps)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${r.bars} bar${r.bars>1?'s':''}${b.reps>1?' ×'+b.reps:''}</span>${r.buf?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
+    h+=`<div class="blk${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*r.bars}px" title="${esc(r.file)}">${clipWave(r,b.reps)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${r.bars} bar${r.bars>1?'s':''}${b.reps>1?' ×'+b.reps:''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
     if(!i||bp!==L[i-1].bpm)rh+=`<div class="tempo" data-ti="${i}" style="left:${x}px;--c:${c}" title="Right-click to change this tempo">${fmt(bp)} bpm</div>`;
   });
   // bar numbers follow the running tempo, gaps included
@@ -547,7 +547,7 @@ function peaks(r){
 function wave(r){
   const pk=peaks(r);
   if(!pk)return '<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none"><path d="M0 12H160" stroke-dasharray="3 3"/></svg>';
-  const tail=Math.min(1,rlen(r)/r.buf.duration);
+  const tail=Math.min(1,rlen(r)/r.dur);
   const d=pk.map((v,i)=>{const h=Math.max(.4,v*11);return`M${i+.5} ${(12-h).toFixed(2)}v${(2*h).toFixed(2)}`}).join('');
   return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/>${pv?.k===r.key?`<clipPath id="pvc"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#pvc)" d="${d}"/>`:''}${tail<.995?`<rect x="${(160*tail).toFixed(2)}" y="0" width="${(160*(1-tail)).toFixed(2)}" height="24"/>`:''}</svg>`;
 }
@@ -576,10 +576,10 @@ async function importList(t){
   const keys=[];for(const a of (o.r||[])){const key=String(a[0]||'');if(!key)continue;keys.push(key);if(!riffs.has(key))riffs.set(key,{key,file:String(a[1]||key),label:String(a[2]||key),num:a[3]==null?null:+a[3],bpm:+a[4]||120,bars:Math.max(1,+a[5]||1),noBpm:false,buf:null})}
   let name=String(o.n||'Shared playlist').slice(0,40);if(favs.lists.some(l=>l.name===name))name+=' (shared)';
   const l={id:'p'+Date.now().toString(36),name,keys};favs.lists.push(l);bf.list=l.id;$('#codeDlg').hidden=true;favChanged();all();
-  const miss=keys.filter(k=>!riffs.get(k).buf).length;toast('Added playlist "'+name+'"'+(miss?`. ${miss} riff${miss>1?'s are':' is'} not loaded here`:''))}
+  const miss=keys.filter(k=>!hasA(riffs.get(k))).length;toast('Added playlist "'+name+'"'+(miss?`. ${miss} riff${miss>1?'s are':' is'} not loaded here`:''))}
 let bk=null,shown=[];
 function browse(d){if(!shown.length)return;const i=shown.indexOf(bk);goRiff(shown[(i+d+shown.length)%shown.length])}
-function goRiff(k){bk=k;if(pv&&pv.k!==k&&riffs.get(k)?.buf){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
+function goRiff(k){bk=k;if(pv&&pv.k!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
 let pv=null;
 function renderBin(){
   const G=tempoGroups(),gi=new Map();G.forEach(g=>g.keys.forEach(k=>gi.set(k,g)));
@@ -597,7 +597,7 @@ function renderBin(){
   if(r){
     const on=pv?.k===r.key;
     h=`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''}${r.buf?' · '+r.dur.toFixed(1)+'s':' · <span class="warn">not loaded</span>'}${use[r.key]?' · used ×'+use[r.key]:''} · ${ix+1} of ${shown.length}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${r.buf?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected part for this riff" title="${ms.size?'Swap the selected part'+(ms.size>1?'s':'')+' for this riff':'Select a part on the timeline to swap it for this riff'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
+    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''}${hasA(r)?' · '+r.dur.toFixed(1)+'s':' · <span class="warn">not loaded</span>'}${use[r.key]?' · used ×'+use[r.key]:''} · ${ix+1} of ${shown.length}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected part for this riff" title="${ms.size?'Swap the selected part'+(ms.size>1?'s':'')+' for this riff':'Select a part on the timeline to swap it for this riff'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===bk?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===bk}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
@@ -605,22 +605,24 @@ function renderBin(){
   $('#strip').innerHTML=hs;
   $('#deck').innerHTML=h||(riffs.size?'<p class="small">No riffs match.</p>':'<p class="small">No riffs yet. Use Add recordings or drop files anywhere on the page.</p>');
   if(hadFocus)$('#binList .rc.big')?.focus({preventScroll:true});
-  const all=[...riffs.values()],demo=all.some(r=>r.demo),miss=all.some(r=>!r.buf);
+  const all=[...riffs.values()],demo=all.some(r=>r.demo),miss=all.some(r=>!hasA(r));
   $('#binNote').textContent=demo?'Demo riffs, synthesised to show how it works. Add your recordings and they replace these.':
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
     'Flick through with the arrows (or ← → when the box is focused), narrow by tempo above, or jump with the strip below. Play loops the riff in time; Add, double-click or drag puts it on the timeline. The shaded end of the waveform is ring-out past the last bar.';
 }
-function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(riffs.get(k)?.buf)preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
 /* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
    The two naming styles are two people: "110bpm riff 1" (tempo first) and "riff 1 64 bpm" (riff first). */
 const who=r=>/^\s*\d+(?:\.\d+)?\s*bpm/i.test(r.file||r.key)?'bpmFirst':'riffFirst';
 function partRiff(d){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;const me=riffs.get(b.key),w=who(me);
   const order=[...riffs.values()].filter(r=>who(r)===w).sort((a,c)=>(a.num??1e9)-(c.num??1e9)||a.label.localeCompare(c.label)||a.bpm-c.bpm).map(r=>r.key);
   if(order.length<2){toast('No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];push();b.key=k;delete b.bpm;all();save()}
+function hasA(r){return !!(r&&(r.buf||r.lazy))}
 function stopPv(){if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
   const was=pv?.k;stopPv();if(was===k)return;
-  const r=riffs.get(k);if(!r?.buf){toast('Audio for this riff is not loaded');return}
+  const r=riffs.get(k);if(!r?.buf&&r?.lazy){gdNeed(r).then(b=>{if(b&&!pv)preview(k)});return}
+  if(!r?.buf){toast('Audio for this riff is not loaded');return}
   if(playing)stop();
   const c=ac();c.resume();const src=c.createBufferSource();src.buffer=r.buf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(rlen(r),r.buf.duration);src.connect(c.destination);src.start();
   pv={k,s:src,t0:c.currentTime,len:src.loopEnd,dur:r.buf.duration};renderBin();
@@ -742,7 +744,7 @@ function loadSong(s,id){
   songNotes=s.notes||'';$('#songNotes').value=songNotes;
   blocks=s.blocks.filter(b=>riffs.has(b.key)).map(b=>({...b,id:nid++}));
   loadedId=id;$('#songName').value=s.name;setSel(null);cursor=0;all();save();fit();
-  const miss=new Set(blocks.filter(b=>!riffs.get(b.key).buf).map(b=>b.key)).size;
+  const miss=new Set(blocks.filter(b=>!hasA(riffs.get(b.key))).map(b=>b.key)).size;
   toast('Loaded "'+s.name+'"'+(miss?`. ${miss} riff${miss>1?'s are':' is'} not loaded on this computer yet`:''));
 }
 /* ---------- edits ---------- */
@@ -1041,7 +1043,7 @@ lane.addEventListener('contextmenu',e=>{
   openCtx(e.clientX,e.clientY,it);
 });
 $('#binList').addEventListener('contextmenu',e=>{const r=e.target.closest('.rc,[data-go]');if(!r)return;e.preventDefault();const k=r.dataset.k||r.dataset.go,j=lastSelIdx(),it=[];
-  if(riffs.get(k)?.buf)it.push([pv?.k===k?'Stop preview':'Preview','',()=>preview(k)]);
+  if(hasA(riffs.get(k)))it.push([pv?.k===k?'Stop preview':'Preview','',()=>preview(k)]);
   if(j>=0)it.push(['Add after selection','',()=>insert(k,j+1)]);it.push(['Add to end','',()=>insert(k,blocks.length)]);it.push(['Add at start','',()=>insert(k,0)]);
   openCtx(e.clientX,e.clientY,it)});
 /* free placement on the grid. Parts snap to the ruler's grid (bar lines for Bar), the other parts keep their bar position,
@@ -1405,6 +1407,7 @@ function mapMidi(){
 /* ---------- export audio: render the arrangement offline to a 16-bit WAV ---------- */
 async function exportWav(){
   if(!blocks.length){toast('Nothing on the timeline yet');return}
+  await Promise.all(blocks.map(b=>riffs.get(b.key)).filter(r=>r&&r.lazy&&!r.buf).map(r=>gdNeed(r)));
   const need=blocks.filter(b=>!b.muted),miss=need.filter(b=>!riffs.get(b.key).buf);
   if(miss.length){toast(`${new Set(miss.map(b=>b.key)).size} riff${miss.length>1?'s are':' is'} not loaded, so the audio can't be exported yet`);return}
   const wait=need.filter(b=>b.bpm&&!stretchReady(riffs.get(b.key),b.bpm));
@@ -1470,7 +1473,7 @@ const GD_SCOPE='https://www.googleapis.com/auth/drive.readonly',GD_LS='riffArran
 const GD={cfg:{clientId:'',apiKey:'',folders:[],seen:{},last:0},rk:{},tok:null,exp:0,busy:false,gsi:null};
 try{Object.assign(GD.cfg,JSON.parse(localStorage.getItem(GD_LS))||{})}catch(e){}
 if(!GD.cfg.clientId)GD.cfg.clientId=GD_CLIENT_ID;if(!GD.cfg.apiKey)GD.cfg.apiKey=GD_API_KEY;
-const GD_FOLDERS=[];// band folders every device loads with no sign-in: {id,name,rk?} of "anyone with the link" folders
+const GD_FOLDERS=[{id:'1hi2NC8YXo6EnL585jwE8t5nQjqjzp8EQ',name:'round 1 and 2 exports'},{id:'1RLsnvrWtqzYR-uQMeoIESAmtW_D3YubN',name:'round 3'},{id:'1BJTsb3xHz2IifkkXQEbwIwbb0Nb4I5v0',name:'RIFF PARTS'}];// band folders every device loads with no sign-in: {id,name,rk?} of "anyone with the link" folders
 for(const d of GD_FOLDERS)if(!GD.cfg.folders.some(f=>f.id===d.id)&&!(GD.cfg.off||[]).includes(d.id))GD.cfg.folders.push({...d});
 for(const f of GD.cfg.folders)if(f.rk)GD.rk[f.id]=f.rk;
 const GD_DIR='application/vnd.google-apps.folder',GD_SC='application/vnd.google-apps.shortcut';
@@ -1529,11 +1532,44 @@ async function gdList(fid,depth=0,out=[]){
 }
 const gdStamp=f=>f.md5Checksum||f.modifiedTime;
 async function gdDel(key){try{const d=await idb();d.transaction('kv','readwrite').objectStore('kv').delete(key)}catch(e){}}
-const gdFile=(c)=>new File([c.blob],c.name,{type:c.type||'',lastModified:c.mod||Date.now()});
+/* Drive riffs are lazy: the mp3 stays in IndexedDB, length and waveform are kept as meta, and audio is
+   decoded only for riffs on the timeline or being previewed (the last GD_KEEP others stay decoded). */
+const GD_KEEP=24,gdRecent=[];
+const gdDecode=blob=>blob.arrayBuffer().then(ab=>new Promise((ok,no)=>{const r=ac().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)}));
+function gdNeed(r){
+  if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
+  return r._ld||(r._ld=kv(r.lazy).then(c=>c&&gdDecode(c.blob)).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);all()}return b||null},()=>{r._ld=null;return null}));
+}
+function gdTouch(k){const i=gdRecent.indexOf(k);if(i>=0)gdRecent.splice(i,1);gdRecent.push(k)}
+function gdTrim(){
+  const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);
+  for(const b of blocks){const r=riffs.get(b.key);if(r&&r.lazy&&!r.buf)gdNeed(r)}
+  let extra=gdRecent.filter(k=>!used.has(k));
+  while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
+}
+{const _all=all;all=function(){_all.apply(this,arguments);try{gdTrim()}catch(e){}}}
+async function gdAdd(items,fresh){
+  if(!items.length)return;
+  if([...riffs.values()].some(r=>r.demo)){blocks=blocks.filter(b=>!riffs.get(b.key)?.demo);for(const [k,r] of [...riffs])if(r.demo)riffs.delete(k);undo=[];redo=[];setSel(null)}
+  let bad=0,added=0;const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);
+  for(const {id,c} of items){
+    const p=parse(c.name),old=riffs.get(p.key);
+    try{
+      let buf=null;
+      if(fresh||!c.meta){buf=await gdDecode(c.blob);c.meta={dur:buf.duration,peaks:peaks({buf})};await kv('gd:'+id,c);for(const k of [...RB.cache.keys()])if(k.startsWith(p.key+'@'))RB.cache.delete(k)}
+      const bpm=old?.bpm??p.bpm??120;
+      riffs.set(p.key,{...p,bpm,noBpm:old?old.noBpm:!p.bpm,note:old?.note||'',buf:used.has(p.key)?(buf||(old?.lazy==='gd:'+id&&!fresh?old.buf:null)):null,dur:c.meta.dur,peaks:c.meta.peaks,lazy:'gd:'+id,bars:old?.bars??guessBars(c.meta.dur,bpm)});
+      if(buf&&used.has(p.key))gdTouch(p.key);added++;
+    }catch(e){bad++}
+  }
+  if(!blocks.length&&!sel)cursor=0;
+  all();save();
+  if(fresh||bad)toast(added+' riff'+(added===1?'':'s')+' from Drive'+(bad?', '+bad+' could not be read':''));
+}
 async function gdFromCache(){
   const out=[];
-  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&c.blob)out.push(gdFile(c))}catch(e){}}
-  if(out.length)await addFiles(out);
+  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&c.blob)out.push({id,c})}catch(e){}}
+  await gdAdd(out,false);
 }
 async function gdSync(interactive){
   if(GD.busy||!GD.cfg.folders.length)return;
@@ -1547,20 +1583,22 @@ async function gdSync(interactive){
       const keep=()=>{for(const id in GD.cfg.seen)if(GD.cfg.seen[id].f===fo.id)found[id]=null};
       if(!gdLive()&&(fo.priv||!gdKey())){keep();continue}
       try{for(const f of await gdList(fo.id))found[f.id]={...f,fo:fo.id}}
-      catch(e){if(e.code===401)throw e;if(!gdLive()&&(e.code===403||e.code===404)&&GD.cfg.clientId){fo.priv=true;gdSave()}if(interactive)toast('Could not read the Drive folder "'+fo.name+'"'+(gdLive()?'':'. If it is private, right-click Drive and sign in'));keep()}
+      catch(e){if(e.code===401)throw e;if(interactive)toast('Could not read the Drive folder "'+fo.name+'"'+(gdLive()?'':'. If it is private, right-click Drive and sign in'));keep()}
     }
     const todo=Object.values(found).filter(f=>f&&GD.cfg.seen[f.id]?.s!==gdStamp(f));
-    let n=0;
-    for(const f of todo){
-      gdShow('Downloading '+(++n)+'/'+todo.length);
+    let n=0,i=0,authErr=null;
+    const one=async()=>{while(i<todo.length&&!authErr){const f=todo[i++];
       try{const blob=await gdApi('files/'+f.id+'?alt=media&supportsAllDrives=true',true);
         const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,blob};
-        await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push(gdFile(c))}
-      catch(e){if(e.code===401)throw e}
-    }
+        await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c})}
+      catch(e){if(e.code===401)authErr=e}
+      gdShow('Downloading '+(++n)+'/'+todo.length)}};
+    await Promise.all([one(),one(),one(),one()]);
+    if(authErr)throw authErr;
+    if(fresh.length)gdShow('Reading '+fresh.length+' riffs…');
     for(const id of Object.keys(GD.cfg.seen))if(!(id in found)){delete GD.cfg.seen[id];gdDel('gd:'+id)}
     GD.cfg.last=Date.now();gdSave();
-    if(fresh.length)await addFiles(fresh);else if(interactive)toast('Drive riffs are up to date');
+    if(fresh.length)await gdAdd(fresh,true);else if(interactive)toast('Drive riffs are up to date');
   }catch(e){
     if(e.code===401){if(interactive)toast('Google sign-in ran out. Click Drive to sign in again')}
     else if(interactive)toast('Could not reach Google Drive')
