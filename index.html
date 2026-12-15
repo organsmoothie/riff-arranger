@@ -597,6 +597,12 @@ function renderTL(){
 }
 function lcd(s){const p=beatAt(s);$('#posNow').textContent=bbs(p.beat);$('#tpoNow').textContent=blocks.length?p.bpm.toFixed(1):'—'}
 
+function secLenOf(a){const S=secSpans().find(x=>x.a===a);if(!S)return null;const L=layout().L,z=S.z-1;return {S,beats:L[z].bt+L[z].beats-L[a].bt}}
+/* section length in bars: longer extends (loops) its last riff, shorter trims from the end, removing riffs that fall wholly outside. What follows moves with it. */
+function setSecLen(a,bars){const o=secLenOf(a);if(!o||!(bars>0))return;const D=r4(bars*4-o.beats);if(Math.abs(D)<1e-6)return;push();
+  if(D>0){const b=blocks[o.S.z-1];clipSet(b,resizeEnd(clipOf(b),nbt(b)+D))}
+  else{let need=-D;for(let i=o.S.z-1;i>=a&&need>1e-6;i--){const b=blocks[i],nb=nbt(b),g=b.gap||0;if(i>a&&nb+g<=need+1e-6){need-=nb+g;blocks.splice(i,1);continue}clipSet(b,resizeEnd(clipOf(b),Math.max(.25,nb-need)));need=0}}
+  prune();all();save()}
 function secSpans(){const S=[];blocks.forEach((b,i)=>{if(b.sec){if(S.length)S.at(-1).z=i;S.push({a:i,z:blocks.length,b})}});return S}
 function curSec(){const S=secSpans();return S.find(s=>ms.size===s.z-s.a&&blocks.slice(s.a,s.z).every(b=>ms.has(b.id)))||null}
 /* section colours: pastel, picked by the usual song-part name so Verse 1 and Verse 2 match; other names take the next spare colour */
@@ -1388,7 +1394,7 @@ $('#ruler').addEventListener('contextmenu',rulerMenu);
    if(!d.on)return selectSection(d.a);if(d.to!=null)moveSection(d.a,d.to)};
  L.addEventListener('pointerup',end);L.addEventListener('pointercancel',()=>{if(dg){dg.g.classList.remove('drag');dg=null;ins.style.display='none'}});
  L.addEventListener('contextmenu',e=>{const g=e.target.closest('.sg');if(!g)return;e.preventDefault();const a=+g.dataset.si,b=blocks[a];if(!b)return;
-   openCtx(e.clientX,e.clientY,[['Select section','',()=>selectSection(a)],['Play section','',()=>play(startOf(b.id))],['Rename section…','N',()=>{setSel(b.id);sectionSel()}],['Duplicate section','',()=>{selectSection(a);dupSel()}],null,['Remove section marker','',()=>{push();delete b.sec;delete b.sn;all();save()}]])});
+   openCtx(e.clientX,e.clientY,[['Select section','',()=>selectSection(a)],['Play section','',()=>play(startOf(b.id))],['Rename section…','N',()=>{setSel(b.id);sectionSel()}],['Duplicate section','',()=>{selectSection(a);dupSel()}],['Set length…','',()=>{const o=secLenOf(a);if(o)ask('Section length','How many bars '+b.sec+' should last. Longer loops its last riff; shorter trims from the end.',rx(o.beats/4),v=>setSecLen(a,parseFloat(v)))}],null,['Remove section marker','',()=>{push();delete b.sec;delete b.sn;all();save()}]])});
 }
 $('#ruler').addEventListener('click',e=>{const x=e.clientX-inner.getBoundingClientRect().left;cursor=Math.max(0,x/pps);if(playing)play(cursor);else renderTL()});
 
