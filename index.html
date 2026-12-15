@@ -150,8 +150,11 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .tn>span{font-size:12px;color:var(--mu);white-space:nowrap;padding-top:9px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #secNoteW>span{color:var(--c,var(--mu))}
 .tn textarea{flex:1;margin:0!important;resize:none!important;font-size:13px!important;line-height:1.4!important;padding:7px 10px!important;min-height:34px;max-height:40vh;overflow-y:auto;box-sizing:border-box}
-#songBody{padding:8px 0 4px}#songBody[hidden]{display:none}
-#songList{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 10px}
+#songBody{position:absolute;left:0;top:calc(100% + 6px);z-index:14;width:min(560px,92vw);padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}#songBody[hidden]{display:none}
+.sgf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}.sgf p{margin:0!important}
+#songCount{font:500 15px Inter,sans-serif;color:var(--ink)!important}
+#songList{display:flex;flex-wrap:wrap;gap:6px;max-height:min(50vh,420px);overflow:auto;padding:2px}
+#songList .song{margin:0}
 #songBody #songNote{margin:8px 0 0}
 .song{display:flex;gap:6px;align-items:stretch;margin-top:8px}
 .song .sl{flex:1;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 12px;text-align:left;white-space:normal;min-height:52px}
@@ -323,28 +326,27 @@ button.lcd{cursor:pointer;min-width:64px}
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
   <div class="loads">
-    <label class="btn ib" title="Add recordings" aria-label="Add recordings" data-ic="filePlus"><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
+    <label hidden><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
     <button id="openDir" hidden data-ic="folder" title="Reload your riff folder (right-click to choose another)"><span id="dirName">Open riff folder</span></button>
-    <label class="btn ib" id="dirLbl" title="Add a folder of recordings" aria-label="Add folder" data-ic="folderPlus"><input type="file" id="dirIn" webkitdirectory multiple hidden></label>
+    <label id="dirLbl" hidden><input type="file" id="dirIn" webkitdirectory multiple hidden></label>
     <button id="gdBtn"><span id="gdName">Google Drive</span></button>
-    <button id="mapBtn" class="exp" data-ic="tmap" title="Export the tempo map as MIDI (or text) for your DAW (T)">Export MIDI</button>
-    <button id="wavBtn" class="exp" data-ic="wave" title="Export the arrangement as an MP3 (muted parts stay silent, no click)">Export audio</button>
+    <button id="expBtn" class="exp" data-ic="wave" aria-haspopup="menu" title="Export the tempo map as MIDI or the song as MP3">Export</button>
+    <button id="mapBtn" hidden class="exp" data-ic="tmap" title="Export the tempo map as MIDI (or text) for your DAW (T)">Export MIDI</button>
+    <button id="wavBtn" hidden class="exp" data-ic="wave" title="Export the arrangement as an MP3 (muted parts stay silent, no click)">Export audio</button>
   </div>
 </header>
 <section class="songbar" id="songBar">
   <div class="sbh">
-    <button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button>
-    <span class="sbc"><input type="text" id="songName" autocomplete="off" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button><button id="codeIn" title="Import a song or playlist code">Import</button></span>
+    <span class="popw sgw"><button id="songTog" class="sbt" aria-haspopup="dialog" aria-expanded="false" title="Your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button><div id="songBody" hidden role="dialog" aria-label="Saved songs"><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p><button id="codeIn" title="Import a song or playlist code">Import</button></div></div></span>
+    <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button></span>
     <span class="tnotes"><label class="tn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label><label class="tn" id="secNoteW"><span id="secNoteLbl">Section notes</span><textarea id="secNote" rows="1" aria-label="Section notes"></textarea></label></span>
   </div>
-  <div id="songBody" hidden><div id="songList"></div><p class="small" id="songNote"></p></div>
 </section>
 <div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
   <div class="tg">
     <button id="tpoNow" class="lcd" title="Tempo at the playhead. Click to change it from here">120.0</button>
     <span class="lcd dim" title="Time signature">4 / 4</span>
     <button id="clickB" class="ib" data-ic="metro" aria-label="Metronome" title="Metronome (C)"></button>
-    <button id="countB" class="cnt" title="Count-in: one bar of click before playback">1 Bar</button>
   </div>
   <div class="tg">
     <span id="posNow" class="lcd" title="Playhead position (bar . beat . sixteenth)">1. 1. 1</span>
@@ -730,7 +732,7 @@ function renderOpts(){
   $('#oReps').parentNode.style.display=opt.mode==='new'?'':'none';$('#go').removeAttribute('data-tip');
   $('#lenOut').textContent=opt.len;
   $('#oSmooth').checked=opt.smooth;$('#oReps').checked=opt.reps;$('#oOnce').checked=opt.once;
-  $('#clickB').classList.toggle('on',opt.click);$('#loopB').classList.toggle('on',opt.loop);$('#countB').classList.toggle('on',opt.countIn);['clickB','loopB','countB'].forEach(i=>$('#'+i).setAttribute('aria-pressed',$('#'+i).classList.contains('on')));$('#gridSel').value=String(opt.grid);
+  $('#clickB').classList.toggle('on',opt.click);$('#loopB').classList.toggle('on',opt.loop);['clickB','loopB'].forEach(i=>$('#'+i).setAttribute('aria-pressed',$('#'+i).classList.contains('on')));$('#gridSel').value=String(opt.grid);
   const locked=blocks.filter(b=>b.locked).length;
   $('#go').title='Randomise (R). '+(opt.mode==='new'?'Builds a new running order from all riffs.':'Reorders the parts already on the timeline.')+(opt.smooth?' Group tempos keeps riffs of the same or close tempo together in sections, so tempo changes are rare.':'')+(locked?` ${locked} locked part${locked>1?'s stay':' stays'} in place.`:' Lock a part to keep it in place.');
   const songNames=Object.keys(songs);
@@ -756,15 +758,16 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
-  $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songBody').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
+  $('#songCount').textContent=cur?cur.name:list.length?'not saved':'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
-  $('#songList').innerHTML=list.length?list.map(({id,s})=>`<div class="song${id===loadedId?' cur':''}"><button class="sl" data-load="${esc(id)}"><b>${esc(s.name)}</b><em>${s.blocks.length} part${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</em></button><button class="${delArm===id?'arm':'x'}" data-del="${esc(id)}" aria-label="Delete ${esc(s.name)}">${delArm===id?'Delete?':'×'}</button></div>`).join('')
+  $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="pip song${id===loadedId?' cur':''}" data-load="${esc(id)}" style="--c:${id===loadedId?'var(--or)':'var(--tan)'}" title="${s.blocks.length} part${s.blocks.length===1?'':'s'}${s.at?' · saved '+ago(s.at):''}"><b>${esc(s.name)}</b><span>${s.blocks.length}</span></button>`).join('')
     :'<p class="small">No songs saved yet. Build an arrangement and press Save.</p>';
 }
 function saveSong(){
   if(!blocks.length){toast('Nothing on the timeline to save');return}
   const cur=loadedId&&songs[loadedId];
-  const name=$('#songName').value.trim()||(cur?cur.name:'Song '+(listSongs().length+1));
+  if(!cur&&!$('#songName').value.trim())return ask('Save song','Name this song.','Song '+(listSongs().length+1),v=>{v=v.trim().slice(0,60);if(!v)return;$('#songName').value=v;saveSong()});
+  const name=cur?cur.name:$('#songName').value.trim();
   const same=listSongs().find(x=>x.s.name.trim().toLowerCase()===name.toLowerCase());
   const put=id=>{songs[id]=payload(name);loadedId=id;$('#songName').value=name;save();toast('Saved "'+name+'"');renderSongs()};
   if(!same)return put('l'+Date.now().toString(36));
@@ -875,6 +878,7 @@ function randomise(){
   const keys=[...riffs.keys()];if(!keys.length)return;
   const G=tempoGroups(),gi=new Map();G.forEach((g,i)=>g.keys.forEach(k=>gi.set(k,i)));
   push();
+  if(opt.mode==='new'&&loadedId){loadedId=null;$('#songName').value='';renderSongs()}
   if(opt.mode==='shuffle'){
     const bag=blocks.filter(b=>!b.locked);let order;
     if(opt.smooth){
@@ -1011,7 +1015,7 @@ $('#undoB').onclick=doUndo;$('#redoB').onclick=doRedo;
 $('#stop').onclick=()=>{stop();cursor=sel?startOf(sel):0;renderTL()};
 $('#clickB').onclick=()=>{opt.click=!opt.click;save();all()};
 $('#loopB').onclick=()=>{opt.loop=!opt.loop;save();all()};
-$('#countB').onclick=()=>{opt.countIn=!opt.countIn;save();renderOpts()};
+
 $('#gridSel').onchange=e=>{opt.grid=+e.target.value;save()};
 $('#tpoNow').onclick=()=>{if(!blocks.length)return;const p=beatAt(playing?curPos():cursor);tempoFrom(p.i<0?blocks.length-1:p.i)};
 $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -1033,7 +1037,10 @@ $('#oOnce').onchange=e=>{opt.once=e.target.checked;save()};
 const rndShow=o=>{$('#rndPop').hidden=!o;$('#go').setAttribute('aria-expanded',o)};
 $('#go').onclick=e=>{e.stopPropagation();rndShow($('#rndPop').hidden)};
 $('#roll').onclick=()=>randomise();
-$('#songTog').onclick=()=>{opt.songsOpen=!opt.songsOpen;renderSongs();save()};
+const songShow=o=>{$('#songBody').hidden=!o;$('#songTog').setAttribute('aria-expanded',o)};
+$('#songTog').onclick=e=>{e.stopPropagation();songShow($('#songBody').hidden)};
+document.addEventListener('pointerdown',e=>{if(!$('#songBody').hidden&&!e.target.closest('.sgw,#ctx,#askDlg,#codeDlg'))songShow(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#songBody').hidden&&$('#ctx').hidden){songShow(false)}},true);
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw'))rndShow(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidden){rndShow(false);e.stopPropagation()}},true);
 
@@ -1253,9 +1260,11 @@ $('#sel').addEventListener('contextmenu',e=>{if(!e.target.closest('#tNum'))retur
 $('#sel').addEventListener('keydown',e=>{if(e.target.id!=='tIn')return;if(e.key==='Enter'){e.preventDefault();e.target.blur()}else if(e.key==='Escape'){e.preventDefault();renderSel()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tempoSel((e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1));$('#tIn')?.focus()}});
 
 $('#saveSong').onclick=()=>saveSong();
+const saveAsNew=()=>{if(!blocks.length){toast('Nothing on the timeline to save');return}const cur=loadedId&&songs[loadedId];ask('Save as a new song','Name the new song.',cur?cur.name+' (2)':'Song '+(listSongs().length+1),v=>{v=v.trim().slice(0,60);if(!v)return;loadedId=null;$('#songName').value=v;saveSong()})};
+$('#saveSong').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,[['Save','Ctrl S',saveSong],['Save as a new song…','',saveAsNew]])});
 $('#songName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveSong()}});
 $('#songList').addEventListener('contextmenu',e=>{
-  const row=e.target.closest('.song');if(!row)return;e.preventDefault();const id=row.querySelector('[data-load]').dataset.load,s=songs[id];if(!s)return;
+  const row=e.target.closest('.song');if(!row)return;e.preventDefault();const id=row.dataset.load??row.querySelector('[data-load]').dataset.load,s=songs[id];if(!s)return;
   const it=[['Load','',()=>{loadSong(s,id);renderSongs()}],['Share','',()=>shareSong(s.name,s)],
     ['Rename…','',()=>ask('Rename song','A new name for "'+s.name+'".',s.name,v=>{v=v.trim().slice(0,60);if(!v)return;s.name=v;if(loadedId===id)$('#songName').value=v;save();renderSongs()})],
     ['Duplicate','',()=>{const nid2='l'+Date.now().toString(36);songs[nid2]={...JSON.parse(JSON.stringify(s)),name:s.name+' copy',at:Date.now()};save();renderSongs();toast('Saved "'+s.name+' copy"')}],
@@ -1264,7 +1273,7 @@ $('#songList').addEventListener('contextmenu',e=>{
 $('#songList').addEventListener('click',e=>{
   const bt=e.target.closest('button');if(!bt)return;
   const l=bt.dataset.load,d=bt.dataset.del;
-  if(l!=null){const s=songs[l];if(s)loadSong(s,l);delArm=null;renderSongs()}
+  if(l!=null){const s=songs[l];if(s)loadSong(s,l);delArm=null;renderSongs();songShow(false)}
   if(d!=null){
     if(delArm!==d){delArm=d;renderSongs();setTimeout(()=>{if(delArm===d){delArm=null;renderSongs()}},4000);return}
     delArm=null;if(loadedId===d)loadedId=null;delete songs[d];save();renderSongs();
@@ -1293,7 +1302,7 @@ document.addEventListener('paste',e=>{
   const t=e.clipboardData?.getData('text')||'';
   if(/RIFF([01]|P1)-/.test(t)){e.preventDefault();importCode(t)}
 });
-$('#copy').onclick=async()=>{
+const copyOrder=async()=>{
   const {L,end,endBeat}=layout();const lines=blocks.map((b,i)=>{const r=riffs.get(b.key),x=L[i];return `${i+1}. ${b.sec?'['+b.sec+'] ':''}${r.label} (${fmt(eb(b))} bpm)${b.reps>1?' x'+b.reps:''}, bar ${barLbl(x.bt)} to ${barLbl(x.bt+x.beats)}, at ${mmss(x.t)}${b.gap?', after '+fmt(b.gap)+' beat'+(b.gap===1?'':'s')+' of silence':''}   [${r.file}]`});
   lines.push(`Total: ${Math.round(endBeat/4*100)/100} bars, ${mmss(end)}`);
   try{await navigator.clipboard.writeText(lines.join('\n'));toast('Running order copied')}catch(e){toast('Copy was blocked by the browser')}
@@ -1323,7 +1332,7 @@ const ACT=[
  ['swap','Swap for a random riff',['S'],()=>{if(ms.size!==1)return false;swap()}],
  ['rand','Randomise',['R'],randomise],['dice','Preview a random riff',['D'],rndRiff],
  ['click','Metronome on or off',['C'],()=>$('#clickB').click()],['loop','Loop on or off',[],()=>$('#loopB').click()],
- ['count','Count-in on or off',[],()=>$('#countB').click()],['stop','Stop',[],()=>$('#stop').click()],
+['stop','Stop',[],()=>$('#stop').click()],
  ['fit','Fit song to window',[],fit],['map','Tempo map',['T'],()=>$('#mapBtn').click()],
  ['help','Shortcuts',['?','/'],()=>{$('#keys').hidden=!$('#keys').hidden;renderKb()}],
  ['zoom','Zoom the timeline (wheel)',['Ctrl+Wheel'],null]];
@@ -1512,6 +1521,7 @@ async function exportWav(){
   }catch(e){toast('Could not render the audio')}finally{btn.disabled=false}
 }
 $('#wavBtn').onclick=exportWav;
+$('#expBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();openCtx(r.left,r.bottom+6,[['Tempo map (MIDI)','T',()=>$('#mapBtn').click()],['Audio (MP3)','',()=>$('#wavBtn').click()]])};
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 const fileBase=()=>songTitle().replace(/[\\/:*?"<>|]+/g,'').trim()||'song';
 $('#mapBtn').onclick=()=>{if(!blocks.length){toast('Nothing on the timeline yet');return}$('#mapTxt').textContent=mapText();$('#mapDlg').hidden=false;$('#mapMid').focus()};
@@ -1530,12 +1540,12 @@ let dirH=null;
 async function loadDir(h){
   try{
     if((await h.queryPermission({mode:'read'}))!=='granted'&&(await h.requestPermission({mode:'read'}))!=='granted'){toast('Folder access was not allowed');return}
-    dirH=h;$('#dirName').textContent=h.name;await addFiles(await walk(h));
+    dirH=h;$('#dirName').textContent=h.name;gdShow();await addFiles(await walk(h));
   }catch(e){toast('Could not read that folder')}
 }
 async function startFolder(){
   if(!canDir)return;
-  $('#openDir').hidden=false;$('#dirLbl').hidden=true;
+  
   try{const h=await kv('dir');if(h){dirH=h;$('#dirName').textContent=h.name;
     if((await h.queryPermission({mode:'read'}))==='granted')await addFiles(await walk(h));
     else $('#binNote').textContent='Press "Reload '+h.name+'" to load your riffs again.'}}catch(e){}
@@ -1573,7 +1583,7 @@ ICONS.cloud='<path d="M7 18.5a4.5 4.5 0 01-.6-8.96 6 6 0 0111.6-1 4.75 4.75 0 01
 const gdBtn=$('#gdBtn');gdBtn.insertAdjacentHTML('afterbegin',I('cloud'));
 function gdShow(t){
   const f=GD.cfg.folders;
-  $('#gdName').textContent=t||(f.length===1?f[0].name:f.length?'Drive · '+f.length:'Google Drive');
+  $('#gdName').textContent=t||(!gdWeb?(dirH?dirH.name:'Riff folder'):f.length===1?f[0].name:f.length?'Drive · '+f.length:'Google Drive');
   gdBtn.classList.toggle('stale',gdNeedSign()&&!t);
   gdBtn.title=!f.length?'Load riffs from Google Drive folders':
     (!gdNeedSign()?'Synced with Drive'+(GD.cfg.last?' at '+new Date(GD.cfg.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Checks Drive when the app opens; click to check again. Right-click for folders':'Click to sign in and check Drive for new riffs. Right-click for folders');
@@ -1775,6 +1785,7 @@ function gdSignOut(){
   GD.tok=null;GD.exp=0;try{sessionStorage.removeItem(GD_LS+'.tok')}catch(e){}gdShow();toast('Signed out of Google');
 }
 gdBtn.onclick=()=>{
+  if(!gdWeb)return canDir?$('#openDir').click():$('#dirIn').click();
   if(!gdWeb||!GD.cfg.clientId&&!gdKey())return gdSetup(true);
   if(!GD.cfg.folders.length)return gdAddFolder();
   gdSync(true);
@@ -1785,6 +1796,7 @@ gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
   if(gdLive())items.push(null,['Sign out of Google','',gdSignOut]);else if(gdWeb&&GD.cfg.clientId)items.push(null,['Sign in for private folders','',()=>gdToken(true).then(t=>t&&gdSync(true))]);
   if(gdWeb)items.push(null,[GD.cfg.clientId?'Change Google client ID':'Set up Google Drive','',()=>gdSetup(false)]);
+  items.push(null);if(canDir)items.push([dirH?'Reload "'+dirH.name+'"':'Open riff folder…','',()=>$('#openDir').click()]);if(canDir&&dirH)items.push(['Choose a different folder…','',()=>$('#openDir').dispatchEvent(new MouseEvent('click',{shiftKey:true}))]);items.push(['Add a folder of recordings…','',()=>$('#dirIn').click()],['Add recordings…','',()=>$('#fileIn').click()]);
   openCtx(e.clientX,e.clientY,items.filter((x,i,a)=>x||(i&&a[i-1]&&i<a.length-1)));
 });
 async function gdStart(){
@@ -1857,7 +1869,7 @@ function shStart(){if(!SH_URL||!gdWeb)return;try{const b=JSON.parse(localStorage
 /* ---------- start ---------- */
 let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(st&&st.favs&&Array.isArray(st.favs.liked))favs={liked:st.favs.liked.map(String),lists:(st.favs.lists||[]).filter(l=>l&&l.id).map(l=>({id:String(l.id),name:String(l.name||'Playlist'),keys:(l.keys||[]).map(String)}))};
-if(st&&st.opt)Object.assign(opt,st.opt);opt.ring=false;opt.autoFit=true;
+if(st&&st.opt)Object.assign(opt,st.opt);opt.countIn=false;opt.ring=false;opt.autoFit=true;
 if(st&&st.songs)for(const k in st.songs){const v=st.songs[k];songs[Array.isArray(v)?'l'+k:k]=clean(Array.isArray(v)?{name:k,blocks:v,riffs:[]}:v)}
 if(st&&st.pps)pps=st.pps;
 if(st&&st.songNotes)songNotes=st.songNotes;$('#songNotes').value=songNotes;if(st&&st.songName)$('#songName').value=st.songName;if(st&&st.loadedId&&songs[st.loadedId])loadedId=st.loadedId;
