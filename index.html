@@ -1726,7 +1726,7 @@ async function gdStart(){
 /* A Google Apps Script web app (tools/shared-store.gs) keeps one JSON file in organ's Drive. The app sends
    only what changed since the last copy it saw (SH.base, kept in localStorage), then takes the store's copy
    and re-applies anything edited meanwhile. Pulls on open, after each change, and on a Drive button click. */
-var SH_URL='';
+var SH_URL='https://script.google.com/macros/s/AKfycbyN4ZyEXd1F7-NYfBqi7IRyxvVKSklCBi7mF6aEb7Zuj-pXFr9m6upRMZBmWDAQeif_/exec';
 const SH_LS='riffArranger.shared',SH={base:null,busy:false,again:false,t:null};
 
 const shJ=x=>JSON.stringify(x);
