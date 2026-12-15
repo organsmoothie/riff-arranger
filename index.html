@@ -308,7 +308,7 @@ button.lcd{cursor:pointer;min-width:64px}
 #pPop .pc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#pPop .pc button{padding:0;min-width:0}#pPop .pc button.on{border-color:var(--ink);background:#2a1e1a}
 #pPop .pw{font-size:13px}
 .tmx{color:var(--c);font-weight:700;font-variant-numeric:tabular-nums;border:1px solid transparent;background:none;min-height:30px;padding:0 6px;font-size:14px;opacity:.85}.tmx:hover{opacity:1;border-color:var(--c)}
-.tpw2{display:inline-flex;align-items:center;gap:4px}#pPop .tmx{font-size:15px;opacity:1;border-color:var(--ln)}#pPop .pr .pw{flex:1;padding:0 8px;gap:4px}
+.tpw2{display:inline-flex;align-items:center;gap:4px}#pPop .tmx{font-size:16px;opacity:1;border:1px solid transparent;background:none;padding:0 6px}#pPop .tmx:hover{border-color:var(--c)}#pPop .pr .pw{flex:1;padding:0 8px;gap:4px}
 #sel .ra{flex-wrap:wrap}
 #sel .ra{gap:4px}
 #sel .ra button{flex:1 1 32px;min-width:32px;padding:0 4px}
@@ -1284,8 +1284,8 @@ function matchNb(a){const sb=selBlocks();if(!sb.length)return;const o=a==='mprev
 function pToggle(k,a){if(!pPop.hidden&&pPop._k===k){pPop.hidden=true;return}pPop._k=k;pPop._r=a.getBoundingClientRect();pPop.hidden=false;pRender()}
 function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}const sb=selBlocks(),k=pPop._k;let h='';
   if(k==='tpo'){const same=sb.every(x=>eb(x)===eb(sb[0])),c=same?col(eb(sb[0])):'var(--ink)';pPop.style.setProperty('--c',c);
-    h=`<h3>Tempo</h3><div class="pr"><button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button></div>`+
-      (()=>{const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="pw tmx" style="--c:${col(eb(b))}" title="Match the ${w} riff">${fmt(eb(b))}</button>`:'<span class="pw"></span>';return (pb||nb)?`<div class="pr">${m(pb,'previous','mprev')}${m(nb,'next','mnext')}</div>`:''})()+
+    const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="tmx" style="--c:${col(eb(b))}" title="Match the ${w} riff">${fmt(eb(b))}</button>`:'';
+    h=`<h3>Tempo</h3><div class="pr">${m(pb,'previous','mprev')}<button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button>${m(nb,'next','mnext')}</div>`+
       (sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+n:'mixed'}</span><button data-a="rp">+</button></div>`}
