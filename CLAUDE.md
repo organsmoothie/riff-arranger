@@ -25,7 +25,10 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 ## Architecture (single file, `index.html`)
 - Plain HTML, CSS and JS in one `<script>` block, plus two `type="text/plain"` scripts: `#rbjs` (rubberband-wasm UMD) and `#rbwasm` (base64 wasm).
 - **Riffs:** loaded from audio files. Filename formats are `riff 1 64 bpm` and `110bpm riff 1` (`parse()`). Every riff is treated as 4/4 and starts on the downbeat. Bar count is `floor(dur*bpm/240+0.1)`.
-- **Timeline:** `blocks[]` of `{id,key,reps,locked,muted?,bpm?,sec?,note?,sn?}`.
+- **Timeline:** `blocks[]` of `{id,key,reps,locked,muted?,bpm?,sec?,note?,sn?,gap?}`.
+  - `gap` is silent beats before the part, counted at the running tempo (the part before, or its own for the first). `layout()` gives each part's start time and beat; use it (or `startOf`, `songLen`, `beatAt`) instead of summing `blen`.
+  - Parts are dragged with pointer events (`planPlace`, `place`): a selection moves as one group, snapping to the global beat grid (`opt.grid`, Shift = 1/16, Bar = ruler bar lines). Other parts keep their beat position; an overlap pushes later parts until a gap absorbs it.
+  - Tempo: a tempo label is drawn once per run of equal tempo. Right-click the ruler or a part to add a change (`tempoFrom`), which sets `bpm` on that part through the end of its run.
   - `bpm` is the tempo override, which time-stretches the audio.
   - `sec` is a section name that starts at this block and runs until the next block with a `sec`.
   - `note` is the part note. `sn` is the section note.
@@ -39,9 +42,10 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
   - Songs live in `songs{}`. There is one Save button: a new name makes a new song, a matching name of a *different* song asks before overwriting, and the loaded song saves silently.
   - Undo and redo work from JSON snapshots (`push`, `doUndo`, `doRedo`).
 - **Sharing:**
-  - Codes are `RIFF1-` followed by base64url of the deflate-raw JSON. Block arrays are `[riffIdx,reps,locked,muted,bpm,sec,note,sn]`.
+  - Codes are `RIFF1-` followed by base64url of the deflate-raw JSON. Block arrays are `[riffIdx,reps,locked,muted,bpm,sec,note,sn,gap]`.
   - When hosted, Share copies `…/#song=CODE`, which `hashSong()` imports. Audio is never shared.
 - **Folder:** File System Access API, with the folder handle kept in IndexedDB ("Open riff folder").
+- **Google Drive** (`gdBtn`, `gd*` functions, before "start"): Drive v3 via fetch. "Anyone with the link" folders are read with the browser API key (`GD_API_KEY`), no sign-in; private ones need Google Identity Services sign-in (`GD_CLIENT_ID`, `drive.readonly`, 1-hour token in sessionStorage, Testing mode so only listed test users) and are flagged `priv`. `GD_FOLDERS` are band folders every device loads by default (unlinking adds to `cfg.off`). Config in localStorage `riffArranger.gdrive` `{clientId,apiKey,folders:[{id,name,rk?,priv?}],seen:{fileId:{s:md5,f:folderId}},off,last}`; resource keys sent in `X-Goog-Drive-Resource-Keys`. Folders added by link (or exact name when signed in), subfolders and folder shortcuts to depth 3. Downloads only new/changed files (md5), caches blobs in IndexedDB `kv` as `gd:<fileId>`, loads the cache on start, re-checks every 60 s and on focus. Only works on http(s), not file://. Dashed button = a private folder needs a click to sign in again.
 - **Tempo map export:** a MIDI format 1 file. The conductor track has tempo, time signature and markers. The click track has C3 on every beat, velocity 127 on downbeats and 80 on other beats, at PPQ 480. Verified in Bitwig.
 - **PWA:** `manifest.webmanifest`, `sw.js` (network-first, caches Google Fonts) and icons. The service worker only registers on https.
 - **Touch:** long-press (520 ms) opens the right-click menu, and swiping the riff box browses riffs.
@@ -51,17 +55,21 @@ Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, 
 
 ## Open calls (made by Claude; the user may change them)
 - Saving over the song you currently have loaded doesn't prompt.
-- Swapping a riff into a part (⇄ in the riff box, or S) resets that part to the new riff's recorded tempo.
+- Swapping a riff into a part (⇄ in either box) resets that part to the new riff's recorded tempo, and the part's old riff goes into the riff browser. S still swaps for a random riff.
+- Favourites: `favs={liked:[keys],lists:[{id,name,keys}]}` saved in localStorage. Heart (`heart()`, `[data-fav]`) left of riff names in both boxes; right-click it for playlists. `#listSel` filters the browser; ⋯ menu makes/shares/renames/deletes playlists. Playlist codes are `RIFFP1-` (link `#list=`).
+- Part ←/→ with a single part: moves along the grid through gaps, then swaps with the neighbour (gaps swap too).
+- Right side is the Part box (same look as the riff box), with part/section notes inside it. Tempo: ± buttons beside the coloured bpm, right-click the number to type. Hover tooltips come from `title`/`aria-label` (`#tip`). Undo restores the selection.
 - A section can't be dropped in front of parts that aren't in any section.
 - Older notes that were attached to riffs weren't migrated to part notes.
 
 ## Parked (the user wants these later)
-- **Google Drive connection** to keep riffs up to date, possibly from several folders.
 - **MIDI linking by filename:** export and link a MIDI clip per riff that follows the same naming (`riff 1 64 bpm.mid`), stitched along the timeline.
 - Time signatures other than 4/4.
 - Eventually tie it into Organblender.
 
 ## Where we left off
+Round 6: Ableton-style sticky transport bar (tempo/position/loop readouts, metronome, count-in, play, stop, loop, undo, zoom, fit, tempo map, shortcuts), icons instead of text where obvious (`ICONS`, `I()`, `data-ic`), free grid placement with gaps, right-click tempo changes, section edges resize (snap to part edges), dice in the riff box (D).
+
 Round 5 is shipped:
 - section lane with drag
 - one Save button

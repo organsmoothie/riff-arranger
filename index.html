@@ -27,7 +27,11 @@ h1 small{display:block;font:500 15px/1.2 Oswald,sans-serif;color:var(--or);margi
 h2{font-size:24px;margin-bottom:10px}
 h3{font-size:26px}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) 14px max(16px,3vw,env(safe-area-inset-left));border-bottom:2px solid var(--ac)}
-.transport,.loads{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.loads{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.loads [hidden]{display:none}
+.loads .exp{border-color:var(--tan);color:var(--ink);font-weight:600}
+.loads .exp:hover{border-color:var(--ink)}
+#gdBtn.stale{border-style:dashed;color:var(--mu)}
 .loads{margin-left:auto}
 button,.btn{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--mu)}
@@ -42,14 +46,14 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 .stat{color:var(--mu);font-variant-numeric:tabular-nums;font-size:15px}
 .tl{background:#070505;border-bottom:1px solid var(--ln)}
 .tlbar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px max(16px,3vw);color:var(--mu);font-size:14px}
-.tlbar input[type=range]{width:140px;accent-color:var(--ac)}
 #tlScroll{overflow-x:auto;padding:0 max(16px,3vw) 18px}
 #tlInner{position:relative;height:clamp(236px,40vh,346px);min-width:100%}
 #ruler{position:absolute;left:0;right:0;top:28px;height:50px;cursor:pointer}
 #secLane{position:absolute;left:0;right:0;top:0;height:26px}
 .sg{position:absolute;top:2px;height:22px;border-radius:5px;background:#2a1a16;border:1px solid #5a2c22;border-left:3px solid var(--or);color:var(--ink);font:600 12px/20px Inter,system-ui,sans-serif;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none}
-.sg:hover{background:#38211b}
-.sg.on{background:var(--or);border-color:var(--or);color:#0b0909}
+.sg{background:color-mix(in srgb,var(--sc) 78%,#0b0909);border-color:transparent;border-left:3px solid var(--sc);color:#0b0909}
+.sg:hover{background:var(--sc)}
+.sg.on{background:var(--sc);color:#0b0909;box-shadow:inset 0 0 0 2px var(--ink),0 0 12px color-mix(in srgb,var(--sc) 60%,transparent)}
 .sg.drag{opacity:.5}
 .sg .sn{opacity:.75;font-weight:500;margin-left:6px}
 #secLane .hint{position:absolute;left:8px;top:5px;font-size:12px;color:var(--mu);pointer-events:none}
@@ -109,7 +113,7 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .rc.pv .wf path{opacity:.45}.rc.pv .wf path.hl{stroke:var(--or);opacity:1;stroke-width:1.1}
 .wf rect{fill:#0f0c0b;opacity:.7}
 .rt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.rt b{font:600 21px/1.1 Oswald,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt b{font:600 21px/1.1 Oswald,sans-serif;padding-bottom:.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rt span{color:var(--c);font-weight:700;font-size:14px;white-space:nowrap}
 .rc em{font-style:normal;font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc .warn{color:var(--ac)}
@@ -138,7 +142,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .song .arm{color:var(--ac);border-color:var(--ac)}
 #drop{position:fixed;inset:12px;display:none;place-items:center;background:rgba(11,9,9,.92);font:700 34px Oswald,sans-serif;border:3px dashed var(--ac);border-radius:16px;z-index:10;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#0b0909;padding:10px 16px;border-radius:8px;font-weight:600;font-size:15px;display:none;z-index:11;max-width:calc(100% - 32px)}
-#keys{position:fixed;right:16px;top:16px;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:16px;z-index:12;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#keys{position:fixed;right:16px;top:16px;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:16px;z-index:12;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #keys[hidden],#ctx[hidden],#mapDlg[hidden],#codeDlg[hidden],#askDlg[hidden]{display:none}
 #askDlg{position:fixed;left:50%;top:18%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:var(--p);border:1px solid var(--ln);border-top:3px solid var(--ac);border-radius:12px;padding:16px;z-index:12;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .blk.mut{opacity:.38;filter:saturate(.3)}
@@ -167,7 +171,13 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #ctx.sec{min-width:200px}
 .kh button{width:44px;padding:0}
 #keys dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:8px 0 0;font-size:14px}
-#keys dt{white-space:nowrap}#keys dd{margin:0;color:var(--mu)}
+#keys dt{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#keys dd{margin:0;color:var(--mu);align-self:center}
+#keys .kc{display:inline-flex}
+#keys .kb,#keys .kx,#keys .ka{min-height:30px;height:30px;font-size:13px;padding:0 8px;border-radius:5px}
+#keys .kb{font-family:ui-monospace,Consolas,monospace;border-radius:5px 0 0 5px}
+#keys .kx{border-left:0;border-radius:0 5px 5px 0;color:var(--mu);padding:0 6px}
+#keys .ka{color:var(--mu);width:30px;padding:0}
+#keys .kb.cap{border-color:var(--or);color:var(--or);border-radius:5px}
 #ctx{position:fixed;z-index:13;min-width:220px;background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:4px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #ctx button{display:flex;width:100%;justify-content:space-between;gap:24px;border:0;min-height:38px;padding:0 10px;font-size:14px}
 #ctx button:hover,#ctx button:focus-visible{background:#2a1e1a;outline:none}
@@ -179,48 +189,125 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .foot p{margin:0;color:var(--mu)}
 .foot .fw{font:400 clamp(40px,6vw,72px)/1 "Pirata One",serif;color:var(--ac);margin-bottom:8px}
 kbd{font:inherit;font-size:12px;border:1px solid var(--ln);border-radius:4px;padding:0 4px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.ic .f{fill:currentColor;stroke:none}
+button.ib,.btn.ib{width:44px;padding:0}
+.tbar{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:6px max(16px,3vw);background:#1a1513;border-bottom:1px solid #000;box-shadow:0 2px 0 #0b0909}
+.tg{display:flex;align-items:center;gap:3px}
+.tbar button,.lcd{min-height:32px;height:32px;border-radius:3px;background:#0f0c0b;border:1px solid #302723;font-size:13px}
+.tbar button{padding:0 10px}
+.tbar button.ib{width:36px;padding:0}
+.tbar button:hover{border-color:var(--mu)}
+.tbar button.on{color:var(--or);border-color:var(--or);background:#2a160c}
+.tbar #play.on{color:var(--or)}
+.tbar .ic{width:16px;height:16px}
+.lcd{display:inline-flex;align-items:center;justify-content:center;padding:0 10px;font:600 13px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;cursor:default}
+button.lcd{cursor:pointer;min-width:64px}
+.lcd.dim{color:var(--mu)}
+#loopS,#loopL{min-width:74px}
+.tbar.lp #loopS,.tbar.lp #loopL{color:var(--or)}
+.zm{display:inline-flex;align-items:center;gap:6px;color:var(--mu);padding:0 6px}
+.zm input{width:110px;accent-color:var(--ac)}
+.tbar .stat{font-size:13px}
+@media(pointer:coarse){.tbar button,.lcd{min-height:44px;height:44px}.tbar button.ib{width:44px}}
+.grid{display:inline-flex;align-items:center;gap:6px;color:var(--mu)}
+.grid select{min-height:32px;font-size:14px;padding:0 6px}
+#openDir .ic{margin-right:2px}
+.blk.mv{opacity:.85;z-index:5;cursor:grabbing;transition:none}
+.tempo{cursor:context-menu}
+.sg .h{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:1}
+.sg .h.l{left:-2px}.sg .h.r{right:-2px}
+.sg .h:hover{background:rgba(255,74,10,.5)}
+.ra .dz{flex:0 0 56px}
+.ra .dz svg{width:22px;height:22px}
+.ra svg.ic{fill:none}
+#sel{margin-bottom:16px}
+#sel .rc.big{cursor:default;user-select:auto;-webkit-user-select:auto}
+#sel .rc.big:hover{border-color:var(--c)}
+.tpo{display:inline-flex;align-items:center;gap:2px;flex:none}
+.tpo .tb{min-height:30px;height:30px;min-width:30px;padding:0 6px;font-size:13px;color:var(--mu);border-color:transparent}
+.tpo .tb:hover{color:var(--c);border-color:var(--ln)}
+.tpo .tb .ic{width:14px;height:14px}
+#tNum{color:var(--c);font-weight:700;font-size:18px;padding:0 6px;cursor:context-menu;white-space:nowrap;font-variant-numeric:tabular-nums}
+#sel .ra{flex-wrap:wrap}
+#sel .ra{gap:4px}
+#sel .ra button{flex:1 1 32px;min-width:32px;padding:0 4px}
+#sel .ra .rp{display:inline-flex;flex:1 1 104px}
+#sel .ra .rp button{flex:0 0 32px;min-width:32px}
+#sel .ra .rp output{flex:1;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+#sel .ra .rp button:first-child{border-radius:8px 0 0 8px}#sel .ra .rp button:last-child{border-radius:0 8px 8px 0}
+#sel .ra .sw{flex:0 0 44px}
+#sel .rt{flex-wrap:wrap;align-items:center}
+.heart{font-size:inherit;display:inline-grid;place-items:center;min-height:0;height:1.1em;width:1.1em;padding:0;margin:0 0 0 .3em;border:0;background:none;color:var(--mu);vertical-align:-.1em;cursor:pointer;opacity:.7;overflow:visible}
+.heart svg{width:.9em;height:.9em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;overflow:visible}
+.heart:hover{color:var(--ac);opacity:1}
+.heart.on{color:var(--ac);opacity:1;background:none;border:0}.heart.on svg{fill:currentColor}
+.lsel{display:inline-flex;gap:4px;align-items:center}
+#listSel{max-width:180px}
+#tip{position:fixed;z-index:14;pointer-events:none;background:var(--ink);color:#0b0909;font:600 12px/1.3 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:5px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+#sel .rc em b{color:var(--ink);font-weight:600}
+#sel .deck.none .rc.big{border-color:var(--ln);box-shadow:none}
+#selNoteWrap{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}
+#selNoteWrap .nlab{margin-top:0;color:var(--c)}
+.ra button .ic{width:16px;height:16px}
 </style></head><body>
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
-  <div class="transport">
-    <button id="play">Play</button>
-    <button id="stop">Stop</button>
-    <label class="tog"><input type="checkbox" id="clickOn"> Click</label>
-    <label class="tog"><input type="checkbox" id="countOn"> Count-in</label>
-    <label class="tog"><input type="checkbox" id="loopOn"> Loop</label>
-    <span id="total" class="stat"></span>
-  </div>
   <div class="loads">
-    <label class="btn">Add recordings<input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
-    <button id="openDir" hidden>Open riff folder</button>
-    <label class="btn" id="dirLbl">Add folder<input type="file" id="dirIn" webkitdirectory multiple hidden></label>
+    <label class="btn ib" title="Add recordings" aria-label="Add recordings" data-ic="filePlus"><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
+    <button id="openDir" hidden data-ic="folder" title="Reload your riff folder (right-click to choose another)"><span id="dirName">Open riff folder</span></button>
+    <label class="btn ib" id="dirLbl" title="Add a folder of recordings" aria-label="Add folder" data-ic="folderPlus"><input type="file" id="dirIn" webkitdirectory multiple hidden></label>
+    <button id="gdBtn"><span id="gdName">Google Drive</span></button>
+    <button id="mapBtn" class="exp" data-ic="tmap" title="Export the tempo map as MIDI (or text) for your DAW (T)">Export MIDI</button>
   </div>
 </header>
+<div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
+  <div class="tg">
+    <button id="tpoNow" class="lcd" title="Tempo at the playhead. Click to change it from here">120.0</button>
+    <span class="lcd dim" title="Time signature">4 / 4</span>
+    <button id="clickB" class="ib" data-ic="metro" aria-label="Metronome" title="Metronome (C)"></button>
+    <button id="countB" class="cnt" title="Count-in: one bar of click before playback">1 Bar</button>
+  </div>
+  <div class="tg">
+    <span id="posNow" class="lcd" title="Playhead position (bar . beat . sixteenth)">1. 1. 1</span>
+    <button id="play" class="ib" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button>
+    <button id="stop" class="ib" data-ic="stop" aria-label="Stop" title="Stop and go back to the start point"></button>
+    <button id="loopB" class="ib" data-ic="loop" aria-label="Loop" title="Loop the selection, or the whole song"></button>
+    <span id="loopS" class="lcd dim" title="Loop start">1. 1. 1</span>
+    <span id="loopL" class="lcd dim" title="Loop length (bars . beats . sixteenths)">4. 0. 0</span>
+  </div>
+  <div class="tg">
+    <button id="undoB" class="ib" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redoB" class="ib" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button>
+    <span class="zm" title="Zoom" data-ic="zoom"><input type="range" id="zoom" min="6" max="160" value="40" aria-label="Zoom"></span>
+    <button id="fit" class="ib" data-ic="fit" aria-label="Fit song to the window" title="Fit the song to the window (stays fitted until you zoom by hand)"></button>
+    <button id="keysBtn" class="ib" data-ic="keys" aria-label="Shortcuts" title="Keyboard shortcuts (?)"></button>
+  </div>
+  <span id="total" class="stat"></span>
+</div>
 <section class="tl">
   <div class="tlbar">
-    <button id="undoB" class="ur" aria-label="Undo" title="Undo (Ctrl Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button><button id="redoB" class="ur" aria-label="Redo" title="Redo (Ctrl Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
-    <span>Zoom</span><input type="range" id="zoom" min="6" max="160" value="40" aria-label="Zoom">
-    <button id="fit">Fit</button>
-    <button id="keysBtn">Shortcuts</button>
-    <button id="mapBtn">Tempo map</button>
-    <span>Drag riffs in, drag blocks to reorder, right-click a block for options. Click a section to select it, drag it to move the whole section. Click the ruler to move the start point.</span>
+    <label class="grid" title="Grid for moving parts (hold Shift while dragging for 1/16)" data-ic="grid"><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
+    <span>Drag parts to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
   </div>
   <div id="tlScroll"><div id="tlInner"><div id="secLane"></div><div id="ruler"></div><div id="lane"></div><div id="empty">Drag riffs here, or roll the dice</div><div id="ph"></div><div id="ins"></div></div></div>
 </section>
 <main>
   <section>
-    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><select id="sortBy" aria-label="Sort riffs"><option value="tempo">By tempo</option><option value="num">By riff number</option><option value="name">By name</option><option value="use">Least used first</option></select></div>
+    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
     <div id="binList" class="cards"><div id="deck"></div><div class="tf" id="tf"></div><p class="small" id="binNote"></p><div id="strip"></div></div>
   </section>
   <section>
-    <div class="card" id="sel"></div>
-    <div class="card" id="notes">
-      <h2>Notes</h2>
-      <label class="small nlab" for="songNotes">Song</label>
-      <textarea id="songNotes" rows="3" placeholder="Structure ideas, who plays what, what still needs fixing…"></textarea>
+    <div class="bh"><h2>Part</h2></div>
+    <div id="sel" class="cards"></div>
+    <div id="selNoteWrap">
       <label class="small nlab" for="selNote" id="selNoteLbl">Selected</label>
       <textarea id="selNote" rows="3"></textarea>
       <p class="small" id="selNoteHint" style="margin:6px 0 0"></p>
+    </div>
+    <div class="card" id="notes">
+      <h2>Song notes</h2>
+      <textarea id="songNotes" rows="3" aria-label="Song notes" placeholder="Structure ideas, who plays what, what still needs fixing…"></textarea>
     </div>
     <div class="card">
       <h2>Randomise</h2>
@@ -235,8 +322,8 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--ln);border-radius:4px;pad
     </div>
     <div class="card">
       <h2>Songs</h2>
-      <div class="row"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong">Save</button></div>
-      <div class="row"><button id="codeOut">Share song</button><button id="codeIn">Load a code</button><button id="copy">Copy as text</button></div>
+      <div class="row"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button></div>
+      <div class="row"><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="codeIn">Load a code</button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button></div>
       <p class="small" id="songNote"></p>
       <div id="songList"></div>
     </div>
@@ -255,32 +342,11 @@ kbd{font:inherit;font-size:12px;border:1px solid var(--ln);border-radius:4px;pad
 <pre id="mapTxt"></pre>
 <div class="row"><button id="mapMid" class="dl">Download MIDI (.mid)</button><button id="mapTxtDl" class="dl">Download text</button><button id="mapCopy">Copy text</button></div></div>
 <div id="keys" hidden role="dialog" aria-label="Keyboard shortcuts"><div class="kh"><h2>Shortcuts</h2><button id="keysClose" aria-label="Close">×</button></div>
-<dl>
-<dt><kbd>Space</kbd></dt><dd>Play / pause</dd>
-<dt><kbd>Enter</kbd></dt><dd>Play from selection</dd>
-<dt><kbd>Shift-click</kbd> <kbd>Ctrl-click</kbd></dt><dd>Select a range, add to selection</dd>
-<dt><kbd>Right-click</kbd></dt><dd>Options for the selection</dd>
-<dt><kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd></dt><dd>Move selection (hold Shift to extend)</dd>
-<dt><kbd>Ctrl A</kbd> <kbd>Esc</kbd></dt><dd>Select all, clear selection</dd>
-<dt><kbd>Ctrl C</kbd> <kbd>Ctrl X</kbd> <kbd>Ctrl V</kbd></dt><dd>Copy, cut, paste after selection</dd>
-<dt><kbd>Ctrl D</kbd></dt><dd>Duplicate selection</dd>
-<dt><kbd>Alt ←</kbd> <kbd>Alt →</kbd></dt><dd>Move selected parts left or right</dd>
-<dt><kbd>Delete</kbd></dt><dd>Remove selected parts</dd>
-<dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>More or fewer repeats</dd>
-<dt><kbd>L</kbd></dt><dd>Lock or unlock</dd>
-<dt><kbd>S</kbd></dt><dd>Swap for another riff</dd>
-<dt><kbd>R</kbd></dt><dd>Randomise</dd>
-<dt><kbd>C</kbd></dt><dd>Click on or off</dd>
-<dt><kbd>Ctrl Z</kbd> <kbd>Ctrl Y</kbd></dt><dd>Undo, redo</dd>
-<dt><kbd>Ctrl S</kbd></dt><dd>Save song</dd>
-<dt><kbd>M</kbd></dt><dd>Mute or unmute</dd>
-<dt><kbd>N</kbd></dt><dd>Name a section (drag sections in the top lane to move them)</dd>
-<dt><kbd>Shift ↑</kbd> <kbd>Shift ↓</kbd></dt><dd>Tempo +1 / −1 (time-stretch), Ctrl+Shift for ±10</dd>
-<dt><kbd>T</kbd></dt><dd>Tempo map</dd>
-<dt><kbd>?</kbd></dt><dd>Show this list</dd>
-</dl></div>
+<p class="small">Click a shortcut, then press the key or combo and let go to set it. Zoom takes a modifier plus the mouse wheel. × removes one, + adds another.</p>
+<dl id="kbList"></dl>
+<div class="row"><button id="kbReset">Reset all to defaults</button></div></div>
 <div id="drop">Drop recordings to add them</div>
-<div id="toast" role="status"></div>
+<div id="toast" role="status"></div><div id="tip" aria-hidden="true"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -290,9 +356,31 @@ let ctx=null;
 const ac=()=>ctx||(ctx=new AC());
 const riffs=new Map();
 let blocks=[],sel=null,ms=new Set(),anchor=null,clip=[],pps=40,cursor=0,nid=1,undo=[],redo=[],songs={},playing=null,starts=[];
-const opt={mode:'new',len:8,smooth:true,reps:false,once:true,click:false,ring:false,loop:false,countIn:false};
+const opt={mode:'new',len:8,smooth:true,reps:false,once:true,click:false,ring:false,loop:false,countIn:false,grid:1};
 let songNotes='';
 const LS='riffArranger.v1';
+const noteWrap=document.getElementById('selNoteWrap');
+let favs={liked:[],lists:[]};
+const ICONS={play:'<path class="f" d="M7 4.5v15l12.5-7.5z"/>',pause:'<path class="f" d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>',stop:'<path class="f" d="M5.5 5.5h13v13h-13z"/>',
+ loop:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/>',
+ metro:'<path d="M9.5 3h5l4 18h-13z"/><path d="M12 16l6.5-10"/><path d="M6 17h12"/>',
+ undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
+ zoom:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',fit:'<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+ tmap:'<path d="M3 19h5v-7h5V7h8"/><path d="M3 4v15"/>',keys:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+ filePlus:'<path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/>',
+ folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+ folderPlus:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M12 11v6M9 14h6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+ mute:'<path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/>',
+ dup:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 011-1h11M14.5 11.5v6M11.5 14.5h6"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 011-1h11"/>',
+ trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/>',
+ save:'<path d="M5 3h11l5 5v11a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+ swap:'<path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/>',grid:'<path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>',
+ dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle class="f" cx="8" cy="8" r="1.6"/><circle class="f" cx="16" cy="8" r="1.6"/><circle class="f" cx="12" cy="12" r="1.6"/><circle class="f" cx="8" cy="16" r="1.6"/><circle class="f" cx="16" cy="16" r="1.6"/>'};
+const I=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+document.querySelectorAll('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',I(el.dataset.ic)));
 function setSel(id){sel=id;anchor=id;ms=new Set(id!=null?[id]:[])}
 function prune(){ms=new Set([...ms].filter(id=>blocks.some(b=>b.id===id)));if(!ms.has(sel))sel=ms.size?[...ms].at(-1):null}
 
@@ -303,10 +391,20 @@ const rlen=r=>r.bars*240/r.bpm;
 const eb=b=>b.bpm||riffs.get(b.key)?.bpm||120;
 const segLen=b=>{const r=riffs.get(b.key);return r?r.bars*240/eb(b):0};
 const blen=b=>segLen(b)*b.reps;
-const bdata=b=>{const o={key:b.key,reps:b.reps,locked:!!b.locked};if(b.muted)o.muted=true;if(b.bpm)o.bpm=b.bpm;if(b.sec)o.sec=b.sec;if(b.note)o.note=b.note;if(b.sn)o.sn=b.sn;return o};
+const bdata=b=>{const o={key:b.key,reps:b.reps,locked:!!b.locked};if(b.muted)o.muted=true;if(b.bpm)o.bpm=b.bpm;if(b.sec)o.sec=b.sec;if(b.note)o.note=b.note;if(b.sn)o.sn=b.sn;if(b.gap)o.gap=b.gap;return o};
 const bpmOf=k=>riffs.get(k)?.bpm??120;
 const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const guessBars=(dur,bpm)=>Math.max(1,Math.floor(dur*bpm/240+0.1));
+/* gaps: b.gap = silent beats before a part, counted at the tempo that is running (the part before it, or its own for the first) */
+const gapTempo=i=>eb(blocks[i-1]||blocks[i]);
+function layout(){let t=0,bt=0;const L=[];blocks.forEach((b,i)=>{const g=b.gap||0;t+=g*60/gapTempo(i);bt+=g;const r=riffs.get(b.key),nb=r.bars*4*b.reps,len=blen(b);L.push({t,bt,len,beats:nb,bpm:eb(b)});t+=len;bt+=nb});return {L,end:t,endBeat:bt}}
+const songLen=()=>layout().end;
+function beatAt(s){const {L}=layout();let pe=0,pb=0,bpm=L[0]?.bpm||120;
+  for(let i=0;i<L.length;i++){const x=L[i],gt=gapTempo(i);if(s<x.t)return {beat:pb+(s-pe)*gt/60,bpm:gt,i};if(s<x.t+x.len)return {beat:x.bt+(s-x.t)*x.bpm/60,bpm:x.bpm,i};pe=x.t+x.len;pb=x.bt+x.beats;bpm=x.bpm}
+  return {beat:pb+(s-pe)*bpm/60,bpm,i:-1}}
+const bbs=(B,len)=>{B=Math.round(Math.max(0,B)*1000)/1000;const br=Math.floor(B/4),bt=Math.floor(B%4),sx=Math.floor((B%1)*4);return len?`${br}. ${bt}. ${sx}`:`${br+1}. ${bt+1}. ${sx+1}`};
+const barLbl=B=>{const br=Math.floor(B/4+1e-6)+1,rem=B-(br-1)*4;return rem>1e-3?br+'.'+(Math.round(rem*4)/4+1):String(br)};
+function setGap(x,g){g=Math.round(g*1000)/1000;if(g>1e-3)x.gap=g;else delete x.gap}
 
 function parse(fname){
   const base=fname.replace(/\.[^.]+$/,'').trim();
@@ -318,14 +416,14 @@ function parse(fname){
 
 function save(){try{localStorage.setItem(LS,JSON.stringify({
   riffs:[...riffs.values()].map(r=>({key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,demo:!!r.demo,noBpm:!!r.noBpm,note:r.note||''})),
-  blocks:blocks.map(bdata),opt,songs,pps,songNotes,songName:$('#songName')?.value||'',loadedId}))}catch(e){}}
+  blocks:blocks.map(bdata),opt,songs,favs,pps,songNotes,songName:$('#songName')?.value||'',loadedId}))}catch(e){}}
 
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2600)}
 
 /* ---------- undo ---------- */
-const snap=()=>JSON.stringify({b:blocks,r:[...riffs.values()].map(r=>[r.key,r.bpm,r.bars])});
+const snap=()=>JSON.stringify({b:blocks,r:[...riffs.values()].map(r=>[r.key,r.bpm,r.bars]),s:[...ms],sel,anchor});
 function push(){undo.push(snap());if(undo.length>150)undo.shift();redo=[]}
-function restore(s){const o=JSON.parse(s);blocks=o.b;for(const [k,bpm,bars] of o.r){const r=riffs.get(k);if(r){r.bpm=bpm;r.bars=bars}}blocks=blocks.filter(b=>riffs.has(b.key));prune();all()}
+function restore(s){const o=JSON.parse(s);blocks=o.b;for(const [k,bpm,bars] of o.r){const r=riffs.get(k);if(r){r.bpm=bpm;r.bars=bars}}blocks=blocks.filter(b=>riffs.has(b.key));if(o.s){ms=new Set(o.s);sel=o.sel;anchor=o.anchor}prune();if(!playing&&ms.size)cursor=startOf(firstSel());all()}
 function doUndo(){if(!undo.length)return;redo.push(snap());restore(undo.pop())}
 function doRedo(){if(!redo.length)return;undo.push(snap());restore(redo.pop())}
 
@@ -377,31 +475,39 @@ async function addFiles(list){
 
 /* ---------- rendering ---------- */
 function renderTL(){
-  let x=0,bar=1,h='',rh='';starts=[];
-  blocks.forEach(b=>{
-    const r=riffs.get(b.key),bp=eb(b);const barPx=240/bp*pps,w=barPx*r.bars*b.reps,c=col(bp);
+  const {L,end,endBeat}=layout();let h='',rh='';starts=[];
+  blocks.forEach((b,i)=>{
+    const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
-    h+=`<div class="blk${ms.has(b.id)?' on':''}${r.buf?'':' miss'}${b.muted?' mut':''}" draggable="true" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*r.bars}px" title="${esc(r.file)}">${clipWave(r,b.reps)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${r.bars} bar${r.bars>1?'s':''}${b.reps>1?' ×'+b.reps:''}</span>${r.buf?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
-    rh+=`<div class="tempo" style="left:${x}px;--c:${c}">${fmt(bp)} bpm</div>`;
-    const nb=r.bars*b.reps,step=barPx>=24?1:barPx>=7?4:16;
-    for(let k=0;k<nb;k++)if((bar+k-1)%step===0)rh+=`<div class="bn" style="left:${x+k*barPx}px">${bar+k}</div>`;
-    bar+=nb;x+=w;
+    h+=`<div class="blk${ms.has(b.id)?' on':''}${r.buf?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*r.bars}px" title="${esc(r.file)}">${clipWave(r,b.reps)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${r.bars} bar${r.bars>1?'s':''}${b.reps>1?' ×'+b.reps:''}</span>${r.buf?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
+    if(!i||bp!==L[i-1].bpm)rh+=`<div class="tempo" data-ti="${i}" style="left:${x}px;--c:${c}" title="Right-click to change this tempo">${fmt(bp)} bpm</div>`;
   });
+  // bar numbers follow the running tempo, gaps included
+  let pe=0,pb=0;const seg=(t0,b0,beats,bpm)=>{const barPx=240/bpm*pps,stp=barPx>=24?1:barPx>=7?4:16;for(let k=Math.ceil(b0/4-1e-6)*4;k<b0+beats-1e-6;k+=4){const n=k/4+1;if((n-1)%stp===0)rh+=`<div class="bn" style="left:${(t0+(k-b0)*60/bpm)*pps}px">${n}</div>`}};
+  L.forEach((x,i)=>{if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i));seg(x.t,x.bt,x.beats,x.bpm);pe=x.t+x.len;pb=x.bt+x.beats});
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
   $('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=!undo.length;$('#redoB').disabled=!redo.length;
-  $('#tlInner').style.width=(x+160)+'px';
+  $('#tlInner').style.width=(end*pps+160)+'px';
   $('#empty').style.display=blocks.length?'none':'grid';
-  $('#total').textContent=blocks.length?`${blocks.length} part${blocks.length>1?'s':''} · ${bar-1} bars · ${mmss(x/pps)} · ${tempoChanges()} tempo change${tempoChanges()===1?'':'s'}`:'';
-  if(!playing)$('#ph').style.left=Math.min(cursor,x/pps)*pps+'px';
+  const nb=Math.round(endBeat/4*100)/100;
+  $('#total').textContent=blocks.length?`${blocks.length} part${blocks.length>1?'s':''} · ${nb} bars · ${mmss(end)} · ${tempoChanges()} tempo change${tempoChanges()===1?'':'s'}`:'';
+  if(!playing){$('#ph').style.left=Math.min(cursor,end)*pps+'px';lcd(Math.min(cursor,end))}
+  const tb=$('#tbar');tb.classList.toggle('lp',!!opt.loop);
+  if(lr){const a=beatAt(lr[0]).beat,z=beatAt(lr[1]-1e-6).beat;$('#loopS').textContent=bbs(a);$('#loopL').textContent=bbs(z-a,1)}
 }
+function lcd(s){const p=beatAt(s);$('#posNow').textContent=bbs(p.beat);$('#tpoNow').textContent=blocks.length?p.bpm.toFixed(1):'—'}
 
 function secSpans(){const S=[];blocks.forEach((b,i)=>{if(b.sec){if(S.length)S.at(-1).z=i;S.push({a:i,z:blocks.length,b})}});return S}
 function curSec(){const S=secSpans();return S.find(s=>ms.size===s.z-s.a&&blocks.slice(s.a,s.z).every(b=>ms.has(b.id)))||null}
+/* section colours: pastel, picked by the usual song-part name so Verse 1 and Verse 2 match; other names take the next spare colour */
+const SECC=[[/^pre|build|lift/,'#9fe0cf'],[/intro/,'#b8a8ec'],[/verse/,'#9cc4f2'],[/chorus|hook|refrain/,'#f3d98a'],[/break ?down|^bd|^break/,'#f2a3b6'],[/bridge|middle/,'#f5bd96'],[/solo|lead/,'#b5e2a0'],[/interlude|inst/,'#d6c39a'],[/outro|end|coda/,'#c9b6dc']];
+const SPARE=['#a6d8ec','#ecb3d9','#d4e59a','#f0c4a4','#b0c0f0','#e7a9a0'];
+function secColours(){const m=new Map();let k=0;for(const s of secSpans()){const n=s.b.sec.toLowerCase().replace(/[\d#.]+/g,'').trim();if(m.has(n))continue;const hit=SECC.find(([re])=>re.test(n));m.set(n,hit?hit[1]:SPARE[k++%SPARE.length])}return n=>m.get(n.toLowerCase().replace(/[\d#.]+/g,'').trim())||'#c9b6dc'}
 function renderSecs(){
-  const S=secSpans(),cs=curSec();
+  const S=secSpans(),cs=curSec(),sc=secColours();
   $('#secLane').innerHTML=S.map(s=>{const x=starts[s.a]?.[0]??0,e=starts[s.z-1],w=e?e[0]+e[1]-x:0;
-    return `<div class="sg${cs&&cs.a===s.a?' on':''}" data-si="${s.a}" style="left:${x}px;width:${Math.max(14,w-2)}px" title="${esc(s.b.sec)}: click to select, drag to move">${esc(s.b.sec)}${s.b.sn?'<span class="sn">✎</span>':''}</div>`}).join('')
+    return `<div class="sg${cs&&cs.a===s.a?' on':''}" data-si="${s.a}" style="--sc:${sc(s.b.sec)};left:${x}px;width:${Math.max(14,w-2)}px" title="${esc(s.b.sec)}: click to select, drag to move, drag an edge to resize">${s.a>0||blocks.length>1?'<i class="h l" data-e="l"></i>':''}${esc(s.b.sec)}${s.b.sn?'<span class="sn">✎</span>':''}${s.z<blocks.length?'<i class="h r" data-e="r"></i>':''}</div>`}).join('')
     +(S.length||!blocks.length?'':'<span class="hint">Sections: select parts and press N to name one</span>');
 }
 function moveSection(a,to){
@@ -411,6 +517,9 @@ function moveSection(a,to){
   const at=to>s.z?to-chunk.length:to;rest.splice(at,0,...chunk);blocks=rest;
   ms=new Set(chunk.map(b=>b.id));sel=chunk.at(-1).id;anchor=chunk[0].id;if(!playing)cursor=startOf(chunk[0].id);all();save();
 }
+/* move where a section starts (its head) to part e: resizes it and its neighbour */
+function moveHead(a,e){const b=blocks[a];if(!b||e===a||!blocks[e]||blocks[e].sec)return;push();blocks[e].sec=b.sec;if(b.sn)blocks[e].sn=b.sn;delete b.sec;delete b.sn;all();save()}
+function headRange(a){const S=secSpans(),k=S.findIndex(x=>x.a===a);return [k>0?S[k-1].a+1:0,S[k].z-1]}
 function tempoGroups(){
   const list=[...riffs.values()].sort((a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm),G=[];
   for(const r of list){const g=G.at(-1);if(g&&!!g.no===!!r.noBpm&&(r.noBpm||r.bpm-g.lo<=6)){g.keys.push(r.key);g.hi=r.bpm}else G.push({lo:r.bpm,hi:r.bpm,no:r.noBpm,keys:[r.key]})}
@@ -441,7 +550,31 @@ function wave(r){
   return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/>${pv?.k===r.key?`<clipPath id="pvc"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#pvc)" d="${d}"/>`:''}${tail<.995?`<rect x="${(160*tail).toFixed(2)}" y="0" width="${(160*(1-tail)).toFixed(2)}" height="24"/>`:''}</svg>`;
 }
 const PLAY='<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>',STOP='<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z"/></svg>';
-const bf={q:'',g:'all',sort:'tempo'};
+const bf={q:'',g:'all',sort:'tempo',list:'all'};
+/* favourites: one Liked bank plus your own playlists (shareable) */
+const isLiked=k=>favs.liked.includes(k);
+const listsOf=k=>favs.lists.filter(l=>l.keys.includes(k));
+const listKeys=id=>id==='all'?null:new Set(id==='liked'?favs.liked:(favs.lists.find(l=>l.id===id)?.keys||[]));
+function heart(k){const on=isLiked(k),ls=listsOf(k).map(l=>l.name);return `<button class="heart${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Unlike':'Like'}" title="${on?'Liked':'Like'}${ls.length?' · in '+esc(ls.join(', ')):''}. Right-click to add to a playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg></button>`}
+function favChanged(){save();renderBin();renderSel();renderLists()}
+function toggleLike(k){const i=favs.liked.indexOf(k);if(i>=0)favs.liked.splice(i,1);else favs.liked.push(k);favChanged()}
+function toggleIn(l,k){const i=l.keys.indexOf(k);if(i>=0)l.keys.splice(i,1);else{l.keys.push(k);if(!isLiked(k))favs.liked.push(k)}favChanged();toast((i>=0?'Removed from ':'Added to ')+l.name)}
+function newList(k){ask('New playlist','Name it, like "Breakdowns", "Slow riffs" or "For the new song".','',v=>{v=v.trim().slice(0,40);if(!v)return;const l={id:'p'+Date.now().toString(36),name:v,keys:k?[k]:[]};favs.lists.push(l);if(k&&!isLiked(k))favs.liked.push(k);favChanged();if(k)toast('Added to '+v)})}
+function favMenu(e,k){const it=[[isLiked(k)?'♥ Liked (remove)':'♡ Add to Liked','',()=>toggleLike(k)],null];
+  favs.lists.forEach(l=>it.push([(l.keys.includes(k)?'✓ ':'   ')+l.name,'',()=>toggleIn(l,k)]));it.push(['New playlist…','',()=>newList(k)]);openCtx(e.clientX,e.clientY,it)}
+function renderLists(){const el=$('#listSel');if(!el)return;if(bf.list!=='all'&&bf.list!=='liked'&&!favs.lists.some(l=>l.id===bf.list))bf.list='all';
+  el.innerHTML=`<option value="all">All riffs</option><option value="liked">♥ Liked · ${favs.liked.length}</option>`+favs.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} · ${l.keys.length}</option>`).join('');el.value=bf.list}
+async function listCode(name,keys){const rs=keys.map(k=>riffs.get(k)).filter(Boolean).map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]);
+  const raw=new TextEncoder().encode(JSON.stringify({n:name,r:rs}));return 'RIFFP1-'+b64u(await zip(raw,true))}
+async function shareList(id){const name=id==='liked'?'Liked riffs':favs.lists.find(l=>l.id===id)?.name,keys=[...listKeys(id)];if(!keys.length){toast('That playlist is empty');return}
+  const code=await listCode(name,keys),out=hosted?location.origin+location.pathname+'#list='+code:code;try{await navigator.clipboard.writeText(out)}catch(e){}
+  openCode('out',out);$('#codeTitle').textContent='Share playlist';$('#codeHelp').textContent='Copied. Send it to the band: opening the link (or pasting the code with Ctrl+V) adds "'+name+'" to their playlists. Audio is not included, so they need the same riff files.'}
+async function importList(t){
+  const m=t.replace(/\s+/g,'').match(/RIFFP1-([A-Za-z0-9_-]+)/);const o=JSON.parse(new TextDecoder().decode(await zip(unb64u(m[1]),false)));
+  const keys=[];for(const a of (o.r||[])){const key=String(a[0]||'');if(!key)continue;keys.push(key);if(!riffs.has(key))riffs.set(key,{key,file:String(a[1]||key),label:String(a[2]||key),num:a[3]==null?null:+a[3],bpm:+a[4]||120,bars:Math.max(1,+a[5]||1),noBpm:false,buf:null})}
+  let name=String(o.n||'Shared playlist').slice(0,40);if(favs.lists.some(l=>l.name===name))name+=' (shared)';
+  const l={id:'p'+Date.now().toString(36),name,keys};favs.lists.push(l);bf.list=l.id;$('#codeDlg').hidden=true;favChanged();all();
+  const miss=keys.filter(k=>!riffs.get(k).buf).length;toast('Added playlist "'+name+'"'+(miss?`. ${miss} riff${miss>1?'s are':' is'} not loaded here`:''))}
 let bk=null,shown=[];
 function browse(d){if(!shown.length)return;const i=shown.indexOf(bk);goRiff(shown[(i+d+shown.length)%shown.length])}
 function goRiff(k){bk=k;if(pv&&pv.k!==k&&riffs.get(k)?.buf){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
@@ -452,7 +585,7 @@ function renderBin(){
   $('#tf').innerHTML=G.length>1?`<button data-g="all" class="${bf.g==='all'?'on':''}" style="--c:var(--ink)">All ${riffs.size}</button>`+G.map(g=>`<button data-g="${esc(g.name)}" class="${bf.g===g.name?'on':''}" style="--c:${g.no?'var(--mu)':col(g.lo)}">${esc(g.name)} · ${g.keys.length}</button>`).join(''):'';
   const use={};blocks.forEach(b=>use[b.key]=(use[b.key]||0)+1);
   const q=bf.q.trim().toLowerCase();
-  let list=[...riffs.values()].filter(r=>(bf.g==='all'||gi.get(r.key)?.name===bf.g)&&(!q||(r.label+' '+r.file+' '+r.bpm).toLowerCase().includes(q)));
+  const inL=listKeys(bf.list);let list=[...riffs.values()].filter(r=>(!inL||inL.has(r.key))&&(bf.g==='all'||gi.get(r.key)?.name===bf.g)&&(!q||(r.label+' '+r.file+' '+r.bpm).toLowerCase().includes(q)));
   const byNum=(a,b)=>(a.num??999)-(b.num??999)||a.label.localeCompare(b.label)||a.bpm-b.bpm;
   list.sort(bf.sort==='num'?byNum:bf.sort==='name'?(a,b)=>a.file.localeCompare(b.file):bf.sort==='use'?(a,b)=>(use[a.key]||0)-(use[b.key]||0)||a.bpm-b.bpm:(a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm||byNum(a,b));
   shown=list.map(r=>r.key);
@@ -462,7 +595,7 @@ function renderBin(){
   if(r){
     const on=pv?.k===r.key;
     h=`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''}${r.buf?' · '+r.dur.toFixed(1)+'s':' · <span class="warn">not loaded</span>'}${use[r.key]?' · used ×'+use[r.key]:''} · ${ix+1} of ${shown.length}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" ${r.buf?'':'disabled'}>${on?STOP+' Stop':PLAY+' Play'}</button><button data-add>Add to timeline</button><button class="sw" data-swapin aria-label="Swap the selected part for this riff" title="${ms.size?'Swap the selected part'+(ms.size>1?'s':'')+' for this riff':'Select a part on the timeline to swap it for this riff'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
+    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''}${r.buf?' · '+r.dur.toFixed(1)+'s':' · <span class="warn">not loaded</span>'}${use[r.key]?' · used ×'+use[r.key]:''} · ${ix+1} of ${shown.length}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${r.buf?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected part for this riff" title="${ms.size?'Swap the selected part'+(ms.size>1?'s':'')+' for this riff':'Select a part on the timeline to swap it for this riff'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===bk?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===bk}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
@@ -475,6 +608,13 @@ function renderBin(){
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
     'Flick through with the arrows (or ← → when the box is focused), narrow by tempo above, or jump with the strip below. Play loops the riff in time; Add, double-click or drag puts it on the timeline. The shaded end of the waveform is ring-out past the last bar.';
 }
+function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(riffs.get(k)?.buf)preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+/* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
+   The two naming styles are two people: "110bpm riff 1" (tempo first) and "riff 1 64 bpm" (riff first). */
+const who=r=>/^\s*\d+(?:\.\d+)?\s*bpm/i.test(r.file||r.key)?'bpmFirst':'riffFirst';
+function partRiff(d){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;const me=riffs.get(b.key),w=who(me);
+  const order=[...riffs.values()].filter(r=>who(r)===w).sort((a,c)=>(a.num??1e9)-(c.num??1e9)||a.label.localeCompare(c.label)||a.bpm-c.bpm).map(r=>r.key);
+  if(order.length<2){toast('No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];push();b.key=k;delete b.bpm;all();save()}
 function stopPv(){if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
   const was=pv?.k;stopPv();if(was===k)return;
@@ -484,25 +624,23 @@ function preview(k){
   pv={k,s:src,t0:c.currentTime,len:src.loopEnd,dur:r.buf.duration};renderBin();
   const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q)q.setAttribute('width',(160*el/pv.dur).toFixed(2));requestAnimationFrame(tick)};requestAnimationFrame(tick);
 }
-function swapIn(k){if(!ms.size||!riffs.has(k))return;push();selBlocks().forEach(b=>{b.key=k;delete b.bpm});all();save();toast('Swapped in '+riffs.get(k).label)}
+function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].key;if(ms.size===1&&old===k)return;push();selBlocks().forEach(b=>{b.key=k;delete b.bpm});if(pv)stopPv();bk=old;all();save();const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 
 function renderSel(){
-  if(document.activeElement?.id==='tIn')return;
-  const b=blocks.find(b=>b.id===sel),el=$('#sel');
-  const tempoRow=(val,showReset,match)=>`<div class="row"><label>Tempo</label><span class="step"><button id="tDn10" class="t10" aria-label="10 bpm slower">−10</button><button id="tDn" aria-label="Slower">−</button><input id="tIn" type="text" inputmode="decimal" value="${val}" placeholder="bpm" aria-label="Tempo in bpm" title="Type a tempo and press Enter"><button id="tUp" aria-label="Faster">+</button><button id="tUp10" class="t10" aria-label="10 bpm faster">+10</button></span>${showReset?'<button id="tReset">Original tempo</button>':''}${match?'<button id="tMatch">Match first</button>':''}</div>`;
-  if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0);
-    el.innerHTML=`<h2>${sb.length} parts selected</h2><p class="small">${bars} bars · ${mmss(sb.reduce((a,x)=>a+blen(x),0))}</p>
-    <div class="row"><label>Repeats</label><span class="step"><button id="rDn" aria-label="Fewer repeats">−</button><output>all</output><button id="rUp" aria-label="More repeats">+</button></span></div>
-    ${tempoRow(sb.every(x=>eb(x)===eb(sb[0]))?fmt(eb(sb[0])):'',sb.some(x=>x.bpm),true)}
-    <div class="row"><button id="bLock" class="${lk?'on':''}">${lk?'Locked':'Lock all'}</button><button id="bMute" class="${mu?'on':''}">${mu?'Muted':'Mute all'}</button><button id="bSec">Section…</button><button id="bDup">Duplicate</button><button id="bCopy">Copy</button><button id="bL" aria-label="Move left">←</button><button id="bR" aria-label="Move right">→</button><button id="bDel">Remove</button></div>`;return}
-  if(!b){el.innerHTML='<h2>Part</h2><p class="small" style="margin:0">Select a block on the timeline to change repeats, tempo, lock, mute or swap it. Shift-click or Ctrl-click to select several; right-click (or long-press) for more.</p>';return}
-  const r=riffs.get(b.key),i=blocks.indexOf(b),bp=eb(b);
-  el.innerHTML=`<h3 style="color:${col(bp)}">${b.sec?esc(b.sec)+' · ':''}${esc(r.label)}</h3><p class="small">${esc(r.file)} · part ${i+1} of ${blocks.length}</p>
-  <div class="row"><label>Repeats</label><span class="step"><button id="rDn" aria-label="Fewer repeats">−</button><output>×${b.reps}</output><button id="rUp" aria-label="More repeats">+</button></span></div>
-  ${tempoRow(fmt(bp),!!b.bpm,false)}
-  <p class="small">${b.bpm?`Time-stretched from ${fmt(r.bpm)} bpm${r.buf&&!stretchReady(r,b.bpm)?' (working on it…)':''}.`:`Recorded tempo.`} ${r.bars} bar${r.bars>1?'s':''} each time.${r.noBpm?' No BPM in the filename, so 120 is assumed.':''}</p>
-  <div class="row"><button id="bLock" class="${b.locked?'on':''}">${b.locked?'Locked':'Lock'}</button><button id="bMute" class="${b.muted?'on':''}">${b.muted?'Muted':'Mute'}</button><button id="bSwap">Swap</button><button id="bSec">${b.sec?'Rename section':'Section…'}</button><button id="bDup">Duplicate</button><button id="bCopy">Copy</button><button id="bL" aria-label="Move left" ${i?'':'disabled'}>←</button><button id="bR" aria-label="Move right" ${i<blocks.length-1?'':'disabled'}>→</button><button id="bDel">Remove</button></div>`;
+  if(document.activeElement?.id==='selNote')return;
+  const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
+  const tpo=(val,stretched,match)=>`<span class="tpo"><button id="tDn10" class="tb" aria-label="10 bpm slower" title="10 bpm slower (Ctrl Shift ↓)">−10</button><button id="tDn" class="tb" aria-label="Slower" title="1 bpm slower (Shift ↓)">−</button><span id="tNum" title="Right-click to type a tempo">${val}</span><button id="tUp" class="tb" aria-label="Faster" title="1 bpm faster (Shift ↑)">+</button><button id="tUp10" class="tb" aria-label="10 bpm faster" title="10 bpm faster (Ctrl Shift ↑)">+10</button>${stretched?`<button id="bRst" class="tb" aria-label="Back to recorded tempo" title="Back to recorded tempo">${I('undo')}</button>`:''}${match?`<button id="tMatch" class="tb" aria-label="Match tempo to first" title="Match all to the first part's tempo">=</button>`:''}</span>`;
+  const repsC=v=>`<span class="rp"><button id="rDn" aria-label="Fewer repeats" title="Fewer repeats (−)">−</button><output title="Repeats">${v}</output><button id="rUp" aria-label="More repeats" title="More repeats (+)">+</button></span>`;
+  const acts=(lk,mu,one,n)=>`<div class="ra">${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate (Ctrl D)">${I('dup')}</button><button id="bCopy" aria-label="Copy" title="Copy (Ctrl C)">${I('copy')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the part before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the part after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>${one?`<button class="sw" id="bSwap" aria-label="Swap with the riff in the browser" title="Swap this part with the riff in the browser" ${bk&&bk!==b?.key?'':'disabled'}>${I('swap')}</button>`:''}</div>`;
+  const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff for this part" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff for this part" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
+  if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
+    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' parts'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed',sb.some(x=>x.bpm),!same)}</div><em>${sb.length} parts selected</em><em>${bars} bars · ${mmss(sb.reduce((a,x)=>a+blen(x),0))}</em>${acts(lk,mu,false,'all')}`)}
+  else if(!b){el.innerHTML=box('var(--mu)','<div class="rt"><b>No part selected</b></div><em>Click a part on the timeline and it shows here.</em><em>Shift-click or Ctrl-click to select several; right-click for more.</em>',' none')}
+  else{
+  const r=riffs.get(b.key),bp=eb(b);
+  el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(fmt(bp)+' bpm',!!b.bpm,false)}</div><em>${b.sec?'<b>'+esc(b.sec)+'</b> · ':''}${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''} each time · ${b.bpm?`stretched from ${fmt(r.bpm)}${r.buf&&!stretchReady(r,b.bpm)?' (working…)':''}`:'recorded tempo'}${r.noBpm?' (120 assumed)':''}${b.gap?' · '+fmt(b.gap)+' beat'+(b.gap===1?'':'s')+' of silence before':''} · part ${i+1} of ${blocks.length}</em>${acts(b.locked,b.muted,true,'×'+b.reps)}`)}
+  $('#noteSlot').appendChild(noteWrap);
 }
 
 function noteTarget(){
@@ -512,7 +650,7 @@ function noteTarget(){
 }
 function renderNotes(){
   const t=noteTarget(),ta=$('#selNote'),key=t?t.kind+t.b.id:'';
-  $('#selNoteLbl').textContent=t?t.label:'Selected part or section';
+  $('#selNoteLbl').textContent=t?(t.kind==='sec'?'Section notes':'Part notes'):'Notes';
   ta.disabled=!t;$('#selNoteHint').textContent=t?'':'Select a part, or click a section in the top lane, to write notes on it. They save with the song.';
   ta.placeholder=t?(t.kind==='sec'?'What happens in this section: dynamics, transitions, vocals…':'Notes on this part: picking, feel, changes to try…'):'';
   if(ta._k!==key||document.activeElement!==ta){ta.value=t?(t.kind==='sec'?t.b.sn:t.b.note)||'':'';ta._k=key;ta._t=t}
@@ -523,13 +661,13 @@ function renderOpts(){
   $('#oReps').parentNode.style.display=opt.mode==='new'?'':'none';
   $('#lenOut').textContent=opt.len;
   $('#oSmooth').checked=opt.smooth;$('#oReps').checked=opt.reps;$('#oOnce').checked=opt.once;
-  $('#clickOn').checked=opt.click;$('#loopOn').checked=opt.loop;$('#countOn').checked=opt.countIn;
+  $('#clickB').classList.toggle('on',opt.click);$('#loopB').classList.toggle('on',opt.loop);$('#countB').classList.toggle('on',opt.countIn);['clickB','loopB','countB'].forEach(i=>$('#'+i).setAttribute('aria-pressed',$('#'+i).classList.contains('on')));$('#gridSel').value=String(opt.grid);
   const locked=blocks.filter(b=>b.locked).length;
   $('#rndNote').textContent=(opt.mode==='new'?'Builds a new running order from all riffs.':'Reorders the parts already on the timeline.')+(opt.smooth?' Group tempos keeps riffs of the same or close tempo together in sections, so tempo changes are rare.':'')+(locked?` ${locked} locked part${locked>1?'s stay':' stays'} in place.`:' Lock a part to keep it in place.');
   const songNames=Object.keys(songs);
   renderSongs();
 }
-function all(){if(playing&&blocks.length&&sig()!==playing.sig)replan();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
+function all(){if(playing&&blocks.length&&sig()!==playing.sig)replan();autoZoom();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
 
 /* ---------- band songs (shared) ---------- */
 let me=null,loadedId=null,delArm=null;
@@ -538,7 +676,7 @@ function clean(d){
   const num=(v,lo,hi,df)=>{v=+v;return v>=lo&&v<=hi?v:df};
   return {name:String(d?.name||'Untitled'),by:d?.by?String(d.by):null,at:+d?.at||0,
     notes:String(d?.notes||'').slice(0,5000),
-    blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1,16,1)),locked:!!b?.locked};if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);return o}).filter(b=>b.key),
+    blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1,16,1)),locked:!!b?.locked};if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);const gp=num(b?.gap,0,4096,0);if(gp)o.gap=gp;return o}).filter(b=>b.key),
     riffs:(Array.isArray(d?.riffs)?d.riffs:[]).map(r=>({key:String(r?.key||''),file:String(r?.file||r?.key||''),label:String(r?.label||r?.key||''),num:r?.num==null?null:+r.num,bpm:num(r?.bpm,20,400,120),bars:Math.round(num(r?.bars,1,256,1)),note:String(r?.note||'').slice(0,2000)})).filter(r=>r.key)};
 }
 function listSongs(){const a=[];for(const id in songs)a.push({id,s:songs[id]});return a.sort((x,y)=>(y.s.at||0)-(x.s.at||0))}
@@ -549,7 +687,7 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
-  $('#songNote').textContent='Songs save on this computer. To share one, load it and press Copy share code, then send the code to the band.';
+  $('#songNote').textContent='Songs save on this computer. Right-click (or long-press) a song to share, rename, duplicate or delete it.';
   $('#songList').innerHTML=list.length?list.map(({id,s})=>`<div class="song${id===loadedId?' cur':''}"><button class="sl" data-load="${esc(id)}"><b>${esc(s.name)}</b><em>${s.blocks.length} part${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</em></button><button class="${delArm===id?'arm':'x'}" data-del="${esc(id)}" aria-label="Delete ${esc(s.name)}">${delArm===id?'Delete?':'×'}</button></div>`).join('')
     :'<p class="small">No songs saved yet. Build an arrangement and press Save.</p>';
 }
@@ -568,9 +706,9 @@ const PFX='RIFF1-';
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 async function zip(u8,dir){const cs=dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer())}
-async function makeCode(name){
-  const p=payload(name),ks=p.riffs.map(r=>r.key);
-  const o={n:name,t:p.notes||undefined,r:p.riffs.map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]),b:p.blocks.map(b=>{const a=[ks.indexOf(b.key),b.reps,b.locked?1:0,b.muted?1:0,b.bpm||0,b.sec||'',b.note||'',b.sn||''];while(a.length>3&&!a.at(-1))a.pop();return a})};
+async function makeCode(name,p=payload(name)){
+  const ks=p.riffs.map(r=>r.key);
+  const o={n:name,t:p.notes||undefined,r:p.riffs.map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]),b:p.blocks.map(b=>{const a=[ks.indexOf(b.key),b.reps,b.locked?1:0,b.muted?1:0,b.bpm||0,b.sec||'',b.note||'',b.sn||'',b.gap||0];while(a.length>3&&!a.at(-1))a.pop();return a})};
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(window.CompressionStream)return PFX+b64u(await zip(raw,true));
   return 'RIFF0-'+b64u(raw);
@@ -580,7 +718,7 @@ async function readCode(t){
   let u8=unb64u(m[2]);if(m[1]==='1')u8=await zip(u8,false);
   const o=JSON.parse(new TextDecoder().decode(u8));
   const rf=(o.r||[]).map(a=>({key:a[0],file:a[1],label:a[2],num:a[3],bpm:a[4],bars:a[5],note:a[6]||''}));
-  return clean({name:o.n,notes:o.t||'',at:Date.now(),riffs:rf,blocks:(o.b||[]).map(a=>({key:rf[a[0]]?.key,reps:a[1],locked:!!a[2],muted:!!a[3],bpm:a[4]||0,sec:a[5]||'',note:a[6]||'',sn:a[7]||''}))});
+  return clean({name:o.n,notes:o.t||'',at:Date.now(),riffs:rf,blocks:(o.b||[]).map(a=>({key:rf[a[0]]?.key,reps:a[1],locked:!!a[2],muted:!!a[3],bpm:a[4]||0,sec:a[5]||'',note:a[6]||'',sn:a[7]||'',gap:a[8]||0}))});
 }
 function openCode(mode,text){
   const d=$('#codeDlg');d.hidden=false;d.dataset.mode=mode;
@@ -590,6 +728,7 @@ function openCode(mode,text){
   setTimeout(()=>{$('#codeTxt').focus();if(mode==='out')$('#codeTxt').select()},0);
 }
 async function importCode(t){
+  if(/RIFFP1-/.test(t)){try{await importList(t)}catch(e){toast("That doesn't look like a playlist code")}return}
   try{const s=await readCode(t);const id='l'+Date.now().toString(36);songs[id]=s;save();$('#codeDlg').hidden=true;loadSong(s,id);renderSongs()}
   catch(e){toast("That doesn't look like a song code")}
 }
@@ -619,7 +758,11 @@ function dupSel(){if(!ms.size)return;pasteAt(lastSelIdx()+1,selBlocks().map(b=>(
 function reps(d){if(!ms.size)return;push();selBlocks().forEach(b=>b.reps=Math.min(16,Math.max(1,b.reps+d)));all();save()}
 function lockSel(){if(!ms.size)return;push();const v=selBlocks().some(b=>!b.locked);selBlocks().forEach(b=>b.locked=v);all();save()}
 function nudge(d){
-  if(!ms.size)return;const idx=blocks.map((b,i)=>ms.has(b.id)?i:-1).filter(i=>i>=0);
+  if(!ms.size)return;
+  if(ms.size===1){const i=blocks.findIndex(b=>b.id===sel),b=blocks[i],nx=blocks[i+1],g=opt.grid;
+    if(d<0&&b.gap>0){place(b,{j:i,gap:Math.max(0,b.gap-g)},false);if(!playing)cursor=startOf(b.id);all();save();return}
+    if(d>0&&(!nx||nx.gap>0)){place(b,{j:i,gap:(b.gap||0)+Math.min(g,nx?nx.gap:g)},false);if(!playing)cursor=startOf(b.id);all();save();return}
+    const pv=blocks[i-1],o=d>0?nx:pv;if(o){push();const [x,y]=d>0?[b,nx]:[pv,b];const g0=x.gap||0;setGap(y,g0);delete x.gap;blocks.splice(d>0?i:i-1,2,y,x);if(!playing)cursor=startOf(b.id);all();save();return}}const idx=blocks.map((b,i)=>ms.has(b.id)?i:-1).filter(i=>i>=0);
   if(d<0?idx[0]===0:idx.at(-1)===blocks.length-1)return;
   push();const a=blocks.slice();
   if(d<0){for(let i=1;i<a.length;i++)if(ms.has(a[i].id)&&!ms.has(a[i-1].id))[a[i-1],a[i]]=[a[i],a[i-1]]}
@@ -637,7 +780,7 @@ function step(d,extend){
 function loopRange(){
   if(!blocks.length)return null;const sb=selBlocks();
   if(sb.length){const a=startOf(sb[0].id),z=sb.at(-1);return [a,startOf(z.id)+blen(z)]}
-  return [0,blocks.reduce((a,b)=>a+blen(b),0)];
+  return [0,songLen()];
 }
 function muteSel(){if(!ms.size)return;push();const v=selBlocks().some(b=>!b.muted);selBlocks().forEach(b=>{if(v)b.muted=true;else delete b.muted});all();save()}
 function tempoSel(d){if(!ms.size)return;push();selBlocks().forEach(b=>{const r=riffs.get(b.key),nb=Math.round(Math.min(400,Math.max(20,eb(b)+d))*10)/10;if(Math.abs(nb-r.bpm)<.05)delete b.bpm;else b.bpm=nb});all();save()}
@@ -647,7 +790,7 @@ function sectionSel(){const b=blocks.find(x=>x.id===firstSel());if(!b)return;ask
 function selectSection(i){let j=i+1;while(j<blocks.length&&!blocks[j].sec)j++;ms=new Set(blocks.slice(i,j).map(b=>b.id));sel=blocks[j-1].id;anchor=blocks[i].id;if(!playing)cursor=startOf(blocks[i].id);all()}
 function confirmBox(title,help,ok,cb){const d=$('#askDlg');$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').style.display='none';$('#askOk').textContent=ok;d.hidden=false;d._cb=()=>cb();setTimeout(()=>$('#askOk').focus(),0)}
 function ask(title,help,val,cb){const d=$('#askDlg');$('#askIn').style.display='';$('#askOk').textContent='OK';$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').value=val;d.hidden=false;d._cb=cb;setTimeout(()=>{$('#askIn').focus();$('#askIn').select()},0)}
-function startOf(id){let t=0;for(const b of blocks){if(b.id===id)return t;t+=blen(b)}return 0}
+function startOf(id){const i=blocks.findIndex(b=>b.id===id);return i<0?0:layout().L[i].t}
 
 function wpick(arr,prev,f){
   const w=arr.map(x=>opt.smooth&&prev!=null?Math.exp(-Math.abs(f(x)-prev)/12):1);
@@ -713,16 +856,22 @@ function swap(){
 }
 
 /* ---------- playback ---------- */
+function setPlayBtn(on){const b=$('#play');b.innerHTML=I(on?'pause':'play');b.classList.toggle('on',on);b.setAttribute('aria-label',on?'Pause':'Play')}
 function stop(){
   if(playing){for(const s of playing.srcs){try{s.n.stop()}catch(e){}}cancelAnimationFrame(playing.raf);playing=null}
-  $('#play').textContent='Play';$('#play').classList.remove('on');renderTL();
+  setPlayBtn(false);renderTL();
 }
 function schedule(from,at,to=Infinity){
-  const c=ac(),srcs=[],map=[];let t=0;
-  outer:for(const b of blocks){
-    const r=riffs.get(b.key),L=segLen(b),beat=60/eb(b),abuf=b.muted?null:b.bpm?stretched(r,b.bpm):r.buf;
+  const c=ac(),srcs=[],map=[],{L}=layout();let t=0;
+  const tick=(bt,acc,id,k)=>{const o=c.createOscillator(),g=c.createGain(),w=at+bt-from;
+    o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(acc?.32:.18,w);g.gain.exponentialRampToValueAtTime(.001,w+.05);
+    o.connect(g).connect(c.destination);o.start(w);o.stop(w+.06);srcs.push({n:o,id,k})};
+  outer:for(let i=0;i<blocks.length;i++){
+    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),beat=60/eb(b),abuf=b.muted?null:b.bpm?stretched(r,b.bpm):r.buf;
+    if(b.gap&&opt.click){const gb=60/gapTempo(i),g0=L[i].t-b.gap*gb;for(let n=0;n<b.gap-1e-6;n++){const bt=g0+n*gb;if(bt>=to-1e-6)break outer;if(bt>=from-1e-4)tick(bt,n%4===0,b.id,-2)}}
+    t=L[i].t;
     for(let k=0;k<b.reps;k++){
-      const s0=t;t+=L;
+      const s0=t,L=L0;t+=L;
       if(s0>=to-1e-6)break outer;
       if(t<=from+1e-6)continue;
       map.push({id:b.id,k,key:b.key,s0,L});
@@ -735,17 +884,12 @@ function schedule(from,at,to=Infinity){
         if(!ring){g.gain.setValueAtTime(1,Math.max(when,when+d-.012));g.gain.linearRampToValueAtTime(0,when+d)}
         src.start(when,off,d);srcs.push({n:src,id:b.id,k});
       }
-      if(opt.click)for(let n=0;n<r.bars*4;n++){
-        const bt=s0+n*beat;if(bt<from-1e-4)continue;
-        const o=c.createOscillator(),g=c.createGain(),w=at+bt-from;
-        o.frequency.value=n%4?1100:1760;g.gain.setValueAtTime(n%4?.18:.32,w);g.gain.exponentialRampToValueAtTime(.001,w+.05);
-        o.connect(g).connect(c.destination);o.start(w);o.stop(w+.06);srcs.push({n:o,id:b.id,k});
-      }
+      if(opt.click)for(let n=0;n<r.bars*4;n++){const bt=s0+n*beat;if(bt<from-1e-4)continue;tick(bt,n%4===0,b.id,k)}
     }
   }
   return {srcs,map,end:Math.min(t,to)};
 }
-const sig=()=>JSON.stringify([blocks.map(b=>[b.id,b.key,b.reps,b.bpm||0,b.muted?1:0,b.bpm&&riffs.get(b.key)?.buf?stretchReady(riffs.get(b.key),b.bpm):1]),opt.loop&&loopRange(),[...new Set(blocks.map(b=>b.key))].map(k=>{const r=riffs.get(k);return[r.bpm,r.bars,!!r.buf]}),opt.click,opt.ring]);
+const sig=()=>JSON.stringify([blocks.map(b=>[b.id,b.key,b.reps,b.bpm||0,b.muted?1:0,b.gap||0,b.bpm&&riffs.get(b.key)?.buf?stretchReady(riffs.get(b.key),b.bpm):1]),opt.loop&&loopRange(),[...new Set(blocks.map(b=>b.key))].map(k=>{const r=riffs.get(k);return[r.bpm,r.bars,!!r.buf]}),opt.click,opt.ring]);
 const curPos=()=>playing.from+(ac().currentTime-playing.t0);
 function play(from){
   stop();if(pv)stopPv();if(!blocks.length)return;
@@ -758,7 +902,7 @@ function play(from){
   play.noCount=false;
   const sc0=schedule(from,at,lr?lr[1]:Infinity);
   playing={t0:at,from,srcs:pre.concat(sc0.srcs),map:sc0.map,end:sc0.end,sig:sig(),loop:lr,next:null};
-  $('#play').textContent='Pause';$('#play').classList.add('on');
+  setPlayBtn(true);
   const ph=$('#ph'),sc=$('#tlScroll');
   const tick=()=>{
     if(!playing)return;
@@ -767,7 +911,7 @@ function play(from){
       if(P.next&&c.currentTime>=P.next.at){P.t0=P.next.at;P.from=la;P.map=P.next.map;P.next=null}}
     const pos=curPos();
     if(!playing.loop&&pos>=playing.end){stop();return}
-    const x=Math.max(0,pos)*pps;ph.style.left=x+'px';
+    const x=Math.max(0,pos)*pps;ph.style.left=x+'px';lcd(Math.max(0,pos));
     if(x>sc.scrollLeft+sc.clientWidth-60||x<sc.scrollLeft)sc.scrollLeft=x-40;
     playing.raf=requestAnimationFrame(tick);
   };
@@ -780,7 +924,7 @@ function replan(){
   const seg=playing.map.find(s=>pos>=s.s0&&pos<s.s0+s.L);
   const nb=seg&&blocks.find(b=>b.id===seg.id&&b.key===seg.key);
   const r=nb&&riffs.get(nb.key);
-  if(!seg||!nb||seg.k>=nb.reps||Math.abs(segLen(nb)-seg.L)>1e-6){const t=Math.min(pos,blocks.reduce((a,b)=>a+blen(b),0));play.noCount=true;play(t);return}
+  if(!seg||!nb||seg.k>=nb.reps||Math.abs(segLen(nb)-seg.L)>1e-6){const t=Math.min(pos,songLen());play.noCount=true;play(t);return}
   const off=pos-seg.s0,ns0=startOf(nb.id)+seg.k*seg.L,next=ns0+seg.L,at=now+(seg.L-off);
   const keep=[];for(const x of playing.srcs){if(x.id===seg.id&&x.k===seg.k)keep.push(x);else{try{x.n.stop()}catch(e){}}}
   const sc=schedule(next,at);
@@ -795,13 +939,19 @@ function toggle(){
 $('#play').onclick=toggle;
 $('#undoB').onclick=doUndo;$('#redoB').onclick=doRedo;
 $('#stop').onclick=()=>{stop();cursor=sel?startOf(sel):0;renderTL()};
-$('#clickOn').onchange=e=>{opt.click=e.target.checked;save();all()};
-$('#loopOn').onchange=e=>{opt.loop=e.target.checked;save();all()};
-$('#countOn').onchange=e=>{opt.countIn=e.target.checked;save()};
+$('#clickB').onclick=()=>{opt.click=!opt.click;save();all()};
+$('#loopB').onclick=()=>{opt.loop=!opt.loop;save();all()};
+$('#countB').onclick=()=>{opt.countIn=!opt.countIn;save();renderOpts()};
+$('#gridSel').onchange=e=>{opt.grid=+e.target.value;save()};
+$('#tpoNow').onclick=()=>{if(!blocks.length)return;const p=beatAt(playing?curPos():cursor);tempoFrom(p.i<0?blocks.length-1:p.i)};
 $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#dirIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('#zoom').oninput=e=>{pps=+e.target.value;renderTL();save()};
-function fit(){const tot=blocks.reduce((a,b)=>a+blen(b),0);if(!tot)return;pps=Math.min(160,Math.max(6,($('#tlScroll').clientWidth-100)/tot));$('#zoom').value=pps;renderTL();save()}
+$('#zoom').oninput=e=>{pps=+e.target.value;opt.autoFit=false;$('#fit').classList.remove('on');renderTL();save()};
+/* the timeline fits the song by default and keeps fitting as it changes, until you zoom by hand; Fit turns it back on */
+const fitPps=()=>{const tot=songLen();return tot?Math.min(160,Math.max(6,($('#tlScroll').clientWidth-100)/tot)):pps};
+function autoZoom(){$('#fit').classList.toggle('on',opt.autoFit!==false);if(opt.autoFit===false)return;const np=fitPps();if(Math.abs(np-pps)>1e-6){pps=np;$('#zoom').value=pps;$('#tlScroll').scrollLeft=0}}
+function fit(){if(!songLen())return;opt.autoFit=true;autoZoom();renderTL();save()}
+addEventListener('resize',()=>{clearTimeout(fit.r);fit.r=setTimeout(()=>{if(opt.autoFit!==false){autoZoom();renderTL()}},150)});
 $('#fit').onclick=fit;
 $('#mNew').onclick=()=>{opt.mode='new';renderOpts();save()};
 $('#mShuf').onclick=()=>{opt.mode='shuffle';renderOpts();save()};
@@ -816,6 +966,7 @@ $('#binList').addEventListener('click',e=>{
   const st=e.target.closest('[data-step]');if(st)return browse(+st.dataset.step);
   const go=e.target.closest('[data-go]');if(go){if(e.detail>1)return addRiff(go.dataset.go);return goRiff(go.dataset.go)}
   const it=e.target.closest('.rc');if(!it)return;const k=it.dataset.k;
+  if(e.target.closest('[data-rnd]'))return rndRiff();
   if(e.target.closest('[data-add]'))return addRiff(k);
   if(e.target.closest('[data-swapin]'))return swapIn(k);
   if(e.detail>1)return;preview(k)});
@@ -827,11 +978,20 @@ $('#binList').addEventListener('keydown',e=>{
   if(e.key==='Enter'){e.preventDefault();e.stopPropagation();addRiff(it.dataset.k)}
   else if(e.key===' '){e.preventDefault();e.stopPropagation();preview(it.dataset.k)}});
 $('#binList').addEventListener('wheel',e=>{if(!e.target.closest('.rc.big'))return;if(Math.abs(e.deltaX)<20&&!e.shiftKey)return;e.preventDefault();browse((e.deltaX||e.deltaY)>0?1:-1)},{passive:false});
-$('#binList').addEventListener('dragstart',e=>{const it=e.target.closest('.rc');if(it)e.dataTransfer.setData('text/plain','riff:'+it.dataset.k)});
+let dragKey=null;
+$('#binList').addEventListener('dragstart',e=>{const it=e.target.closest('.rc');if(it){dragKey=it.dataset.k;e.dataTransfer.setData('text/plain','riff:'+it.dataset.k)}});
+$('#binList').addEventListener('dragend',()=>{dragKey=null});
 $('#selNote').addEventListener('input',e=>{const ta=e.target,t=ta._t;if(!t||!blocks.includes(t.b))return;const v=ta.value.slice(0,2000);if(t.kind==='sec'){if(v)t.b.sn=v;else delete t.b.sn}else{if(v)t.b.note=v;else delete t.b.note}clearTimeout(ta._h);ta._h=setTimeout(()=>{save();renderTL()},400)});
 $('#songNotes').addEventListener('input',e=>{songNotes=e.target.value.slice(0,5000);clearTimeout(e.target._h);e.target._h=setTimeout(save,400)});
 $('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin()});
-$('#sortBy').onchange=e=>{bf.sort=e.target.value;renderBin()};
+$('#listSel').onchange=e=>{bf.list=e.target.value;renderBin()};
+$('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf.list,l=favs.lists.find(x=>x.id===id),it=[['New playlist…','',()=>newList()]];
+  if(id==='liked'||l)it.push(['Share '+(l?'"'+l.name+'"':'Liked riffs')+'…','',()=>shareList(id)]);
+  if(l)it.push(['Rename…','',()=>ask('Rename playlist','',l.name,v=>{v=v.trim().slice(0,40);if(v){l.name=v;favChanged()}})],null,['Delete playlist…','',()=>confirmBox('Delete "'+l.name+'"?','The riffs stay; only the playlist goes. This can\'t be undone.','Delete',()=>{favs.lists=favs.lists.filter(x=>x!==l);bf.list='all';favChanged()})]);
+  if(id==='all'&&favs.lists.length)it.push(null,...favs.lists.map(x=>['Show "'+x.name+'"','',()=>{bf.list=x.id;renderLists();renderBin()}]));
+  openCtx(r.left,r.bottom+4,it)};
+document.addEventListener('click',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();toggleLike(h.dataset.fav)},true);
+document.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();favMenu(e,h.dataset.fav)},true);
 $('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bf.g=b.dataset.g===bf.g?'all':b.dataset.g;renderBin()});
 
 const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
@@ -859,7 +1019,7 @@ document.addEventListener('pointerdown',e=>{if(!ctxEl.hidden&&!ctxEl.contains(e.
 addEventListener('blur',closeCtx);$('#tlScroll').addEventListener('scroll',closeCtx);
 lane.addEventListener('contextmenu',e=>{
   e.preventDefault();const el=e.target.closest('.blk');
-  if(!el){const it=[];if(clip.length)it.push(['Paste at end','Ctrl V',()=>pasteAt(blocks.length,clip)]);if(blocks.length)it.push(['Select all','Ctrl A',()=>{ms=new Set(blocks.map(b=>b.id));sel=blocks.at(-1).id;anchor=blocks[0].id;all()}]);it.push(['Randomise','R',randomise]);openCtx(e.clientX,e.clientY,it);return}
+  if(!el){const t=tAt(e),ti=tempoAt(t),it=[];if(ti>=0)it.push(['Add tempo change here…','',()=>tempoFrom(ti)]);if(clip.length)it.push(['Paste at end','Ctrl V',()=>pasteAt(blocks.length,clip)]);if(blocks.length)it.push(['Select all','Ctrl A',()=>{ms=new Set(blocks.map(b=>b.id));sel=blocks.at(-1).id;anchor=blocks[0].id;all()}]);it.push(['Randomise','R',randomise]);openCtx(e.clientX,e.clientY,it);return}
   const id=+el.dataset.id;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
   const sb=selBlocks(),one=sb.length===1,lk=sb.every(b=>b.locked),n=sb.length>1?` ${sb.length} parts`:'';
   const idx=blocks.map((b,i)=>ms.has(b.id)?i:-1).filter(i=>i>=0);
@@ -869,7 +1029,7 @@ lane.addEventListener('contextmenu',e=>{
   it.push(['Duplicate'+n,'Ctrl D',dupSel],null,['More repeats','+',()=>reps(1)]);
   if(sb.some(b=>b.reps>1))it.push(['Fewer repeats','−',()=>reps(-1)]);
   if(one)it.push(['Swap for another riff','S',swap]);
-  it.push([lk?'Unlock':'Lock'+(n?' all':''),'L',lockSel],[sb.every(b=>b.muted)?'Unmute':'Mute'+(n?' all':''),'M',muteSel],['Name section…','N',sectionSel],null,['Tempo +1','Shift ↑',()=>tempoSel(1)],['Tempo −1','Shift ↓',()=>tempoSel(-1)]);
+  it.push([lk?'Unlock':'Lock'+(n?' all':''),'L',lockSel],[sb.every(b=>b.muted)?'Unmute':'Mute'+(n?' all':''),'M',muteSel],['Name section…','N',sectionSel],null,['Tempo change from here…','',()=>tempoFrom(blocks.findIndex(b=>b.id===id))],['Tempo +1','Shift ↑',()=>tempoSel(1)],['Tempo −1','Shift ↓',()=>tempoSel(-1)]);
   if(sb.some(b=>b.bpm))it.push(['Back to original tempo','',tempoReset]);
   if(sb.length>1)it.push(['Match tempo to first','',tempoMatch]);
   it.push(null);
@@ -882,21 +1042,88 @@ $('#binList').addEventListener('contextmenu',e=>{const r=e.target.closest('.rc,[
   if(riffs.get(k)?.buf)it.push([pv?.k===k?'Stop preview':'Preview','',()=>preview(k)]);
   if(j>=0)it.push(['Add after selection','',()=>insert(k,j+1)]);it.push(['Add to end','',()=>insert(k,blocks.length)]);it.push(['Add at start','',()=>insert(k,0)]);
   openCtx(e.clientX,e.clientY,it)});
-lane.addEventListener('dragstart',e=>{const el=e.target.closest('.blk');if(!el)return;e.dataTransfer.setData('text/plain','blk:'+el.dataset.id);e.dataTransfer.effectAllowed='move';el.classList.add('drag')});
-lane.addEventListener('dragend',e=>{e.target.closest?.('.blk')?.classList.remove('drag');ins.style.display='none'});
-function dropIdx(e){const x=e.clientX-inner.getBoundingClientRect().left;let i=starts.findIndex(([s,w])=>x<s+w/2);if(i<0)i=starts.length;return[i,i<starts.length?starts[i][0]:(starts.length?starts.at(-1)[0]+starts.at(-1)[1]:0)]}
-inner.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))return;e.preventDefault();const[,x]=dropIdx(e);ins.style.left=x+'px';ins.style.display='block'});
+/* free placement on the grid. Parts snap to the ruler's grid (bar lines for Bar), the other parts keep their bar position,
+   and an overlap pushes the parts after it along until a gap takes up the push. A selection moves as one group. */
+function planPlace(ids,t,grid,bpm0,len){
+  const lay=layout().L,set=new Set(ids),others=[];blocks.forEach((x,k)=>{if(!set.has(x.id))others.push({b:x,t:lay[k].t,len:lay[k].len,bt:lay[k].bt,beats:lay[k].beats})});
+  let j=others.findIndex(o=>t<o.t+o.len/2);if(j<0)j=others.length;
+  const pv=others[j-1],pe=pv?pv.t+pv.len:0,pb=pv?pv.bt+pv.beats:0,first=blocks.find(x=>set.has(x.id));
+  const beat=60/(pv?eb(pv.b):bpm0||(first?eb(first):120));
+  const B=pb+(t-pe)/beat,Bs=Math.round(B/grid)*grid;let gap=Math.max(0,Bs-pb);if(gap<1e-6)gap=0;
+  const gl=ids.length?(()=>{const g=blocks.filter(x=>set.has(x.id)),f=lay[blocks.indexOf(g[0])],z=lay[blocks.indexOf(g.at(-1))];return z.t+z.len-f.t})():(len||0);
+  const nx=others[j],t2=pe+gap*beat,touchNext=nx&&Math.abs(t2+gl-nx.t)<.02;
+  return {j,gap,t:t2,ripple:gap===0||touchNext,touchNext:!!touchNext&&gap!==0};
+}
+function place(grp,p,isNew){
+  if(!Array.isArray(grp))grp=[grp];
+  const lay=layout().L,keep=new Map(blocks.map((x,k)=>[x.id,lay[k].bt])),before=JSON.stringify(blocks.map(b=>[b.id,b.gap||0]));
+  const rel=grp.map((b,k)=>k&&keep.has(b.id)?Math.max(0,keep.get(b.id)-(keep.get(grp[k-1].id)+riffs.get(grp[k-1].key).bars*4*grp[k-1].reps)):null);
+  const old=blocks.slice(),oldGaps=blocks.map(b=>b.gap);
+  blocks=blocks.filter(b=>!grp.includes(b));blocks.splice(p.j,0,...grp);
+  setGap(grp[0],p.gap);for(let k=1;k<grp.length;k++)if(rel[k]!=null)setGap(grp[k],rel[k]);
+  if(p.ripple){// dropped against a clip: insert there, close the hole it left, push what follows
+    if(p.touchNext){const nx=blocks[p.j+grp.length];if(nx){setGap(grp[0],nx.gap||0);delete nx.gap}}
+  }else for(let k=0;k<blocks.length;k++){const x=blocks[k];if(grp.includes(x)||!keep.has(x.id))continue;const L2=layout().L,pb=k?L2[k-1].bt+L2[k-1].beats:0,g=Math.max(0,keep.get(x.id)-pb);if(Math.abs(g-(x.gap||0))>1e-4)setGap(x,g)}
+  if(!isNew&&JSON.stringify(blocks.map(b=>[b.id,b.gap||0]))===before)return false;
+  const now=blocks,nowGaps=blocks.map(b=>b.gap);blocks=old;blocks.forEach((b,k)=>{if(oldGaps[k]==null)delete b.gap;else b.gap=oldGaps[k]});push();
+  blocks=now;blocks.forEach((b,k)=>{if(nowGaps[k]==null)delete b.gap;else b.gap=nowGaps[k]});return true;
+}
+const gridOf=e=>e.shiftKey?.25:opt.grid;
+{let dg=null,moved=false;
+ lane.addEventListener('pointerdown',e=>{moved=false;const el=e.target.closest('.blk');if(!el||e.button||e.pointerType==='touch')return;
+   const id=+el.dataset.id;if(!blocks.some(b=>b.id===id))return;const lay=layout().L;
+   const grp=ms.has(id)&&ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
+   const els=grp.map(b=>({el:lane.querySelector(`.blk[data-id="${b.id}"]`),t:lay[blocks.indexOf(b)].t}));
+   dg={grp,els,el,x:e.clientX,t0:els[0].t,on:false,pid:e.pointerId,p:null}});
+ lane.addEventListener('pointermove',e=>{if(!dg)return;const dx=e.clientX-dg.x;if(!dg.on&&Math.abs(dx)<5)return;
+   if(!dg.on){dg.on=true;try{dg.el.setPointerCapture(dg.pid)}catch(_){}dg.els.forEach(o=>o.el?.classList.add('mv'))}
+   dg.p=planPlace(dg.grp.map(b=>b.id),Math.max(0,dg.t0+dx/pps),gridOf(e));const d=dg.p.t-dg.t0;dg.els.forEach(o=>{if(o.el)o.el.style.left=(o.t+d)*pps+'px'});
+   if(dg.p.ripple){const gl=dg.els.at(-1).t+blen(dg.grp.at(-1))-dg.t0;ins.style.left=(dg.p.touchNext?dg.p.t+gl:dg.p.t)*pps+'px';ins.style.display='block'}else ins.style.display='none';
+   const sc=$('#tlScroll'),r=sc.getBoundingClientRect();if(e.clientX>r.right-40)sc.scrollLeft+=12;else if(e.clientX<r.left+40)sc.scrollLeft-=12});
+ const end=()=>{if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
+   if(d.p&&place(d.grp,d.p,false)){if(d.grp.length===1&&!ms.has(d.grp[0].id))setSel(d.grp[0].id);if(!playing)cursor=startOf(d.grp[0].id);all();save()}else renderTL()};
+ lane.addEventListener('pointerup',end);lane.addEventListener('pointercancel',end);
+ lane.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation()}},true);
+}
+const tAt=e=>Math.max(0,(e.clientX-inner.getBoundingClientRect().left)/pps);
+inner.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')||!dragKey)return;e.preventDefault();const r=riffs.get(dragKey);const p=planPlace([],tAt(e),gridOf(e),r?.bpm,r?rlen(r):0);ins.style.left=p.t*pps+'px';ins.style.display='block'});
 inner.addEventListener('dragleave',e=>{if(!inner.contains(e.relatedTarget))ins.style.display='none'});
 inner.addEventListener('drop',e=>{
   if(e.dataTransfer.files.length)return;
   e.preventDefault();ins.style.display='none';
-  const d=e.dataTransfer.getData('text/plain'),[i]=dropIdx(e);
-  if(d.startsWith('riff:'))insert(d.slice(5),i);else if(d.startsWith('blk:'))move(+d.slice(4),i);
+  const d=e.dataTransfer.getData('text/plain');if(!d.startsWith('riff:'))return;const k=d.slice(5),r=riffs.get(k);if(!r)return;
+  const b={id:nid++,key:k,reps:1,locked:false},p=planPlace([],tAt(e),gridOf(e),r.bpm,rlen(r));place([b],p,true);setSel(b.id);all();save();
 });
+/* tempo: a change runs from a part until the tempo next changes */
+function tempoRun(i){let j=i;while(j+1<blocks.length&&eb(blocks[j+1])===eb(blocks[i]))j++;return j}
+function tempoFrom(i,edit){
+  const b=blocks[i];if(!b)return;const j=tempoRun(i),lay=layout().L,n=j-i+1;
+  ask(edit?'Change tempo':'Tempo change',`From bar ${barLbl(lay[i].bt)} (${riffs.get(b.key).label})${n>1?' through the next '+(n-1)+' part'+(n>2?'s':''):''}. Riffs are time-stretched to fit; type the riff's own tempo to undo the stretch.`,fmt(eb(b)),v=>{
+    v=parseFloat(String(v).replace(',','.'));if(!(v>=20&&v<=400)){toast('Tempo must be between 20 and 400 bpm');return}
+    const t=Math.round(v*10)/10;push();for(let k=i;k<=j;k++){const x=blocks[k],r=riffs.get(x.key);if(Math.abs(t-r.bpm)<.05)delete x.bpm;else x.bpm=t}all();save()});
+}
+function tempoAt(t){const {L}=layout();return L.findIndex(x=>t<x.t+x.len-1e-6)}
+function rulerMenu(e){
+  e.preventDefault();const tg=e.target.closest('.tempo');
+  if(tg){const i=+tg.dataset.ti,j=tempoRun(i),it=[['Change tempo…','',()=>tempoFrom(i,true)]];
+    if(blocks.slice(i,j+1).some(b=>b.bpm))it.push(['Back to recorded tempos','',()=>{push();for(let k=i;k<=j;k++)delete blocks[k].bpm;all();save()}]);
+    it.push(['Play from here','',()=>play(startOf(blocks[i].id))]);openCtx(e.clientX,e.clientY,it);return}
+  const t=tAt(e),i=tempoAt(t),it=[];if(i>=0)it.push(['Add tempo change here…','',()=>tempoFrom(i)]);
+  it.push(['Play from here','',()=>play(Math.min(t,songLen()))]);openCtx(e.clientX,e.clientY,it);
+}
+$('#ruler').addEventListener('contextmenu',rulerMenu);
 {const L=$('#secLane');let dg=null;
  const bounds=a=>{const S=secSpans(),head=S.length?S[0].a:blocks.length,B=new Set(S.map(s=>s.a));B.add(blocks.length);if(!head)B.add(0);return [...B].filter(i=>i!==a)};
  const bx=i=>i<starts.length?starts[i][0]:(starts.length?starts.at(-1)[0]+starts.at(-1)[1]:0);
- L.addEventListener('pointerdown',e=>{const g=e.target.closest('.sg');if(!g||e.button)return;dg={a:+g.dataset.si,x:e.clientX,g,on:false,to:null};g.setPointerCapture(e.pointerId)});
+ L.addEventListener('pointerdown',e=>{const g=e.target.closest('.sg');if(!g||e.button)return;const h=e.target.closest('.h');
+   if(h){const a=+g.dataset.si,S=secSpans(),k=S.findIndex(x=>x.a===a);let head=a;if(h.dataset.e==='r')head=S[k+1].a;rz={head,g,to:null,on:false,x:e.clientX};h.setPointerCapture(e.pointerId);e.stopPropagation();return}
+   dg={a:+g.dataset.si,x:e.clientX,g,on:false,to:null};g.setPointerCapture(e.pointerId)});
+ let rz=null;
+ L.addEventListener('pointermove',e=>{if(!rz)return;if(!rz.on&&Math.abs(e.clientX-rz.x)<4)return;rz.on=true;
+   const x=e.clientX-inner.getBoundingClientRect().left,[lo,hi]=headRange(rz.head);let best=rz.head,bd=1e9;for(let i=lo;i<=hi;i++){const d=Math.abs(bx(i)-x);if(d<bd){bd=d;best=i}}
+   rz.to=best;ins.style.left=bx(best)+'px';ins.style.display='block'},true);
+ const rzEnd=e=>{if(!rz)return;const r=rz;rz=null;ins.style.display='none';if(r.on&&r.to!=null)moveHead(r.head,r.to);e.stopImmediatePropagation()};
+ L.addEventListener('pointerup',rzEnd,true);L.addEventListener('pointercancel',()=>{rz=null;ins.style.display='none'},true);
  L.addEventListener('pointermove',e=>{if(!dg)return;if(!dg.on&&Math.abs(e.clientX-dg.x)<6)return;dg.on=true;dg.g.classList.add('drag');
    const x=e.clientX-inner.getBoundingClientRect().left;let best=null,bd=1e9;for(const i of bounds(dg.a)){const d=Math.abs(bx(i)-x);if(d<bd){bd=d;best=i}}
    dg.to=best;ins.style.left=bx(best)+'px';ins.style.display='block';
@@ -914,7 +1141,8 @@ document.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('File
 document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();dz.style.display='none';addFiles(e.dataTransfer.files)});
 
 $('#sel').addEventListener('click',e=>{
-  const id=e.target.id;
+  const ps=e.target.closest('[data-pstep]');if(ps)return partRiff(+ps.dataset.pstep);
+  const id=e.target.closest('button')?.id;
   if(id==='rDn')reps(-1);
   if(id==='rUp')reps(1);
   if(id==='bLock')lockSel();
@@ -924,21 +1152,29 @@ $('#sel').addEventListener('click',e=>{
   if(id==='tDn10'||id==='tUp10')tempoSel(id==='tUp10'?10:-10);
   if(id==='tReset')tempoReset();
   if(id==='tMatch')tempoMatch();
-  if(id==='bSwap')swap();
+  if(id==='bSwap'){if(bk)swapIn(bk);else swap()}
+  if(id==='bRst')tempoReset();
   if(id==='bDup')dupSel();
   if(id==='bCopy')copySel();
   if(id==='bL'||id==='bR')nudge(id==='bL'?-1:1);
   if(id==='bDel')delSel();
 });
-$('#sel').addEventListener('change',e=>{
-  if(e.target.id!=='tIn'||!ms.size)return;const v=parseFloat(e.target.value.replace(',','.'));
-  if(!(v>=20&&v<=400)){toast('Tempo must be between 20 and 400 bpm');return renderSel()}
-  const t=Math.round(v*10)/10;push();selBlocks().forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save();
-});
+function typeTempo(){if(!ms.size)return;const sb=selBlocks(),same=sb.every(x=>eb(x)===eb(sb[0]));
+  ask('Tempo',`Type a tempo for ${sb.length>1?'the '+sb.length+' selected parts':'this part'}. The riff is time-stretched; type its own tempo to undo the stretch.`,same?fmt(eb(sb[0])):'',v=>{
+  v=parseFloat(String(v).replace(',','.'));if(!(v>=20&&v<=400)){toast('Tempo must be between 20 and 400 bpm');return}
+  const t=Math.round(v*10)/10;push();selBlocks().forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()})}
+$('#sel').addEventListener('contextmenu',e=>{if(!e.target.closest('#tNum'))return;e.preventDefault();typeTempo()});
 $('#sel').addEventListener('keydown',e=>{if(e.target.id!=='tIn')return;if(e.key==='Enter'){e.preventDefault();e.target.blur()}else if(e.key==='Escape'){e.preventDefault();renderSel()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tempoSel((e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1));$('#tIn')?.focus()}});
 
 $('#saveSong').onclick=()=>saveSong();
 $('#songName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveSong()}});
+$('#songList').addEventListener('contextmenu',e=>{
+  const row=e.target.closest('.song');if(!row)return;e.preventDefault();const id=row.querySelector('[data-load]').dataset.load,s=songs[id];if(!s)return;
+  const it=[['Load','',()=>{loadSong(s,id);renderSongs()}],['Share','',()=>shareSong(s.name,s)],
+    ['Rename…','',()=>ask('Rename song','A new name for "'+s.name+'".',s.name,v=>{v=v.trim().slice(0,60);if(!v)return;s.name=v;if(loadedId===id)$('#songName').value=v;save();renderSongs()})],
+    ['Duplicate','',()=>{const nid2='l'+Date.now().toString(36);songs[nid2]={...JSON.parse(JSON.stringify(s)),name:s.name+' copy',at:Date.now()};save();renderSongs();toast('Saved "'+s.name+' copy"')}],
+    null,['Delete…','',()=>confirmBox('Delete "'+s.name+'"?','This removes the saved song from this computer. It can\'t be undone.','Delete',()=>{if(loadedId===id)loadedId=null;delete songs[id];save();renderSongs()})]];
+  openCtx(e.clientX,e.clientY,it)});
 $('#songList').addEventListener('click',e=>{
   const bt=e.target.closest('button');if(!bt)return;
   const l=bt.dataset.load,d=bt.dataset.del;
@@ -949,15 +1185,16 @@ $('#songList').addEventListener('click',e=>{
   }
 });
 const hosted=/^https?:$/.test(location.protocol);
-$('#codeOut').onclick=async()=>{
+$('#codeOut').onclick=()=>{
   if(!blocks.length){toast('Nothing on the timeline to share');return}
-  const name=$('#songName').value.trim()||(loadedId&&songs[loadedId]?.name)||'Untitled song';
-  const code=await makeCode(name),out=hosted?location.origin+location.pathname+'#song='+code:code;
+  shareSong($('#songName').value.trim()||(loadedId&&songs[loadedId]?.name)||'Untitled song')};
+async function shareSong(name,p){
+  const code=await makeCode(name,p),out=hosted?location.origin+location.pathname+'#song='+code:code;
   try{await navigator.clipboard.writeText(out)}catch(e){}
   if(hosted&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:name,text:name+' (riff arranger)',url:out});return}catch(e){}}
   openCode('out',out);
 };
-async function hashSong(){if(/song=RIFF[01]-/.test(location.hash)){const t=decodeURIComponent(location.hash);history.replaceState(null,'',location.pathname+location.search);await importCode(t)}}
+async function hashSong(){if(/(song|list)=RIFF[01P]1?-/.test(location.hash)){const t=decodeURIComponent(location.hash);history.replaceState(null,'',location.pathname+location.search);await importCode(t)}}
 addEventListener('hashchange',hashSong);
 $('#codeIn').onclick=()=>openCode('in');
 $('#codeGo').onclick=()=>importCode($('#codeTxt').value);
@@ -968,14 +1205,74 @@ $('#askIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 document.addEventListener('paste',e=>{
   if(e.target.closest?.('input,textarea'))return;
   const t=e.clipboardData?.getData('text')||'';
-  if(/RIFF[01]-/.test(t)){e.preventDefault();importCode(t)}
+  if(/RIFF([01]|P1)-/.test(t)){e.preventDefault();importCode(t)}
 });
 $('#copy').onclick=async()=>{
-  let t=0,bar=1;const lines=blocks.map((b,i)=>{const r=riffs.get(b.key),nb=r.bars*b.reps,s=`${i+1}. ${b.sec?'['+b.sec+'] ':''}${r.label} (${fmt(eb(b))} bpm)${b.reps>1?' x'+b.reps:''}, bars ${bar}-${bar+nb-1}, at ${mmss(t)}   [${r.file}]`;bar+=nb;t+=blen(b);return s});
-  lines.push(`Total: ${bar-1} bars, ${mmss(t)}`);
+  const {L,end,endBeat}=layout();const lines=blocks.map((b,i)=>{const r=riffs.get(b.key),x=L[i];return `${i+1}. ${b.sec?'['+b.sec+'] ':''}${r.label} (${fmt(eb(b))} bpm)${b.reps>1?' x'+b.reps:''}, bar ${barLbl(x.bt)} to ${barLbl(x.bt+x.beats)}, at ${mmss(x.t)}${b.gap?', after '+fmt(b.gap)+' beat'+(b.gap===1?'':'s')+' of silence':''}   [${r.file}]`});
+  lines.push(`Total: ${Math.round(endBeat/4*100)/100} bars, ${mmss(end)}`);
   try{await navigator.clipboard.writeText(lines.join('\n'));toast('Running order copied')}catch(e){toast('Copy was blocked by the browser')}
 };
 
+/* ---------- shortcuts (rebindable, kept in opt.kb) ---------- */
+const selAllF=()=>{if(!blocks.length)return;ms=new Set(blocks.map(b=>b.id));sel=blocks.at(-1).id;anchor=blocks[0].id;all()};
+const ACT=[
+ ['play','Play / pause',['Space'],toggle],
+ ['playSel','Play from selection',['Enter'],e=>{if(!ms.size||e.target.closest('button,[role=button]'))return false;play(startOf(firstSel()))}],
+ ['undo','Undo',['Ctrl+Z'],doUndo],['redo','Redo',['Ctrl+Y','Ctrl+Shift+Z'],doRedo],
+ ['save','Save song',['Ctrl+S'],()=>saveSong()],
+ ['selAll','Select all',['Ctrl+A'],selAllF],['clear','Clear selection',['Escape'],()=>{setSel(null);all()}],
+ ['prev','Select previous part',['ArrowLeft'],()=>step(-1)],['next','Select next part',['ArrowRight'],()=>step(1)],
+ ['selPrev','Extend selection left',['Shift+ArrowLeft'],()=>step(-1,true)],['selNext','Extend selection right',['Shift+ArrowRight'],()=>step(1,true)],
+ ['first','Select first part',['Home'],()=>step(-Infinity)],['last','Select last part',['End'],()=>step(Infinity)],
+ ['selFirst','Extend selection to start',['Shift+Home'],()=>step(-Infinity,true)],['selLast','Extend selection to end',['Shift+End'],()=>step(Infinity,true)],
+ ['moveL','Move parts left',['Alt+ArrowLeft','Ctrl+ArrowLeft'],()=>nudge(-1)],['moveR','Move parts right',['Alt+ArrowRight','Ctrl+ArrowRight'],()=>nudge(1)],
+ ['copy','Copy',['Ctrl+C'],()=>{if(!ms.size)return false;copySel()}],['cut','Cut',['Ctrl+X'],()=>{if(!ms.size)return false;copySel();delSel()}],
+ ['paste','Paste after selection',['Ctrl+V'],()=>{if(!clip.length)return false;paste()}],['dup','Duplicate',['Ctrl+D'],dupSel],
+ ['del','Remove selected parts',['Delete','Backspace'],delSel],
+ ['repUp','More repeats',['+','='],()=>reps(1)],['repDn','Fewer repeats',['-','_'],()=>reps(-1)],
+ ['tUp','Tempo +1',['Shift+ArrowUp'],()=>{if(!ms.size)return false;tempoSel(1)}],['tDn','Tempo −1',['Shift+ArrowDown'],()=>{if(!ms.size)return false;tempoSel(-1)}],
+ ['tUp10','Tempo +10',['Ctrl+Shift+ArrowUp'],()=>{if(!ms.size)return false;tempoSel(10)}],['tDn10','Tempo −10',['Ctrl+Shift+ArrowDown'],()=>{if(!ms.size)return false;tempoSel(-10)}],
+ ['lock','Lock or unlock',['L'],lockSel],['mute','Mute or unmute',['M'],muteSel],
+ ['section','Name a section',['N'],()=>{if(!ms.size)return false;sectionSel()}],
+ ['swap','Swap for a random riff',['S'],()=>{if(ms.size!==1)return false;swap()}],
+ ['rand','Randomise',['R'],randomise],['dice','Preview a random riff',['D'],rndRiff],
+ ['click','Metronome on or off',['C'],()=>$('#clickB').click()],['loop','Loop on or off',[],()=>$('#loopB').click()],
+ ['count','Count-in on or off',[],()=>$('#countB').click()],['stop','Stop',[],()=>$('#stop').click()],
+ ['fit','Fit song to window',[],fit],['map','Tempo map',['T'],()=>$('#mapBtn').click()],
+ ['help','Shortcuts',['?','/'],()=>{$('#keys').hidden=!$('#keys').hidden;renderKb()}],
+ ['zoom','Zoom the timeline (wheel)',['Ctrl+Wheel'],null]];
+const kbOf=id=>(opt.kb&&opt.kb[id])||ACT.find(a=>a[0]===id)[2];
+const MODK=['Control','Shift','Alt','Meta'];
+const mods=(e,shiftOk)=>[(e.ctrlKey||e.metaKey)&&'Ctrl',e.altKey&&'Alt',shiftOk&&e.shiftKey&&'Shift'].filter(Boolean);
+function comboOf(e){if(MODK.includes(e.key))return null;const one=e.key.length===1&&e.key!==' ',k=e.key===' '?'Space':one?e.key.toUpperCase():e.key;return [...mods(e,!one||((e.ctrlKey||e.metaKey||e.altKey)&&/^[a-z0-9]$/i.test(e.key))),k].join('+')}
+const prettyKey=c=>(c==='+'?['+']:c.endsWith('++')?[...c.slice(0,-2).split('+'),'+']:c.split('+')).map(x=>x.replace(/^Arrow(Left|Right|Up|Down)$/,(m,d)=>({Left:'←',Right:'→',Up:'↑',Down:'↓'})[d])).join(' ');
+let kbCap=null;
+function renderKb(){
+  $('#kbList').innerHTML=ACT.map(([id,label])=>`<dt>${kbOf(id).map((c,j)=>`<span class="kc"><button class="kb${kbCap&&kbCap.id===id&&kbCap.j===j?' cap':''}" data-kid="${id}" data-j="${j}">${kbCap&&kbCap.id===id&&kbCap.j===j?'Press keys…':esc(prettyKey(c))}</button><button class="kx" data-kx="${id}" data-j="${j}" aria-label="Remove ${esc(c)}">×</button></span>`).join('')}${kbCap&&kbCap.id===id&&kbCap.j===kbOf(id).length?'<button class="kb cap">Press keys…</button>':`<button class="ka" data-ka="${id}" aria-label="Add a shortcut for ${esc(label)}">+</button>`}</dt><dd>${esc(label)}</dd>`).join('');
+}
+function setKb(id,j,c){
+  const all={};for(const [a] of ACT)all[a]=kbOf(a).slice();
+  for(const a in all)if(a!==id){const i=all[a].indexOf(c);if(i>=0){all[a].splice(i,1);toast(prettyKey(c)+' moved from "'+ACT.find(x=>x[0]===a)[1]+'"')}}
+  const l=all[id].filter((x,i)=>i!==j&&x!==c);l.splice(Math.min(j,l.length),0,c);all[id]=l;
+  opt.kb={};for(const [a,,d] of ACT)if(JSON.stringify(all[a])!==JSON.stringify(d))opt.kb[a]=all[a];save();
+}
+$('#kbList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.kx){const id=b.dataset.kx,l=kbOf(id).slice();l.splice(+b.dataset.j,1);opt.kb={...(opt.kb||{}),[id]:l};save();kbCap=null;return renderKb()}
+  if(b.dataset.kid){kbCap={id:b.dataset.kid,j:+b.dataset.j,c:null};return renderKb()}
+  if(b.dataset.ka){kbCap={id:b.dataset.ka,j:kbOf(b.dataset.ka).length,c:null};return renderKb()}
+});
+$('#kbReset').onclick=()=>{opt.kb={};kbCap=null;save();renderKb();toast('Shortcuts back to defaults')};
+addEventListener('keydown',e=>{if(!kbCap)return;e.preventDefault();e.stopImmediatePropagation();if(kbCap.id==='zoom')return;const c=comboOf(e);if(c)kbCap.c=c},true);
+addEventListener('keyup',e=>{if(!kbCap||!kbCap.c)return;e.preventDefault();e.stopImmediatePropagation();const k=kbCap;kbCap=null;setKb(k.id,k.j,k.c);renderKb()},true);
+addEventListener('wheel',e=>{if(!kbCap||kbCap.id!=='zoom')return;e.preventDefault();e.stopImmediatePropagation();const k=kbCap;kbCap=null;setKb(k.id,k.j,[...mods(e,true),'Wheel'].join('+'));renderKb()},{capture:true,passive:false});
+document.addEventListener('pointerdown',e=>{if(kbCap&&!e.target.closest('#kbList .cap')){kbCap=null;setTimeout(renderKb,0)}},true);
+/* zoom with the wheel over the timeline, keeping the spot under the mouse still */
+addEventListener('wheel',e=>{
+  const c=[...mods(e,true),'Wheel'].join('+');if(!kbOf('zoom').includes(c))return;e.preventDefault();
+  const sc=$('#tlScroll'),sr=sc.getBoundingClientRect(),over=e.clientX>=sr.left&&e.clientX<=sr.right&&e.clientY>=sr.top&&e.clientY<=sr.bottom;
+  const x=(over?e.clientX:sr.left+sr.width/2)-inner.getBoundingClientRect().left,t=x/pps,np=Math.min(160,Math.max(6,pps*(e.deltaY<0?1.15:1/1.15)));if(np===pps)return;
+  pps=np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();$('#tlScroll').scrollLeft+=t*pps-x;clearTimeout(save.z);save.z=setTimeout(save,300)},{passive:false});
 document.addEventListener('keydown',e=>{
   if(!ctxEl.hidden)return;
   if(e.key==='Escape'&&!$('#askDlg').hidden){$('#askDlg').hidden=true;return}
@@ -984,42 +1281,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('#codeDlg').hidden){$('#codeDlg').hidden=true;return}
   if(!$('#codeDlg').hidden)return;
   if(e.key==='Escape'&&!$('#keys').hidden){$('#keys').hidden=true;return}
-  if(e.target.closest('input,textarea'))return;
-  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey,go=f=>{e.preventDefault();f()};
-  if(mod){
-    if(k==='z')return go(()=>e.shiftKey?doRedo():doUndo());
-    if(k==='y')return go(doRedo);
-    if((k==='arrowup'||k==='arrowdown')&&e.shiftKey&&ms.size)return go(()=>tempoSel(k==='arrowup'?10:-10));
-    if(k==='c'&&ms.size)return go(copySel);
-    if(k==='x'&&ms.size)return go(()=>{copySel();delSel()});
-    if(k==='v'){if(clip.length)paste();return}
-    if(k==='d')return go(dupSel);
-    if(k==='a')return go(()=>{if(!blocks.length)return;ms=new Set(blocks.map(b=>b.id));sel=blocks.at(-1).id;anchor=blocks[0].id;all()});
-    if(k==='s')return go(()=>saveSong());
-    if(k==='arrowleft'||k==='arrowright')return go(()=>nudge(k==='arrowleft'?-1:1));
-    return;
-  }
-  if(e.altKey&&(k==='arrowleft'||k==='arrowright'))return go(()=>nudge(k==='arrowleft'?-1:1));
-  if(e.altKey)return;
-  if(k===' ')go(toggle);
-  else if(k==='enter'&&ms.size&&!e.target.closest('button,[role=button]'))go(()=>play(startOf(firstSel())));
-  else if(k==='delete'||k==='backspace')go(delSel);
-  else if(k==='escape')go(()=>{setSel(null);all()});
-  else if(k==='arrowleft'||k==='arrowright')go(()=>step(k==='arrowleft'?-1:1,e.shiftKey));
-  else if(k==='home'||k==='end')go(()=>step(k==='home'?-Infinity:Infinity,e.shiftKey));
-  else if(k==='+'||k==='=')go(()=>reps(1));
-  else if(k==='-'||k==='_')go(()=>reps(-1));
-  else if(k==='l')lockSel();
-  else if(k==='n'&&ms.size)go(sectionSel);
-  else if(k==='s'&&ms.size===1)swap();
-  else if(k==='r')randomise();
-  else if(k==='c')go(()=>$('#clickOn').click());
-  else if(k==='m')go(muteSel);
-  else if(k==='t')go(()=>$('#mapBtn').click());
-  else if((k==='arrowup'||k==='arrowdown')&&e.shiftKey&&ms.size)go(()=>tempoSel(k==='arrowup'?1:-1));
-  else if(k==='?'||k==='/')go(()=>{$('#keys').hidden=!$('#keys').hidden});
+  if(e.target.closest('input,textarea,select'))return;
+  const c=comboOf(e);if(!c)return;
+  const a=ACT.find(([id,,,f])=>f&&kbOf(id).includes(c));if(!a)return;
+  if(a[3](e)!==false)e.preventDefault();
 });
-$('#keysBtn').onclick=()=>{$('#keys').hidden=!$('#keys').hidden};
+$('#keysBtn').onclick=()=>{$('#keys').hidden=!$('#keys').hidden;kbCap=null;renderKb()};
 $('#keysClose').onclick=()=>{$('#keys').hidden=true};
 
 /* ---------- time stretch (Rubber Band Library, GPL) ---------- */
@@ -1071,10 +1338,21 @@ async function pumpRB(){
   RB.w.postMessage({id,chans,sr:b.sampleRate,ratio:j.r.bpm/j.bpm},chans.map(x=>x.buffer));
 }
 
+/* ---------- tooltips: show after a short hover ---------- */
+{const tip=$('#tip');let cur=null,h=null;
+ const hide=()=>{clearTimeout(h);tip.classList.remove('on');cur=null};
+ document.addEventListener('mouseover',e=>{const el=e.target.closest('[title],[data-tip],button[aria-label]');if(el===cur)return;hide();if(!el)return;
+   if(el.hasAttribute('title')){el.dataset.tip=el.title;el.removeAttribute('title')}
+   const t=el.dataset.tip||el.getAttribute('aria-label');if(!t)return;cur=el;
+   h=setTimeout(()=>{if(cur!==el||!el.isConnected)return;tip.textContent=t;const r=el.getBoundingClientRect();tip.style.left='0px';tip.style.top='0px';tip.classList.add('on');
+     const w=tip.offsetWidth,ht=tip.offsetHeight;let y=r.bottom+6;if(y+ht>innerHeight-4)y=r.top-ht-6;tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px';tip.style.top=y+'px'},450)});
+ document.addEventListener('mouseout',e=>{if(cur&&!cur.contains(e.relatedTarget))hide()});
+ document.addEventListener('pointerdown',hide,true);addEventListener('scroll',hide,true);addEventListener('blur',hide);
+}
 /* ---------- touch ---------- */
 {let lp=null,lastCtx=0,swallow=false;
  document.addEventListener('contextmenu',()=>{lastCtx=Date.now()},true);
- const start=e=>{if(e.pointerType==='mouse')return;const t=e.target.closest('.blk,.rc,.pip,#lane');if(!t)return;
+ const start=e=>{if(e.pointerType==='mouse')return;const t=e.target.closest('.blk,.rc,.pip,#lane,.song');if(!t)return;
    lp={x:e.clientX,y:e.clientY,t:e.target,h:setTimeout(()=>{if(Date.now()-lastCtx<800){lp=null;return}swallow=true;e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));lp=null},520)}};
  const move=e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.h);lp=null}};
  const end=()=>{if(lp){clearTimeout(lp.h);lp=null}};
@@ -1088,13 +1366,13 @@ async function pumpRB(){
 /* ---------- tempo map ---------- */
 function songTitle(){return ($('#songName').value.trim()||(loadedId&&songs[loadedId]?.name)||'Untitled song')}
 function mapText(){
-  let t=0,bar=1,prev=null;const L=[`${songTitle()} · tempo map`,''],ch=[];
-  blocks.forEach((b,i)=>{const r=riffs.get(b.key),nb=r.bars*b.reps;
+  let prev=null;const L=[`${songTitle()} · tempo map`,''],ch=[],{L:Y,end,endBeat}=layout();
+  blocks.forEach((b,i)=>{const r=riffs.get(b.key),nb=r.bars*b.reps,x=Y[i];
     const bp=eb(b);if(b.sec)L.push(`-- ${b.sec} --`);
-    if(bp!==prev){ch.push(`bar ${bar}: ${fmt(bp)}`);prev=bp}
-    L.push(`Bar ${String(bar).padStart(3)}  ${(fmt(bp)+' bpm').padEnd(9)} ${mmss(t).padStart(5)}  ${String(i+1).padStart(2)}. ${r.label}${b.muted?' (muted)':''}${b.reps>1?' x'+b.reps:''}  (${nb} bar${nb>1?'s':''}, ${r.file})`);
-    bar+=nb;t+=blen(b)});
-  L.push(`Bar ${String(bar).padStart(3)}  end      ${mmss(t).padStart(5)}`,'','All 4/4. Tempo changes: '+ch.join(', '));
+    if(b.gap)L.push(`       (${fmt(b.gap)} beat${b.gap===1?'':'s'} of silence)`);
+    if(bp!==prev){ch.push(`bar ${barLbl(x.bt)}: ${fmt(bp)}`);prev=bp}
+    L.push(`Bar ${barLbl(x.bt).padStart(3)}  ${(fmt(bp)+' bpm').padEnd(9)} ${mmss(x.t).padStart(5)}  ${String(i+1).padStart(2)}. ${r.label}${b.muted?' (muted)':''}${b.reps>1?' x'+b.reps:''}  (${nb} bar${nb>1?'s':''}, ${r.file})`)});
+  L.push(`Bar ${barLbl(endBeat).padStart(3)}  end      ${mmss(end).padStart(5)}`,'','All 4/4. Tempo changes: '+ch.join(', '));
   return L.join('\n');
 }
 function mapMidi(){
@@ -1105,8 +1383,9 @@ function mapMidi(){
   let tick=0,prevBpm=null,prevTs=null;
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),ts=r.ts||[4,4],beatT=PPQ*4/ts[1],barT=beatT*ts[0];
-    const bp=eb(b),tc=bp!==prevBpm;if(tc){const us=Math.round(6e7/bp);cond.push([tick,1,meta(0x51,[us>>16&255,us>>8&255,us&255])]);prevBpm=bp}
-    if(tc||String(ts)!==prevTs){cond.push([tick,1,meta(0x58,[ts[0],Math.log2(ts[1]),24,8])]);prevTs=String(ts)}
+    if(b.gap){for(let n=0;n<b.gap-1e-6;n++){const t=Math.round(tick+n*PPQ);notes.push([t,1,[0x90,60,n%4===0?127:80]],[t+120,0,[0x80,60,0]])}tick+=Math.round(b.gap*PPQ)}
+    const bp=eb(b),tc=bp!==prevBpm;if(tc){const us=Math.round(6e7/bp);cond.push([i?tick:0,1,meta(0x51,[us>>16&255,us>>8&255,us&255])]);prevBpm=bp}
+    if(tc||String(ts)!==prevTs){cond.push([i?tick:0,1,meta(0x58,[ts[0],Math.log2(ts[1]),24,8])]);prevTs=String(ts)}
     cond.push([tick,2,meta(0x06,txt(`${i+1}. ${b.sec?b.sec+': ':''}${r.label}${b.reps>1?' x'+b.reps:''} (${fmt(bp)})`))]);
     const nb=r.bars*b.reps;
     for(let bar=0;bar<nb;bar++)for(let n=0;n<ts[0];n++){
@@ -1139,13 +1418,13 @@ let dirH=null;
 async function loadDir(h){
   try{
     if((await h.queryPermission({mode:'read'}))!=='granted'&&(await h.requestPermission({mode:'read'}))!=='granted'){toast('Folder access was not allowed');return}
-    dirH=h;$('#openDir').textContent='Reload '+h.name;await addFiles(await walk(h));
+    dirH=h;$('#dirName').textContent=h.name;await addFiles(await walk(h));
   }catch(e){toast('Could not read that folder')}
 }
 async function startFolder(){
   if(!canDir)return;
   $('#openDir').hidden=false;$('#dirLbl').hidden=true;
-  try{const h=await kv('dir');if(h){dirH=h;$('#openDir').textContent='Reload '+h.name;
+  try{const h=await kv('dir');if(h){dirH=h;$('#dirName').textContent=h.name;
     if((await h.queryPermission({mode:'read'}))==='granted')await addFiles(await walk(h));
     else $('#binNote').textContent='Press "Reload '+h.name+'" to load your riffs again.'}}catch(e){}
 }
@@ -1157,9 +1436,187 @@ $('#openDir').onclick=async e=>{
 };
 $('#openDir').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,[['Choose a different folder','',async()=>{try{const h=await showDirectoryPicker({id:'riffs',mode:'read'});await kv('dir',h);await loadDir(h)}catch(err){}}]])});
 
+/* ---------- Google Drive riff folders ---------- */
+/* Folders shared as "anyone with the link" are read with the API key, no sign-in.
+   Private folders need Google sign-in (Identity Services token, read-only Drive; test users only). Link one or more folders,
+   download new or changed recordings into IndexedDB ('gd:'+fileId) and feed them to addFiles().
+   Re-checks every minute and when the window comes back into focus (private folders only while the 1-hour sign-in is fresh). */
+const GD_API_KEY='';// browser API key, restricted to the Drive API and organsmoothie.github.io
+const GD_CLIENT_ID='1014728472289-vhor2k7qo5o1pes7knrj623csdd0i0u0.apps.googleusercontent.com';// fill in once the Google Cloud OAuth client exists (or paste it in the app)
+const GD_SCOPE='https://www.googleapis.com/auth/drive.readonly',GD_LS='riffArranger.gdrive',GD_AUD=/\.(wav|mp3|flac|ogg|aif|aiff|m4a)$/i;
+const GD={cfg:{clientId:'',apiKey:'',folders:[],seen:{},last:0},rk:{},tok:null,exp:0,busy:false,gsi:null};
+try{Object.assign(GD.cfg,JSON.parse(localStorage.getItem(GD_LS))||{})}catch(e){}
+if(!GD.cfg.clientId)GD.cfg.clientId=GD_CLIENT_ID;if(!GD.cfg.apiKey)GD.cfg.apiKey=GD_API_KEY;
+const GD_FOLDERS=[];// band folders every device loads with no sign-in: {id,name,rk?} of "anyone with the link" folders
+for(const d of GD_FOLDERS)if(!GD.cfg.folders.some(f=>f.id===d.id)&&!(GD.cfg.off||[]).includes(d.id))GD.cfg.folders.push({...d});
+for(const f of GD.cfg.folders)if(f.rk)GD.rk[f.id]=f.rk;
+const GD_DIR='application/vnd.google-apps.folder',GD_SC='application/vnd.google-apps.shortcut';
+try{const t=JSON.parse(sessionStorage.getItem(GD_LS+'.tok'));if(t&&t[1]>Date.now()){GD.tok=t[0];GD.exp=t[1]}}catch(e){}
+const gdSave=()=>{try{localStorage.setItem(GD_LS,JSON.stringify(GD.cfg))}catch(e){}};
+const gdWeb=/^https?:$/.test(location.protocol);
+const gdLive=()=>!!GD.tok&&Date.now()<GD.exp-60e3;
+const gdKey=()=>!!GD.cfg.apiKey;
+const gdNeedSign=()=>!gdLive()&&GD.cfg.folders.some(f=>f.priv||!gdKey());
+ICONS.cloud='<path d="M7 18.5a4.5 4.5 0 01-.6-8.96 6 6 0 0111.6-1 4.75 4.75 0 01-.5 9.96z"/>';
+const gdBtn=$('#gdBtn');gdBtn.insertAdjacentHTML('afterbegin',I('cloud'));
+function gdShow(t){
+  const f=GD.cfg.folders;
+  $('#gdName').textContent=t||(f.length===1?f[0].name:f.length?'Drive · '+f.length:'Google Drive');
+  gdBtn.classList.toggle('stale',gdNeedSign()&&!t);
+  gdBtn.title=!f.length?'Load riffs from Google Drive folders':
+    (!gdNeedSign()?'Synced with Drive'+(GD.cfg.last?' at '+new Date(GD.cfg.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'')+'. Checks every minute. Right-click for folders':'Click to sign in and check Drive for new riffs. Right-click for folders');
+}
+function gdLoadGsi(){
+  if(GD.gsi||!gdWeb||!GD.cfg.clientId)return GD.gsi;
+  return GD.gsi=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{GD.gsi=null;no()};document.head.appendChild(s)});
+}
+function gdToken(interactive){
+  if(gdLive())return Promise.resolve(GD.tok);
+  if(!interactive)return Promise.resolve(null);
+  if(!window.google?.accounts?.oauth2){gdLoadGsi();toast('Google sign-in is still loading. Try again in a moment');return Promise.resolve(null)}
+  return new Promise(ok=>{
+    const tc=google.accounts.oauth2.initTokenClient({client_id:GD.cfg.clientId,scope:GD_SCOPE,
+      callback:r=>{if(r&&r.access_token){GD.tok=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;try{sessionStorage.setItem(GD_LS+'.tok',JSON.stringify([GD.tok,GD.exp]))}catch(e){}ok(GD.tok)}else{toast('Google sign-in was not completed');ok(null)}},
+      error_callback:e=>{toast(e&&e.type==='popup_closed'?'Google sign-in was closed':'Google sign-in did not open. Check the client ID and that this site is allowed');ok(null)}});
+    tc.requestAccessToken({prompt:''});
+  });
+}
+async function gdApi(path,blob){
+  const h={},rks=Object.entries(GD.rk).map(([i,k])=>i+'/'+k).join(',');
+  if(rks)h['X-Goog-Drive-Resource-Keys']=rks;
+  if(gdLive())h.Authorization='Bearer '+GD.tok;else if(gdKey())path+=(path.includes('?')?'&':'?')+'key='+encodeURIComponent(GD.cfg.apiKey);
+  const r=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:h});
+  if(r.status===401){GD.tok=null;try{sessionStorage.removeItem(GD_LS+'.tok')}catch(e){}throw Object.assign(new Error('auth'),{code:401})}
+  if(!r.ok)throw Object.assign(new Error('drive '+r.status),{code:r.status});
+  return blob?r.blob():r.json();
+}
+const gdQ=q=>'files?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,modifiedTime,md5Checksum,shortcutDetails,resourceKey)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true';
+async function gdList(fid,depth=0,out=[]){
+  let pt='';
+  do{const j=await gdApi(gdQ(`'${fid}' in parents and trashed=false`)+(pt?'&pageToken='+encodeURIComponent(pt):''));
+    for(let f of j.files||[]){
+      if(f.resourceKey)GD.rk[f.id]=f.resourceKey;
+      if(f.mimeType===GD_SC&&f.shortcutDetails){const sd=f.shortcutDetails;
+        if(sd.targetMimeType===GD_DIR){if(depth<3)await gdList(sd.targetId,depth+1,out);continue}
+        try{f=await gdApi('files/'+sd.targetId+'?fields=id,name,mimeType,modifiedTime,md5Checksum&supportsAllDrives=true')}catch(e){if(e.code===401)throw e;continue}}
+      if(f.mimeType===GD_DIR){if(depth<3)await gdList(f.id,depth+1,out)}
+      else if(/^audio\//.test(f.mimeType)||GD_AUD.test(f.name))out.push(f)}
+    pt=j.nextPageToken}while(pt);
+  return out;
+}
+const gdStamp=f=>f.md5Checksum||f.modifiedTime;
+async function gdDel(key){try{const d=await idb();d.transaction('kv','readwrite').objectStore('kv').delete(key)}catch(e){}}
+const gdFile=(c)=>new File([c.blob],c.name,{type:c.type||'',lastModified:c.mod||Date.now()});
+async function gdFromCache(){
+  const out=[];
+  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&c.blob)out.push(gdFile(c))}catch(e){}}
+  if(out.length)await addFiles(out);
+}
+async function gdSync(interactive){
+  if(GD.busy||!GD.cfg.folders.length)return;
+  const priv=GD.cfg.folders.some(f=>f.priv||!gdKey());
+  if(priv&&!gdLive()&&GD.cfg.clientId&&interactive)await gdToken(true);
+  if(!gdLive()&&!gdKey()){gdShow();return}
+  GD.busy=true;gdShow('Checking Drive…');
+  try{
+    const found={},fresh=[];
+    for(const fo of GD.cfg.folders){
+      const keep=()=>{for(const id in GD.cfg.seen)if(GD.cfg.seen[id].f===fo.id)found[id]=null};
+      if(!gdLive()&&(fo.priv||!gdKey())){keep();continue}
+      try{for(const f of await gdList(fo.id))found[f.id]={...f,fo:fo.id}}
+      catch(e){if(e.code===401)throw e;if(!gdLive()&&(e.code===403||e.code===404)&&GD.cfg.clientId){fo.priv=true;gdSave()}if(interactive)toast('Could not read the Drive folder "'+fo.name+'"'+(gdLive()?'':'. If it is private, right-click Drive and sign in'));keep()}
+    }
+    const todo=Object.values(found).filter(f=>f&&GD.cfg.seen[f.id]?.s!==gdStamp(f));
+    let n=0;
+    for(const f of todo){
+      gdShow('Downloading '+(++n)+'/'+todo.length);
+      try{const blob=await gdApi('files/'+f.id+'?alt=media&supportsAllDrives=true',true);
+        const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,blob};
+        await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push(gdFile(c))}
+      catch(e){if(e.code===401)throw e}
+    }
+    for(const id of Object.keys(GD.cfg.seen))if(!(id in found)){delete GD.cfg.seen[id];gdDel('gd:'+id)}
+    GD.cfg.last=Date.now();gdSave();
+    if(fresh.length)await addFiles(fresh);else if(interactive)toast('Drive riffs are up to date');
+  }catch(e){
+    if(e.code===401){if(interactive)toast('Google sign-in ran out. Click Drive to sign in again')}
+    else if(interactive)toast('Could not reach Google Drive')
+  }finally{GD.busy=false;gdShow()}
+}
+function gdAsk(title,help,cb){
+  const inp=$('#askIn');inp.maxLength=600;
+  const reset=()=>{inp.maxLength=40;$('#askClose').removeEventListener('click',reset)};
+  $('#askClose').addEventListener('click',reset);
+  ask(title,help,'',v=>{reset();cb(v)});
+}
+function gdSetup(then){
+  if(!gdWeb){toast('Google Drive works on the live site, not when the app is opened from a file');return}
+  gdAsk('Connect Google Drive','Paste the OAuth client ID from Google Cloud (it ends in .apps.googleusercontent.com).',v=>{
+    v=(v||'').trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){if(v)toast('That does not look like a Google client ID');return}
+    GD.cfg.clientId=v;GD.gsi=null;gdSave();gdLoadGsi()?.then(()=>then&&toast('Google is ready. Click Drive to add a folder'),()=>toast('Could not load Google sign-in'));
+  });
+}
+function gdAddFolder(){
+  gdAsk('Add a Drive folder','Paste the folder\'s link from Google Drive. Folders shared as "Anyone with the link" need no sign-in. Subfolders are included.',async v=>{
+    v=(v||'').trim();if(!v)return;
+    let id=(v.match(/folders\/([\w-]{10,})/)||v.match(/[?&]id=([\w-]{10,})/)||[])[1]||(/^[\w-]{25,}$/.test(v)?v:null),rk=(v.match(/resourcekey=([\w-]+)/i)||[])[1],priv=false,meta;
+    if(rk&&id)GD.rk[id]=rk;
+    const get=()=>gdApi('files/'+id+'?fields=id,name,mimeType,shortcutDetails,resourceKey&supportsAllDrives=true');
+    try{
+      if(id){
+        if(gdLive()||gdKey()){try{meta=await get()}catch(e){if(gdLive()||!GD.cfg.clientId)throw e}}
+        if(!meta){if(!await gdToken(true))return;priv=true;meta=await get()}
+      }else{
+        if(!await gdToken(true))return;priv=true;
+        const j=await gdApi(gdQ(`(mimeType='${GD_DIR}' or mimeType='${GD_SC}') and name='${v.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}' and trashed=false`));
+        meta=j.files&&j.files[0];if(!meta){toast('No Drive folder is called "'+v+'"');return}
+        if(j.files.length>1)toast('Several folders are called "'+v+'". Using the first one; paste its link to pick another')}
+      if(meta.mimeType===GD_SC&&meta.shortcutDetails?.targetMimeType===GD_DIR)meta={id:meta.shortcutDetails.targetId,name:meta.name,mimeType:GD_DIR};
+      if(meta.mimeType!==GD_DIR){toast('That link is a file, not a folder');return}
+      if(meta.resourceKey)rk=GD.rk[meta.id]=meta.resourceKey;
+      if(GD.cfg.folders.some(f=>f.id===meta.id)){toast('"'+meta.name+'" is already linked');gdSync(true);return}
+      GD.cfg.folders.push({id:meta.id,name:meta.name,...(rk?{rk}:{}),...(priv?{priv:true}:{})});gdSave();gdShow();gdSync(true);
+    }catch(e){toast(e.code===404||e.code===403?'That folder was not found. Set it to "Anyone with the link", or sign in with an account that can open it':'Could not reach Google Drive')}
+  });
+}
+function gdRemove(fo){
+  GD.cfg.folders=GD.cfg.folders.filter(f=>f.id!==fo.id);
+  if(GD_FOLDERS.some(d=>d.id===fo.id))(GD.cfg.off=GD.cfg.off||[]).push(fo.id);
+  for(const id of Object.keys(GD.cfg.seen))if(GD.cfg.seen[id].f===fo.id){delete GD.cfg.seen[id];gdDel('gd:'+id)}
+  gdSave();gdShow();toast('"'+fo.name+'" unlinked. Its riffs stay until you reload');
+}
+function gdSignOut(){
+  try{GD.tok&&google.accounts.oauth2.revoke(GD.tok,()=>{})}catch(e){}
+  GD.tok=null;GD.exp=0;try{sessionStorage.removeItem(GD_LS+'.tok')}catch(e){}gdShow();toast('Signed out of Google');
+}
+gdBtn.onclick=()=>{
+  if(!gdWeb||!GD.cfg.clientId&&!gdKey())return gdSetup(true);
+  if(!GD.cfg.folders.length)return gdAddFolder();
+  gdSync(true);
+};
+gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
+  const f=GD.cfg.folders,items=[];
+  if(gdWeb&&(GD.cfg.clientId||gdKey())){items.push(['Add a Drive folder','',gdAddFolder]);if(f.length)items.push(['Check Drive now','',()=>gdSync(true)])}
+  if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
+  if(gdLive())items.push(null,['Sign out of Google','',gdSignOut]);else if(gdWeb&&GD.cfg.clientId)items.push(null,['Sign in for private folders','',()=>gdToken(true).then(t=>t&&gdSync(true))]);
+  if(gdWeb)items.push(null,[GD.cfg.clientId?'Change Google client ID':'Set up Google Drive','',()=>gdSetup(false)]);
+  openCtx(e.clientX,e.clientY,items.filter((x,i,a)=>x||(i&&a[i-1]&&i<a.length-1)));
+});
+async function gdStart(){
+  gdShow();
+  setInterval(()=>{if(!document.hidden&&(gdLive()||gdKey()))gdSync(false)},60e3);
+  const again=()=>{if(!document.hidden&&(gdLive()||gdKey())&&Date.now()-GD.cfg.last>20e3)gdSync(false);else gdShow()};
+  addEventListener('focus',again);document.addEventListener('visibilitychange',again);
+  if(gdWeb&&GD.cfg.clientId)gdLoadGsi()?.catch(()=>{});
+  if(!GD.cfg.folders.length)return;
+  await gdFromCache();
+  gdSync(false);
+}
+
 /* ---------- start ---------- */
 let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
-if(st&&st.opt)Object.assign(opt,st.opt);opt.ring=false;
+if(st&&st.favs&&Array.isArray(st.favs.liked))favs={liked:st.favs.liked.map(String),lists:(st.favs.lists||[]).filter(l=>l&&l.id).map(l=>({id:String(l.id),name:String(l.name||'Playlist'),keys:(l.keys||[]).map(String)}))};
+if(st&&st.opt)Object.assign(opt,st.opt);opt.ring=false;opt.autoFit=true;
 if(st&&st.songs)for(const k in st.songs){const v=st.songs[k];songs[Array.isArray(v)?'l'+k:k]=clean(Array.isArray(v)?{name:k,blocks:v,riffs:[]}:v)}
 if(st&&st.pps)pps=st.pps;
 if(st&&st.songNotes)songNotes=st.songNotes;$('#songNotes').value=songNotes;if(st&&st.songName)$('#songName').value=st.songName;if(st&&st.loadedId&&songs[st.loadedId])loadedId=st.loadedId;
@@ -1173,9 +1630,10 @@ if(!blocks.length&&!real){
   blocks[0].locked=true;
 }
 $('#zoom').value=pps;
-all();
-if(!(st&&st.pps))fit();
+renderLists();all();
+fit();
 startFolder();
+gdStart();
 hashSong();
 if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
