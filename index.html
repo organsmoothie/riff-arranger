@@ -89,8 +89,10 @@ box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 #ph::before{content:"";position:absolute;top:0;left:-6px;border:7px solid transparent;border-top-color:var(--or)}
 #ins{position:absolute;top:84px;bottom:0;width:4px;margin-left:-2px;background:var(--or);display:none;z-index:4;border-radius:2px}
 #empty{position:absolute;top:56px;left:0;right:0;bottom:0;border:2px dashed #4a2320;background:rgba(7,5,5,.6);border-radius:8px;display:grid;place-items:center;color:var(--mu);text-align:center;padding:16px;pointer-events:none}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;padding:24px max(16px,3vw) 40px;max-width:1400px}
-main>section:first-child{order:2}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:24px max(16px,3vw) 40px;max-width:980px}
+.tabs{display:flex;gap:18px;margin-right:auto}.bh .tab,.bh .tab.on,.bh .tab:hover{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:700 24px/1.2 Oswald,sans-serif;color:var(--mu);opacity:.55;letter-spacing:.01em}.bh .tab:not(.on):hover{opacity:.85}.bh .tab.on{color:var(--ink);opacity:1;cursor:default}
+.bhc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bhc[hidden]{display:none}
+#bhR button{min-height:40px;width:44px;padding:0}#bhR .rp1{width:auto;min-width:52px;padding:0 10px;font-weight:700;font-variant-numeric:tabular-nums}#bhR button.on{color:var(--or);border-color:var(--or)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.loads{margin-left:0}}
 .grp{grid-column:1/-1;margin:8px 0 0;font:700 15px Oswald,sans-serif;color:var(--c);display:flex;gap:8px;align-items:center}
 .grp::after{content:"";flex:1;height:1px;background:var(--ln)}
@@ -245,7 +247,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .tbar .seg button{padding:0 8px;font-size:12px}.tbar .step .lcd{min-width:28px}
 .tlbar{padding:6px 12px}.tlbar>span:not(.stat){display:none}.tlbar .stat{font-size:12px}
 #tlScroll{padding:0 12px 12px}#tlInner{height:clamp(170px,28vh,220px)}
-#sel .wf{display:none}#sel .none .rt b{font-size:22px}#sel #bPlay{display:inline-flex}#sel .ra{display:grid;grid-template-columns:repeat(4,1fr)}#sel .ra>*{min-width:0}
+#sel .none .rt b{font-size:22px}#sel #bPlay{display:inline-flex}#sel .ra{display:grid;grid-template-columns:repeat(4,1fr)}#sel .ra>*{min-width:0}
 main{padding:16px 12px 32px;gap:20px}
 }
 @media (max-width:700px){.foot .mir{display:none}.foot .chain img{height:calc(var(--h)*(100vw - 150px)/1150)}}
@@ -305,7 +307,7 @@ button.lcd{cursor:pointer;min-width:64px}
 .tpo .tb{min-height:30px;height:30px;min-width:30px;padding:0 6px;font-size:13px;color:var(--mu);border-color:transparent}
 .tpo .tb:hover{color:var(--c);border-color:var(--ln)}
 .tpo .tb .ic{width:14px;height:14px}
-@media(min-width:701px){#sel #bPlay{display:none}}
+#sel .ra .dz,#sel .ra .sw{flex:0 0 56px}
 #tNum{color:var(--c);font-weight:700;font-size:18px;white-space:nowrap;cursor:pointer;border-radius:4px}#tNum:hover{text-decoration:underline;text-underline-offset:4px}
 #pPop{position:fixed;z-index:25;display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6);min-width:220px}#pPop[hidden]{display:none}
 #pPop h3{font:500 13px Oswald,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);margin:0}
@@ -394,17 +396,16 @@ button.lcd{cursor:pointer;min-width:64px}
   <div id="tlGrip" title="Drag to resize the timeline (double-click to reset)" aria-label="Resize timeline"></div>
 </section>
 <main>
-  <section>
-    <div class="bh"><h2>Browse</h2><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
+  <section id="pane">
+    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
     <div id="binList" class="cards"><div id="strip" hidden></div><div id="deck"></div><p class="small" id="binNote"></p></div>
-  </section>
-  <section>
-    <div class="bh"><h2>Riffs</h2></div>
+    <div id="selWrap">
     <div id="sel" class="cards"></div>
     <div id="selNoteWrap">
       <label class="small nlab" for="selNote" id="selNoteLbl">Selected</label>
       <textarea id="selNote" rows="1"></textarea>
       <p class="small" id="selNoteHint" style="margin:6px 0 0"></p>
+    </div>
     </div>
   </section>
 </main>
@@ -660,7 +661,7 @@ async function importList(t){
   const miss=keys.filter(k=>!hasA(riffs.get(k))).length;toast('Added playlist "'+name+'"'+(miss?`. ${miss} riff${miss>1?'s are':' is'} not loaded here`:''))}
 let bk=null,shown=[];
 function browse(d){if(!shown.length)return;const i=shown.indexOf(bk);goRiff(shown[(i+d+shown.length)%shown.length])}
-function goRiff(k){bk=k;if(pv&&pv.k!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
+function goRiff(k){setTab('b');bk=k;if(pv&&pv.k!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
 let pv=null;
 function renderBin(){
   const G=tempoGroups(),gi=new Map();G.forEach(g=>g.keys.forEach(k=>gi.set(k,g)));
@@ -696,7 +697,7 @@ function renderBin(){
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
     '';
 }
-function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;setTab('b');const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
 /* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
    The two naming styles are two people: "110bpm riff 1" (tempo first) and "riff 1 64 bpm" (riff first). */
 const who=r=>/^\s*\d+(?:\.\d+)?\s*bpm/i.test(r.file||r.key)?'bpmFirst':'riffFirst';
@@ -717,16 +718,19 @@ function preview(k){
 function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].key;if(ms.size===1&&old===k)return;push();selBlocks().forEach(b=>{b.key=k;delete b.bpm});if(pv)stopPv();bk=old;all();save();const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 
+function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
+  if(sel!=null&&sel!==renderSel.last)setTab('r');renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
   const repsC=v=>`<button id="bRep" class="rp1" aria-haspopup="dialog" aria-label="Repeats ${v}" title="Repeats (+ / −)">${v}</button>`;
-  const acts=(lk,mu,one,n)=>`<div class="ra">${one?`<button id="bPlay" aria-label="Play this riff" title="Play just this riff, from its place in the song">${I(playing&&playing.part?'stop':'play')}</button>`:''}${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the part before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the part after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>${one?`<button class="sw" id="bSwap" aria-label="Swap with the riff in the browser" title="Swap this part with the riff in the browser" ${bk&&bk!==b?.key?'':'disabled'}>${I('swap')}</button>`:''}</div>`;
+  const hdr=(lk,mu,one,n)=>`${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the riff before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the riff after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>`;
+  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);return `<div class="ra"><button id="bPlay" aria-label="${playing&&playing.part?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one?'':'disabled'}>${I(playing&&playing.part?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('plus')}</button><button class="dz" id="bRnd" aria-label="Random riff" title="Swap for a random riff (S)" ${one?'':'disabled'}>${I('dice')}</button><button class="sw" id="bSwap" aria-label="Swap with the riff in Browse" title="Swap for the riff showing in Browse" ${bk&&bk!==b?.key?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
     el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
-  else if(!b){el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
+  else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
   el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(fmt(bp)+' bpm')}</div><em>${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}</em>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
@@ -1351,7 +1355,7 @@ const dz=$('#drop');let dzT;
 document.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();dz.style.display='grid';clearTimeout(dzT);dzT=setTimeout(()=>dz.style.display='none',300)});
 document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();dz.style.display='none';addFiles(e.dataTransfer.files)});
 
-$('#sel').addEventListener('click',e=>{
+const selClick=e=>{
   const ps=e.target.closest('[data-pstep]');if(ps)return partRiff(+ps.dataset.pstep);
   const id=e.target.closest('button')?.id;
   if(id==='rDn')reps(-1);
@@ -1372,7 +1376,9 @@ $('#sel').addEventListener('click',e=>{
   if(id==='bL'||id==='bR')nudge(id==='bL'?-1:1);
   if(id==='bDel')delSel();
   if(id==='bPlay')playPart();
-});
+  if(id==='bRnd')swap();
+};
+$('#sel').addEventListener('click',selClick);$('#bhR').addEventListener('click',selClick);
 const pPop=document.createElement('div');pPop.id='pPop';pPop.hidden=true;pPop.setAttribute('role','dialog');document.body.appendChild(pPop);
 function matchNb(a){const sb=selBlocks();if(!sb.length)return;const o=a==='mprev'?blocks[blocks.indexOf(sb[0])-1]:blocks[blocks.indexOf(sb.at(-1))+1];if(!o)return;const t=eb(o);push();sb.forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()}
 function pToggle(k,a){if(!pPop.hidden&&pPop._k===k){pPop.hidden=true;return}pPop._k=k;pPop._r=a.getBoundingClientRect();pPop.hidden=false;pRender()}
@@ -2014,7 +2020,7 @@ function shStart(){if(!SH_URL||!gdWeb)return;try{const b=JSON.parse(localStorage
 /* ---------- start ---------- */
 let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(st&&st.favs&&Array.isArray(st.favs.liked))favs={liked:st.favs.liked.map(String),lists:(st.favs.lists||[]).filter(l=>l&&l.id).map(l=>({id:String(l.id),name:String(l.name||'Playlist'),keys:(l.keys||[]).map(String)}))};
-if(st&&st.opt)Object.assign(opt,st.opt);opt.countIn=false;opt.ring=false;opt.autoFit=true;
+if(st&&st.opt)Object.assign(opt,st.opt);setTab(opt.tab||'b');$('#tabR').onclick=()=>{setTab('r');save()};$('#tabB').onclick=()=>{setTab('b');save()};opt.countIn=false;opt.ring=false;opt.autoFit=true;
 if(st&&st.songs)for(const k in st.songs){const v=st.songs[k];songs[Array.isArray(v)?'l'+k:k]=clean(Array.isArray(v)?{name:k,blocks:v,riffs:[]}:v)}
 if(st&&st.pps)pps=st.pps;
 if(st&&st.songNotes)songNotes=st.songNotes;$('#songNotes').value=songNotes;if(st&&st.songName)$('#songName').value=st.songName;if(st&&st.loadedId&&songs[st.loadedId])loadedId=st.loadedId;
