@@ -1575,13 +1575,30 @@ async function gdDel(key){try{const d=await idb();d.transaction('kv','readwrite'
 /* Drive riffs are lazy: the mp3 stays in IndexedDB, length and waveform are kept as meta, and audio is
    decoded only for riffs on the timeline or being previewed (the last GD_KEEP others stay decoded). */
 const GD_KEEP=24,gdRecent=[];
-const gdDecode=blob=>blob.arrayBuffer().then(ab=>new Promise((ok,no)=>{const r=ac().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)}));
+const gdDecode=x=>(x instanceof ArrayBuffer?Promise.resolve(x):x.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const r=ac().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)}));
+/* Audio is cached as an ArrayBuffer, not a Blob: iOS Safari can lose Blobs kept in IndexedDB. A cached copy
+   that won't decode is fetched again; downloads run 3 at a time and retry once. */
+const gdQ3={n:0,w:[]};
+async function gdSlot(f){while(gdQ3.n>=3)await new Promise(r=>gdQ3.w.push(r));gdQ3.n++;try{return await f()}finally{gdQ3.n--;gdQ3.w.shift()?.()}}
+async function gdFetchAudio(id){
+  let last;
+  for(let a=0;a<2;a++){try{return await gdSlot(()=>gdApi('files/'+id+'?alt=media&supportsAllDrives=true',true).then(b=>b.arrayBuffer()))}
+    catch(e){last=e;if(e.code===401||e.code===404)break;await new Promise(r=>setTimeout(r,800*(a+1)))}}
+  throw Object.assign(new Error('download'),{why:'download '+(last?.code||'failed')});
+}
+async function gdAudio(r){
+  const id=r.lazy.slice(3);let c=null;try{c=await kv(r.lazy)}catch(e){}
+  let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)}catch(e){ab=null}
+  if(ab){try{return await gdDecode(ab.slice(0))}catch(e){}}
+  gdShow('Loading '+r.label+'…');
+  try{ab=await gdFetchAudio(id)}finally{gdShow()}
+  if(c){try{delete c.blob;c.ab=ab;await kv(r.lazy,c)}catch(e){}}
+  try{return await gdDecode(ab.slice(0))}catch(e){throw Object.assign(new Error('decode'),{why:'could not decode'})}
+}
 function gdNeed(r){
   if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
-  return r._ld||(r._ld=kv(r.lazy).then(async c=>{if(!c)return null;
-    if(!c.blob){const id=r.lazy.slice(3);gdShow('Loading '+r.label+'…');
-      try{c.blob=await gdApi('files/'+id+'?alt=media&supportsAllDrives=true',true);await kv(r.lazy,c)}finally{gdShow()}}
-    return gdDecode(c.blob)}).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);all()}return b||null},()=>{r._ld=null;toast('Could not load '+r.label+' from Drive');return null}));
+  return r._ld||(r._ld=gdAudio(r).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);all()}return b||null},
+    e=>{r._ld=null;toast('Could not load '+r.label+' from Drive ('+(e&&e.why||e&&e.message||'error')+')');return null}));
 }
 function gdTouch(k){const i=gdRecent.indexOf(k);if(i>=0)gdRecent.splice(i,1);gdRecent.push(k)}
 function gdTrim(){
@@ -1599,7 +1616,7 @@ async function gdAdd(items,fresh){
     const p=parse(c.name),old=riffs.get(p.key);
     try{
       let buf=null;
-      if(!c.meta||fresh&&c.blob){buf=await gdDecode(c.blob);c.meta={dur:buf.duration,peaks:peaks({buf})};await kv('gd:'+id,c);for(const k of [...RB.cache.keys()])if(k.startsWith(p.key+'@'))RB.cache.delete(k)}
+      if(!c.meta||fresh&&(c.blob||c.ab)){buf=await gdDecode(c.ab?c.ab.slice(0):c.blob);c.meta={dur:buf.duration,peaks:peaks({buf})};await kv('gd:'+id,c);for(const k of [...RB.cache.keys()])if(k.startsWith(p.key+'@'))RB.cache.delete(k)}
       const bpm=old?.bpm??p.bpm??120;
       riffs.set(p.key,{...p,bpm,noBpm:old?old.noBpm:!p.bpm,note:old?.note||'',buf:used.has(p.key)?(buf||(old?.lazy==='gd:'+id&&!fresh?old.buf:null)):null,dur:c.meta.dur,peaks:c.meta.peaks,lazy:'gd:'+id,bars:old?.bars??guessBars(c.meta.dur,bpm)});
       if(buf&&used.has(p.key))gdTouch(p.key);added++;
@@ -1618,7 +1635,7 @@ async function gdIndex(){
 }
 async function gdFromCache(){
   const out=[];
-  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&(c.blob||c.meta))out.push({id,c})}catch(e){}}
+  for(const id of Object.keys(GD.cfg.seen)){try{const c=await kv('gd:'+id);if(c&&(c.blob||c.ab||c.meta))out.push({id,c})}catch(e){}}
   await gdAdd(out,false);
 }
 async function gdSync(interactive){
@@ -1642,8 +1659,8 @@ async function gdSync(interactive){
       if(x&&x.m&&x.m===f.md5Checksum&&x.p){// index has its length and waveform: no download until it's played or used
         const pk=atob(x.p),c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,meta:{dur:x.d,peaks:[...pk].map(ch=>ch.charCodeAt(0)/255)}};
         await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c});n++;continue}
-      try{const blob=await gdApi('files/'+f.id+'?alt=media&supportsAllDrives=true',true);
-        const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,blob};
+      try{const ab=await gdApi('files/'+f.id+'?alt=media&supportsAllDrives=true',true).then(b=>b.arrayBuffer());
+        const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,ab};
         await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c})}
       catch(e){if(e.code===401)authErr=e}
       gdShow('Downloading '+(++n)+'/'+todo.length)}};
