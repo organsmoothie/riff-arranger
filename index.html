@@ -100,6 +100,7 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .rc.big .rt span{font-size:18px}
 .rc.big .ra button{min-height:44px}
 .strip{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-height:212px;overflow:auto;padding:2px}
+#binList{position:relative}#strip{position:absolute;left:0;right:0;top:-6px;z-index:14;padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}#strip[hidden]{display:none}#strip .strip{margin:0;max-height:min(50vh,420px)}#strip:empty::after{content:"No riffs match";color:var(--mu);font-size:14px}
 .pip{min-height:40px;padding:0 10px 0 8px;gap:8px;font-size:14px;border-left:4px solid var(--c);border-radius:6px}
 .pip span{color:var(--c);font-size:13px;font-weight:600}
 .pip b{font-weight:600}
@@ -372,7 +373,7 @@ button.lcd{cursor:pointer;min-width:64px}
 <main>
   <section>
     <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
-    <div id="binList" class="cards"><div id="deck"></div><p class="small" id="binNote"></p><div id="strip"></div></div>
+    <div id="binList" class="cards"><div id="strip" hidden></div><div id="deck"></div><p class="small" id="binNote"></p></div>
   </section>
   <section>
     <div class="bh"><h2>Part</h2></div>
@@ -667,7 +668,7 @@ function renderBin(){
   const all=[...riffs.values()],demo=all.some(r=>r.demo),miss=all.some(r=>!hasA(r));
   $('#binNote').textContent=demo?'Demo riffs, synthesised to show how it works. Add your recordings and they replace these.':
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
-    'Flick through with the arrows (or ← → when the box is focused), narrow by tempo above, or jump with the strip below. Play loops the riff in time; Add, double-click or drag puts it on the timeline. The shaded end of the waveform is ring-out past the last bar.';
+    '';
 }
 function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
 /* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
@@ -1038,7 +1039,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidde
 
 $('#binList').addEventListener('click',e=>{
   const st=e.target.closest('[data-step]');if(st)return browse(+st.dataset.step);
-  const go=e.target.closest('[data-go]');if(go){if(e.detail>1)return addRiff(go.dataset.go);return goRiff(go.dataset.go)}
+  const go=e.target.closest('[data-go]');if(go){qShow(false);return goRiff(go.dataset.go)}
   const it=e.target.closest('.rc');if(!it)return;const k=it.dataset.k;
   if(e.target.closest('[data-rnd]'))return rndRiff();
   if(e.target.closest('[data-add]'))return addRiff(k);
@@ -1059,7 +1060,11 @@ $('#selNote').addEventListener('input',e=>{const ta=e.target,t=ta._t;if(!t||!blo
 $('#secNote').addEventListener('input',e=>{const ta=e.target,b=ta._b;grow(ta);if(!b||!blocks.includes(b))return;const v=ta.value.slice(0,2000);if(v)b.sn=v;else delete b.sn;clearTimeout(ta._h);ta._h=setTimeout(()=>{save();renderTL()},400)});
 $('#selNote').addEventListener('input',e=>grow(e.target));
 $('#songNotes').addEventListener('input',e=>{grow(e.target);songNotes=e.target.value.slice(0,5000);clearTimeout(e.target._h);e.target._h=setTimeout(save,400)});
-$('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin()});
+$('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin();qShow(true)});
+const qShow=o=>{$('#strip').hidden=!o};
+$('#q').addEventListener('focus',()=>qShow(true));
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();goRiff(shown[0]);qShow(false);$('#q').blur()}else if(e.key==='Escape'){qShow(false);$('#q').blur()}});
+document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#q'))qShow(false)});
 $('#listSel').onchange=e=>{bf.list=e.target.value;renderBin()};
 $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf.list,l=favs.lists.find(x=>x.id===id),it=[['New playlist…','',()=>newList()]];
   if(id==='liked'||l)it.push(['Share '+(l?'"'+l.name+'"':'Liked riffs')+'…','',()=>shareList(id)]);
@@ -1871,7 +1876,7 @@ startFolder();
 gdStart();
 shStart();
 hashSong();
-if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 }
 </script>
 <script type="text/plain" id="lamejs">/* lamejs 1.2.1, LGPL-3.0, https://github.com/zhuker/lamejs */
