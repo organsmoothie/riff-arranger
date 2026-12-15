@@ -1063,6 +1063,7 @@ $('#songNotes').addEventListener('input',e=>{grow(e.target);songNotes=e.target.v
 $('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin();qShow(true)});
 const qShow=o=>{$('#strip').hidden=!o};
 $('#q').addEventListener('focus',()=>qShow(true));
+$('#q').addEventListener('touchend',e=>{if($('#strip').hidden&&document.activeElement!==$('#q')){e.preventDefault();qShow(true)}});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();goRiff(shown[0]);qShow(false);$('#q').blur()}else if(e.key==='Escape'){qShow(false);$('#q').blur()}});
 document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#q'))qShow(false)});
 $('#listSel').onchange=e=>{bf.list=e.target.value;renderBin()};
