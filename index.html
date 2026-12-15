@@ -152,7 +152,6 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .tn textarea{flex:1;margin:0!important;resize:none!important;font-size:13px!important;line-height:1.4!important;padding:7px 10px!important;min-height:34px;max-height:40vh;overflow-y:auto;box-sizing:border-box}
 #songBody{position:absolute;left:0;top:calc(100% + 6px);z-index:14;width:min(560px,92vw);padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}#songBody[hidden]{display:none}
 .sgf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}.sgf p{margin:0!important}
-#songCount{font:500 15px Inter,sans-serif;color:var(--ink)!important}
 #songList{display:flex;flex-wrap:wrap;gap:6px;max-height:min(50vh,420px);overflow:auto;padding:2px}
 #songList .song{margin:0}
 #songBody #songNote{margin:8px 0 0}
@@ -201,7 +200,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #keys .kx{border-left:0;border-radius:0 5px 5px 0;color:var(--mu);padding:0 6px}
 #keys .ka{color:var(--mu);width:30px;padding:0}
 #keys .kb.cap{border-color:var(--or);color:var(--or);border-radius:5px}
-#ctx{position:fixed;z-index:13;min-width:220px;background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:4px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#ctx{position:fixed;z-index:30;min-width:220px;background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:4px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #ctx button{display:flex;width:100%;justify-content:space-between;gap:24px;border:0;min-height:38px;padding:0 10px;font-size:14px}
 #ctx button:hover,#ctx button:focus-visible{background:#2a1e1a;outline:none}
 #ctx kbd{border:0;color:var(--mu)}
@@ -297,7 +296,7 @@ button.lcd{cursor:pointer;min-width:64px}
 #sel .ra{flex-wrap:wrap}
 #sel .ra{gap:4px}
 #sel .ra button{flex:1 1 32px;min-width:32px;padding:0 4px}
-#sel .ra .rp{display:inline-flex;flex:1 1 104px}
+#sel .ra .rp1{flex:0 0 auto;min-width:52px;font-weight:700;font-variant-numeric:tabular-nums}
 #sel .ra .rp button{flex:0 0 32px;min-width:32px}
 #sel .ra .rp output{flex:1;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 #sel .ra .rp button:first-child{border-radius:8px 0 0 8px}#sel .ra .rp button:last-child{border-radius:0 8px 8px 0}
@@ -353,7 +352,6 @@ button.lcd{cursor:pointer;min-width:64px}
     <button id="play" class="ib" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button>
     <button id="stop" class="ib" data-ic="stop" aria-label="Stop" title="Stop and go back to the start point"></button>
     <button id="loopB" class="ib" data-ic="loop" aria-label="Loop" title="Loop the selection, or the whole song"></button>
-    <span id="loopS" class="lcd dim" title="Loop start">1. 1. 1</span>
     <span id="loopL" class="lcd dim" title="Loop length (bars . beats . sixteenths)">4. 0. 0</span>
   </div>
   <div class="tg">
@@ -553,7 +551,7 @@ function renderTL(){
   $('#total').textContent=blocks.length?`${blocks.length} part${blocks.length>1?'s':''} · ${nb} bars · ${mmss(end)} · ${tempoChanges()} tempo change${tempoChanges()===1?'':'s'}`:'';
   if(!playing){$('#ph').style.left=Math.min(cursor,end)*pps+'px';lcd(Math.min(cursor,end))}
   const tb=$('#tbar');tb.classList.toggle('lp',!!opt.loop);
-  if(lr){const a=beatAt(lr[0]).beat,z=beatAt(lr[1]-1e-6).beat;$('#loopS').textContent=bbs(a);$('#loopL').textContent=bbs(z-a,1)}
+  if(lr){const a=beatAt(lr[0]).beat,z=beatAt(lr[1]-1e-6).beat;$('#loopL').textContent=bbs(z-a,1)}
 }
 function lcd(s){const p=beatAt(s);$('#posNow').textContent=bbs(p.beat);$('#tpoNow').textContent=blocks.length?p.bpm.toFixed(1):'—'}
 
@@ -659,7 +657,7 @@ function renderBin(){
   if(r){
     const on=pv?.k===r.key;
     h=`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''}${hasA(r)?' · '+r.dur.toFixed(1)+'s':' · <span class="warn">not loaded</span>'}${use[r.key]?' · used ×'+use[r.key]:''} · ${ix+1} of ${shown.length}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected part for this riff" title="${ms.size?'Swap the selected part'+(ms.size>1?'s':'')+' for this riff':'Select a part on the timeline to swap it for this riff'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
+    <div class="rc big${on?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':fmt(r.bpm)+' bpm'}</span></div><em>${r.bars} bar${r.bars>1?'s':''}</em><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected part for this riff" title="${ms.size?'Swap the selected part'+(ms.size>1?'s':'')+' for this riff':'Select a part on the timeline to swap it for this riff'}" ${ms.size&&!(ms.size===1&&selBlocks()[0]?.key===r.key)?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===bk?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===bk}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
@@ -697,15 +695,15 @@ function renderSel(){
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val,stretched,match)=>`<span class="tpo"><button id="tDn10" class="tb" aria-label="10 bpm slower" title="10 bpm slower (Ctrl Shift ↓)">−10</button><button id="tDn" class="tb" aria-label="Slower" title="1 bpm slower (Shift ↓)">−</button><span id="tNum" title="Right-click to type a tempo">${val}</span><button id="tUp" class="tb" aria-label="Faster" title="1 bpm faster (Shift ↑)">+</button><button id="tUp10" class="tb" aria-label="10 bpm faster" title="10 bpm faster (Ctrl Shift ↑)">+10</button>${stretched?`<button id="bRst" class="tb" aria-label="Back to recorded tempo" title="Back to recorded tempo">${I('undo')}</button>`:''}${match?`<button id="tMatch" class="tb" aria-label="Match tempo to first" title="Match all to the first part's tempo">=</button>`:''}</span>`;
-  const repsC=v=>`<span class="rp"><button id="rDn" aria-label="Fewer repeats" title="Fewer repeats (−)">−</button><output title="Repeats">${v}</output><button id="rUp" aria-label="More repeats" title="More repeats (+)">+</button></span>`;
+  const repsC=v=>`<button id="rUp" class="rp1" aria-label="Repeats ${v}" title="Repeats: click for more (back to ×1 after ×8), right-click for fewer (+ / −)">${v}</button>`;
   const acts=(lk,mu,one,n)=>`<div class="ra">${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate (Ctrl D)">${I('dup')}</button><button id="bCopy" aria-label="Copy" title="Copy (Ctrl C)">${I('copy')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the part before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the part after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>${one?`<button class="sw" id="bSwap" aria-label="Swap with the riff in the browser" title="Swap this part with the riff in the browser" ${bk&&bk!==b?.key?'':'disabled'}>${I('swap')}</button>`:''}</div>`;
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff for this part" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff for this part" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
-    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' parts'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed',sb.some(x=>x.bpm),!same)}</div><em>${sb.length} parts selected</em><em>${bars} bars · ${mmss(sb.reduce((a,x)=>a+blen(x),0))}</em>${acts(lk,mu,false,'all')}`)}
+    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' parts'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed',sb.some(x=>x.bpm),!same)}</div><em>${bars} bars</em>${acts(lk,mu,false,(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
   else if(!b){el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(fmt(bp)+' bpm',!!b.bpm,false)}</div><em>${b.sec?'<b>'+esc(b.sec)+'</b> · ':''}${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''} each time · ${b.bpm?`stretched from ${fmt(r.bpm)}${r.buf&&!stretchReady(r,b.bpm)?' (working…)':''}`:'recorded tempo'}${r.noBpm?' (120 assumed)':''}${b.gap?' · '+fmt(b.gap)+' beat'+(b.gap===1?'':'s')+' of silence before':''} · part ${i+1} of ${blocks.length}</em>${acts(b.locked,b.muted,true,'×'+b.reps)}`)}
+  el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(fmt(bp)+' bpm',!!b.bpm,false)}</div><em>${r.bars} bar${r.bars>1?'s':''}</em>${acts(b.locked,b.muted,true,'×'+b.reps)}`)}
   $('#noteSlot').appendChild(noteWrap);
 }
 
@@ -734,7 +732,7 @@ function renderOpts(){
   $('#oSmooth').checked=opt.smooth;$('#oReps').checked=opt.reps;$('#oOnce').checked=opt.once;
   $('#clickB').classList.toggle('on',opt.click);$('#loopB').classList.toggle('on',opt.loop);['clickB','loopB'].forEach(i=>$('#'+i).setAttribute('aria-pressed',$('#'+i).classList.contains('on')));$('#gridSel').value=String(opt.grid);
   const locked=blocks.filter(b=>b.locked).length;
-  $('#go').title='Randomise (R). '+(opt.mode==='new'?'Builds a new running order from all riffs.':'Reorders the parts already on the timeline.')+(opt.smooth?' Group tempos keeps riffs of the same or close tempo together in sections, so tempo changes are rare.':'')+(locked?` ${locked} locked part${locked>1?'s stay':' stays'} in place.`:' Lock a part to keep it in place.');
+  $('#go').title=$('#go')._t='Randomise (R). '+(opt.mode==='new'?'Builds a new running order from all riffs.':'Reorders the parts already on the timeline.')+(opt.smooth?' Group tempos keeps riffs of the same or close tempo together in sections, so tempo changes are rare.':'')+(locked?` ${locked} locked part${locked>1?'s stay':' stays'} in place.`:' Lock a part to keep it in place.');
   const songNames=Object.keys(songs);
   renderSongs();
 }
@@ -758,7 +756,7 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
-  $('#songCount').textContent=cur?cur.name:list.length?'not saved':'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
+  $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
   $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="pip song${id===loadedId?' cur':''}" data-load="${esc(id)}" style="--c:${id===loadedId?'var(--or)':'var(--tan)'}" title="${s.blocks.length} part${s.blocks.length===1?'':'s'}${s.at?' · saved '+ago(s.at):''}"><b>${esc(s.name)}</b><span>${s.blocks.length}</span></button>`).join('')
     :'<p class="small">No songs saved yet. Build an arrangement and press Save.</p>';
@@ -1035,8 +1033,9 @@ $('#oSmooth').onchange=e=>{opt.smooth=e.target.checked;renderOpts();save()};
 $('#oReps').onchange=e=>{opt.reps=e.target.checked;save()};
 $('#oOnce').onchange=e=>{opt.once=e.target.checked;save()};
 const rndShow=o=>{$('#rndPop').hidden=!o;$('#go').setAttribute('aria-expanded',o)};
-$('#go').onclick=e=>{e.stopPropagation();rndShow($('#rndPop').hidden)};
+$('#go').onclick=e=>{e.stopPropagation();if(ms.size===1&&!curSec()&&$('#rndPop').hidden){swap();return}rndShow($('#rndPop').hidden)};
 $('#roll').onclick=()=>randomise();
+document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=ms.size===1&&!curSec()?'Swap the selected part for a random riff (S)':(g._t||'Randomise (R)')}},true);
 const songShow=o=>{$('#songBody').hidden=!o;$('#songTog').setAttribute('aria-expanded',o)};
 $('#songTog').onclick=e=>{e.stopPropagation();songShow($('#songBody').hidden)};
 document.addEventListener('pointerdown',e=>{if(!$('#songBody').hidden&&!e.target.closest('.sgw,#ctx,#askDlg,#codeDlg'))songShow(false)});
@@ -1233,11 +1232,12 @@ const dz=$('#drop');let dzT;
 document.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();dz.style.display='grid';clearTimeout(dzT);dzT=setTimeout(()=>dz.style.display='none',300)});
 document.addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();dz.style.display='none';addFiles(e.dataTransfer.files)});
 
+$('#sel').addEventListener('contextmenu',e=>{if(e.target.closest('#rUp')){e.preventDefault();e.stopPropagation();reps(-1)}},true);
 $('#sel').addEventListener('click',e=>{
   const ps=e.target.closest('[data-pstep]');if(ps)return partRiff(+ps.dataset.pstep);
   const id=e.target.closest('button')?.id;
   if(id==='rDn')reps(-1);
-  if(id==='rUp')reps(1);
+  if(id==='rUp'){const sb=selBlocks();if(sb.length&&sb.every(b=>b.reps>=8)){push();sb.forEach(b=>b.reps=1);all();save()}else reps(1)}
   if(id==='bLock')lockSel();
   if(id==='bMute')muteSel();
   if(id==='bSec')sectionSel();
@@ -1784,15 +1784,14 @@ function gdSignOut(){
   try{GD.tok&&google.accounts.oauth2.revoke(GD.tok,()=>{})}catch(e){}
   GD.tok=null;GD.exp=0;try{sessionStorage.removeItem(GD_LS+'.tok')}catch(e){}gdShow();toast('Signed out of Google');
 }
-gdBtn.onclick=()=>{
-  if(!gdWeb)return canDir?$('#openDir').click():$('#dirIn').click();
+gdBtn.onclick=e=>{const r=gdBtn.getBoundingClientRect();gdBtn.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:r.left,clientY:r.bottom+6}));return;
   if(!gdWeb||!GD.cfg.clientId&&!gdKey())return gdSetup(true);
   if(!GD.cfg.folders.length)return gdAddFolder();
   gdSync(true);
 };
 gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   const f=GD.cfg.folders,items=[];
-  if(gdWeb&&(GD.cfg.clientId||gdKey())){items.push(['Add a Drive folder','',gdAddFolder]);if(f.length)items.push(['Check Drive now','',()=>gdSync(true)])}
+  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);items.push(['Add a Drive folder','',gdAddFolder])}
   if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
   if(gdLive())items.push(null,['Sign out of Google','',gdSignOut]);else if(gdWeb&&GD.cfg.clientId)items.push(null,['Sign in for private folders','',()=>gdToken(true).then(t=>t&&gdSync(true))]);
   if(gdWeb)items.push(null,[GD.cfg.clientId?'Change Google client ID':'Set up Google Drive','',()=>gdSetup(false)]);
