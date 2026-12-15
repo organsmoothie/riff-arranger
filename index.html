@@ -558,15 +558,19 @@ async function addFiles(list){
 }
 
 /* ---------- rendering ---------- */
+const tw=(()=>{const c=document.createElement('canvas').getContext('2d');return t=>{c.font='700 13px Inter,sans-serif';return c.measureText(t).width+9}})();
 function renderTL(){
-  const {L,end,endBeat}=layout();let h='',rh='';starts=[];
+  const {L,end,endBeat}=layout();let h='',rh='';const tLabs=[];starts=[];
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
     h+=`<div class="blk${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${clipWave(r,b)}<b>${esc(r.label)}</b><span>${fmt(bp)} bpm${b.bpm?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
-    if(!i||bp!==L[i-1].bpm)rh+=`<div class="tempo" data-ti="${i}" style="left:${x}px;--c:${c}" title="Right-click to change this tempo">${fmt(bp)} bpm</div>`;
+    if(!i||bp!==L[i-1].bpm){const full=fmt(bp)+' bpm',short=fmt(bp),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
+      tLabs.push({i,x,c,full,short,wf,ws})}
   });
   // bar numbers follow the running tempo, gaps included
+  tLabs.forEach((t,k)=>{const room=(tLabs[k+1]?.x??Infinity)-t.x-6,lab=t.wf<=room?t.full:t.ws<=room?t.short:'';
+    rh+=`<div class="tempo" data-ti="${t.i}" style="left:${t.x}px;--c:${t.c}" title="${t.full}. Right-click to change this tempo">${lab}</div>`});
   let pe=0,pb=0;const seg=(t0,b0,beats,bpm)=>{const barPx=240/bpm*pps,stp=barPx>=24?1:barPx>=7?4:16;for(let k=Math.ceil(b0/4-1e-6)*4;k<b0+beats-1e-6;k+=4){const n=k/4+1;if((n-1)%stp===0)rh+=`<div class="bn" style="left:${(t0+(k-b0)*60/bpm)*pps}px">${n}</div>`}};
   L.forEach((x,i)=>{if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i));seg(x.t,x.bt,x.beats,x.bpm);pe=x.t+x.len;pb=x.bt+x.beats});
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
