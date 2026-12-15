@@ -32,6 +32,7 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 - **Riffs:** loaded from audio files. Filename formats are `riff 1 64 bpm` and `110bpm riff 1` (`parse()`). Every riff is treated as 4/4 and starts on the downbeat. Bar count is `floor(dur*bpm/240+0.1)`.
 - **Timeline:** `blocks[]` of `{id,key,reps,locked,muted?,bpm?,sec?,note?,sn?,gap?,off?}`.
   - `reps` can be fractional and `off` is beats trimmed from the riff's start (`boff`); the audio loops through the riff. Clip edges are dragged (`edgeAt`, `edgeMove`): at a shared edge the middle 5 px moves the boundary, either side resizes that riff only; growing pushes later riffs, shrinking leaves a gap.
+  - Hold Alt: grid-snapped cut line (`cutAt`, `cutShow`); Alt+click splits the riff under it (`splitAt`).
   - Ctrl+J `consolidate()` renders the selected run offline into a new riff `cn:<id>` (lazy, WAV in IndexedDB `kv`, this browser only).
   - `gap` is silent beats before the part, counted at the running tempo (the part before, or its own for the first). `layout()` gives each part's start time and beat; use it (or `startOf`, `songLen`, `beatAt`) instead of summing `blen`.
   - Parts are dragged with pointer events (`planPlace`, `place`): a selection moves as one group, snapping to the global beat grid (`opt.grid`, Shift = 1/16, Bar = ruler bar lines). Other parts keep their beat position; an overlap pushes later parts until a gap absorbs it.

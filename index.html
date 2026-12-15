@@ -62,6 +62,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 .bn{position:absolute;top:26px;font-size:13px;color:var(--mu);padding-left:3px;border-left:1px solid #4a4048;height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #lane{position:absolute;top:84px;bottom:0;left:0;right:0}
 #lane.rz,#lane.rz .blk{cursor:ew-resize}#lane.rzb,#lane.rzb .blk{cursor:col-resize}
+#cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
 .tl{position:relative;overflow:hidden}
 #tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
@@ -1241,13 +1242,28 @@ function edgeMove(eg,e){if(!eg.on){if(Math.abs(e.clientX-eg.cx)<3)return;eg.on=t
   else if(eg.m==='L'){const S0=eg.bt;let S=sn(S0+dB);S=Math.min(S,S0+eg.nb-Math.min(g,eg.nb));const D=S-S0;a.reps=r4((eg.nb-D)/RA);setOff(a,eg.off+D);setGap(a,Math.max(0,eg.gap+D))}
   else{const RC=riffs.get(c.key).bars*4,X0=eg.btc;let X=sn(X0+dB);X=Math.min(Math.max(X,eg.bt+Math.min(g,eg.nb)),X0+eg.nbc-Math.min(g,eg.nbc));const D=X-X0;a.reps=r4((eg.nb+D)/RA);c.reps=r4((eg.nbc-D)/RC);setOff(c,eg.offc+D)}
   renderTL();edgeShow(eg)}
+/* Alt: a grid-snapped cut line follows the cursor; Alt+click splits the riff under it */
+const cutEl=document.createElement('div');cutEl.id='cut';inner.appendChild(cutEl);let cutPt=null;
+function cutAt(cx,g){const t=Math.max(0,(cx-inner.getBoundingClientRect().left)/pps),{L}=layout();
+  for(let i=0;i<blocks.length;i++){const x=L[i];if(t<x.t||t>x.t+x.len)continue;const sp=60/x.bpm,X=Math.round((x.bt+(t-x.t)/sp)/g)*g;
+    return {i,X,t:x.t+(X-x.bt)*sp,ok:X>x.bt+1e-6&&X<x.bt+x.beats-1e-6}}
+  return {i:-1,t}}
+function cutShow(on,shift){if(!on||!cutPt){cutEl.style.display='none';return}const c=cutAt(cutPt,shift?.25:opt.grid);cutEl.className=c.ok?'on':'';cutEl.style.left=c.t*pps+'px';cutEl.style.display='block'}
+function splitAt(cx,g){const c=cutAt(cx,g);if(!c.ok)return false;const b=blocks[c.i],L=layout().L[c.i],RB=riffs.get(b.key).bars*4,D=c.X-L.bt;
+  push();const nb={...bdata(b),id:nid++,locked:b.locked};delete nb.gap;delete nb.sec;delete nb.sn;nb.reps=r4((L.beats-D)/RB);setOff(nb,boff(b)+D);b.reps=r4(D/RB);
+  blocks.splice(c.i+1,0,nb);setSel(nb.id);all();save();return true}
+inner.addEventListener('pointermove',e=>{cutPt=e.clientX;cutShow(e.altKey,e.shiftKey)});
+inner.addEventListener('pointerleave',()=>{cutPt=null;cutShow(false)});
+addEventListener('keydown',e=>{if(e.key==='Alt'){if(cutPt!=null)e.preventDefault();cutShow(true,e.shiftKey)}});
+addEventListener('keyup',e=>{if(e.key==='Alt'){if(cutPt!=null)e.preventDefault();cutShow(false)}});
+addEventListener('blur',()=>cutShow(false));
 {let dg=null,moved=false,eg=null;
- lane.addEventListener('pointerdown',e=>{moved=false;if(!e.button){const h=edgeAt(e);if(h){e.preventDefault();eg=edgeGrab(h,e);try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');if(!el||e.button||e.pointerType==='touch')return;
+ lane.addEventListener('pointerdown',e=>{moved=false;if(e.altKey&&!e.button&&e.pointerType!=='touch'){e.preventDefault();if(splitAt(e.clientX,gridOf(e)))moved=true;cutShow(true,e.shiftKey);return}if(!e.button){const h=edgeAt(e);if(h){e.preventDefault();eg=edgeGrab(h,e);try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');if(!el||e.button||e.pointerType==='touch')return;
    const id=+el.dataset.id;if(!blocks.some(b=>b.id===id))return;const lay=layout().L;
    const grp=ms.has(id)&&ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
    const els=grp.map(b=>({el:lane.querySelector(`.blk[data-id="${b.id}"]`),t:lay[blocks.indexOf(b)].t}));
    dg={grp,els,el,x:e.clientX,t0:els[0].t,on:false,pid:e.pointerId,p:null}});
- lane.addEventListener('pointermove',e=>{if(eg){edgeMove(eg,e);return}if(!dg){edgeShow(e.buttons?null:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&Math.abs(dx)<5)return;
+ lane.addEventListener('pointermove',e=>{if(eg){edgeMove(eg,e);return}if(!dg){edgeShow(e.buttons||e.altKey?null:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&Math.abs(dx)<5)return;
    if(!dg.on){dg.on=true;try{dg.el.setPointerCapture(dg.pid)}catch(_){}dg.els.forEach(o=>o.el?.classList.add('mv'))}
    dg.p=planPlace(dg.grp.map(b=>b.id),Math.max(0,dg.t0+dx/pps),gridOf(e));const d=dg.p.t-dg.t0;dg.els.forEach(o=>{if(o.el)o.el.style.left=(o.t+d)*pps+'px'});
    if(dg.p.ripple){const gl=dg.els.at(-1).t+blen(dg.grp.at(-1))-dg.t0;ins.style.left=(dg.p.touchNext?dg.p.t+gl:dg.p.t)*pps+'px';ins.style.display='block'}else ins.style.display='none';
@@ -1441,7 +1457,7 @@ const ACT=[
 ['stop','Stop',[],()=>$('#stop').click()],
  ['fit','Fit song to window',[],fit],['map','Tempo map',['T'],()=>$('#mapBtn').click()],
  ['help','Shortcuts',['?','/'],()=>{$('#keys').hidden=!$('#keys').hidden;renderKb()}],
- ['zoom','Zoom the timeline (wheel)',['Ctrl+Wheel'],null]];
+ ['zoom','Zoom the timeline (wheel)',['Ctrl+Wheel'],null],['cut','Split a riff (hold Alt for the cut line)',['Alt+Click'],null]];
 const kbOf=id=>(opt.kb&&opt.kb[id])||ACT.find(a=>a[0]===id)[2];
 const MODK=['Control','Shift','Alt','Meta'];
 const mods=(e,shiftOk)=>[(e.ctrlKey||e.metaKey)&&'Ctrl',e.altKey&&'Alt',shiftOk&&e.shiftKey&&'Shift'].filter(Boolean);
@@ -1460,7 +1476,7 @@ function setKb(id,j,c){
 $('#kbList').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.kx){const id=b.dataset.kx,l=kbOf(id).slice();l.splice(+b.dataset.j,1);opt.kb={...(opt.kb||{}),[id]:l};save();kbCap=null;return renderKb()}
-  if(b.dataset.kid){kbCap={id:b.dataset.kid,j:+b.dataset.j,c:null};return renderKb()}
+  if((b.dataset.kid||b.dataset.ka)==='cut')return;if(b.dataset.kid){kbCap={id:b.dataset.kid,j:+b.dataset.j,c:null};return renderKb()}
   if(b.dataset.ka){kbCap={id:b.dataset.ka,j:kbOf(b.dataset.ka).length,c:null};return renderKb()}
 });
 $('#kbReset').onclick=()=>{opt.kb={};kbCap=null;save();renderKb();toast('Shortcuts back to defaults')};
