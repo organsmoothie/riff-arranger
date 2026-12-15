@@ -279,7 +279,12 @@ button.lcd{cursor:pointer;min-width:64px}
 .heart.on{color:var(--ac);opacity:1;background:none;border:0}.heart.on svg{fill:currentColor}
 .lsel{display:inline-flex;gap:4px;align-items:center}
 #listSel{max-width:180px}
-#tpoSel{max-width:170px}
+.tpw{position:relative;display:inline-flex}
+#tpoBtn{gap:8px;padding:0 10px 0 10px;border-left:4px solid var(--c);white-space:nowrap}
+#tpoBtn b{font-weight:600}#tpoBtn span{color:var(--c);font-size:13px;font-weight:600}
+#tpoBtn .car{width:0;height:0;border:4px solid transparent;border-top:5px solid var(--mu);margin-top:4px}
+#tpoPop{position:absolute;top:calc(100% + 6px);right:0;z-index:14;display:flex;flex-wrap:wrap;gap:6px;width:min(440px,86vw);padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#tpoPop[hidden]{display:none}
 #tip{position:fixed;z-index:14;pointer-events:none;background:var(--ink);color:#0b0909;font:600 12px/1.3 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:5px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
 #sel .rc em b{color:var(--ink);font-weight:600}
@@ -340,7 +345,7 @@ button.lcd{cursor:pointer;min-width:64px}
 </section>
 <main>
   <section>
-    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><select id="tpoSel" aria-label="Filter by tempo" title="Show riffs in a 10 bpm range"></select><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
+    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
     <div id="binList" class="cards"><div id="deck"></div><p class="small" id="binNote"></p><div id="strip"></div></div>
   </section>
   <section>
@@ -610,7 +615,9 @@ function renderBin(){
   {const inL0=listKeys(bf.list),cnt=new Map();let n=0;for(const r of riffs.values()){if(inL0&&!inL0.has(r.key))continue;n++;const k=tb(r);cnt.set(k,(cnt.get(k)||0)+1)}
    if(bf.t!=='all'&&!cnt.has(bf.t))bf.t='all';
    const ks=[...cnt.keys()].sort((a,b)=>(a==='x')-(b==='x')||a-b);
-   $('#tpoSel').innerHTML=`<option value="all">All tempos · ${n}</option>`+ks.map(k=>`<option value="${k}">${k==='x'?'No bpm':k+'–'+(+k+9)+' bpm'} · ${cnt.get(k)}</option>`).join('');$('#tpoSel').value=bf.t}
+   const lb=k=>k==='all'?'All tempos':k==='x'?'No bpm':k+'–'+(+k+9),cc=k=>k==='all'?'var(--ink)':k==='x'?'var(--mu)':col(+k+5);
+   $('#tpoPop').innerHTML=['all',...ks].map(k=>`<button class="pip${k===bf.t?' cur':''}" data-tk="${k}" role="option" aria-selected="${k===bf.t}" style="--c:${cc(k)}"><b>${lb(k)}</b><span>${k==='all'?n:cnt.get(k)}</span></button>`).join('');
+   const tb0=$('#tpoBtn');tb0.style.setProperty('--c',cc(bf.t));tb0.innerHTML=`<b>${lb(bf.t)}${bf.t==='all'||bf.t==='x'?'':' bpm'}</b><span>${bf.t==='all'?n:cnt.get(bf.t)}</span><i class="car" aria-hidden="true"></i>`}
   const use={};blocks.forEach(b=>use[b.key]=(use[b.key]||0)+1);
   const q=bf.q.trim().toLowerCase();
   const inL=listKeys(bf.list);let list=[...riffs.values()].filter(r=>(!inL||inL.has(r.key))&&(bf.t==='all'||tb(r)===bf.t)&&(!q||(r.label+' '+r.file+' '+r.bpm).toLowerCase().includes(q)));
@@ -1033,7 +1040,11 @@ $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf
   openCtx(r.left,r.bottom+4,it)};
 document.addEventListener('click',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();toggleLike(h.dataset.fav)},true);
 document.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();favMenu(e,h.dataset.fav)},true);
-$('#tpoSel').onchange=e=>{bf.t=e.target.value;renderBin()};
+const tpoShow=o=>{$('#tpoPop').hidden=!o;$('#tpoBtn').setAttribute('aria-expanded',o)};
+$('#tpoBtn').onclick=e=>{e.stopPropagation();tpoShow($('#tpoPop').hidden)};
+$('#tpoPop').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;bf.t=b.dataset.tk;tpoShow(false);renderBin()});
+document.addEventListener('pointerdown',e=>{if(!$('#tpoPop').hidden&&!e.target.closest('.tpw'))tpoShow(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#tpoPop').hidden){tpoShow(false);e.stopPropagation()}},true);
 
 const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
 lane.addEventListener('click',e=>{const el=e.target.closest('.blk');if(!el){setSel(null);all();return}
