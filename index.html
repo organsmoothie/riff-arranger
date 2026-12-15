@@ -62,6 +62,10 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 .bn{position:absolute;top:26px;font-size:13px;color:var(--mu);padding-left:3px;border-left:1px solid #4a4048;height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #lane{position:absolute;top:84px;bottom:0;left:0;right:0}
 .tl{position:relative;overflow:hidden}
+#tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
+#tlGrip::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ln);transition:background .15s,width .15s,margin .15s}
+#tlGrip:hover::after,#tlGrip.on::after{background:var(--or);width:100%;left:0;margin-left:0;height:2px;bottom:0;border-radius:0}
+body.rsz,body.rsz *{cursor:ns-resize!important;user-select:none!important}
 .tl::before{content:"";position:absolute;right:3vw;top:12%;height:80%;aspect-ratio:201/256;background:var(--ac);opacity:.12;-webkit-mask:var(--sig) center/contain no-repeat;mask:var(--sig) center/contain no-repeat;pointer-events:none}
 .tlbar,#tlScroll{position:relative;z-index:1}
 .blk{position:absolute;top:0;height:100%;border-radius:6px;color:#0b0909;padding:8px 10px;overflow:hidden;cursor:grab;user-select:none;
@@ -381,6 +385,7 @@ button.lcd{cursor:pointer;min-width:64px}
     <span id="total" class="stat"></span>
   </div>
   <div id="tlScroll"><div id="tlInner"><div id="secLane"></div><div id="ruler"></div><div id="lane"></div><div id="empty">Drag riffs here, or roll the dice</div><div id="ph"></div><div id="ins"></div></div></div>
+  <div id="tlGrip" title="Drag to resize the timeline (double-click to reset)" aria-label="Resize timeline"></div>
 </section>
 <main>
   <section>
@@ -767,7 +772,7 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
-  $('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
+  tlH();$('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
   $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="pip song${id===loadedId?' cur':''}" data-load="${esc(id)}" style="--c:${id===loadedId?'var(--or)':'var(--tan)'}" title="${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · saved '+ago(s.at):''}"><b>${esc(s.name)}</b><span>${s.blocks.length}</span></button>`).join('')
@@ -1057,6 +1062,8 @@ const rndShow=o=>{$('#rndPop').hidden=!o;$('#go').setAttribute('aria-expanded',o
 $('#go').onclick=e=>{e.stopPropagation();if(ms.size===1&&!curSec()&&$('#rndPop').hidden){swap();return}rndShow($('#rndPop').hidden)};
 $('#roll').onclick=()=>randomise();
 document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=ms.size===1&&!curSec()?'Swap the selected riff for a random one (S)':(g._t||'Randomise (R)')}},true);
+function tlH(){$('#tlInner').style.height=opt.tlH?opt.tlH+'px':''}
+{const g=$('#tlGrip');let y0,h0;g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);y0=e.clientY;h0=$('#tlInner').offsetHeight;g.classList.add('on');document.body.classList.add('rsz')});g.addEventListener('pointermove',e=>{if(y0==null)return;opt.tlH=Math.round(Math.max(150,Math.min(innerHeight*.85,h0+e.clientY-y0)));tlH()});const up=()=>{if(y0==null)return;y0=null;g.classList.remove('on');document.body.classList.remove('rsz');save()};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('dblclick',()=>{delete opt.tlH;tlH();save()})}
 const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songBar').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
 $('#songTog').onclick=()=>{songShow($('#songBody').hidden);save()};
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw'))rndShow(false)});
