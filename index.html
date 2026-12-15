@@ -168,7 +168,9 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #songBody{padding:10px 0 4px}#songBody[hidden]{display:none}
 #songBody .sgn{width:min(640px,100%);margin-top:10px}
 .sgf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}.sgf p{margin:0!important}
-#songList{display:flex;flex-wrap:wrap;gap:6px;max-height:min(50vh,420px);overflow:auto;padding:2px}
+#songList{display:flex;flex-direction:column;max-height:min(50vh,420px);overflow:auto;width:min(640px,100%);border-top:1px solid var(--ln)}
+#songList .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;color:var(--ink);font-size:14px;text-align:left}
+#songList .srow:hover{background:#1c1614}#songList .srow b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#songList .srow span{color:var(--mu);font-size:13px;white-space:nowrap}#songList .srow.cur b{color:var(--or);font-weight:600}
 #songList .song{margin:0}
 #songBody #songNote{margin:8px 0 0}
 .song{display:flex;gap:6px;align-items:stretch;margin-top:8px}
@@ -835,7 +837,7 @@ function renderSongs(){
   tlH();$('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
-  $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="pip song${id===loadedId?' cur':''}" data-load="${esc(id)}" style="--c:${id===loadedId?'var(--or)':'var(--tan)'}" title="${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · saved '+ago(s.at):''}"><b>${esc(s.name)}</b><span>${s.blocks.length}</span></button>`).join('')
+  $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="srow song${id===loadedId?' cur':''}" data-load="${esc(id)}"><b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
     :'<p class="small">No songs saved yet. Build an arrangement and press Save.</p>';
 }
 function saveSong(){
