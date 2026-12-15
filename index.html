@@ -150,7 +150,8 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 .tn>span{font-size:12px;color:var(--mu);white-space:nowrap;padding-top:9px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #secNoteW>span{color:var(--c,var(--mu))}
 .tn textarea{flex:1;margin:0!important;resize:none!important;font-size:13px!important;line-height:1.4!important;padding:7px 10px!important;min-height:34px;max-height:40vh;overflow-y:auto;box-sizing:border-box}
-#songBody{position:absolute;left:0;top:calc(100% + 6px);z-index:14;width:min(560px,92vw);padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}#songBody[hidden]{display:none}
+#songBody{padding:10px 0 4px}#songBody[hidden]{display:none}
+#songBody .sgn{width:min(640px,100%);margin-top:10px}
 .sgf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}.sgf p{margin:0!important}
 #songList{display:flex;flex-wrap:wrap;gap:6px;max-height:min(50vh,420px);overflow:auto;padding:2px}
 #songList .song{margin:0}
@@ -344,10 +345,10 @@ button.lcd{cursor:pointer;min-width:64px}
 </header>
 <section class="songbar" id="songBar">
   <div class="sbh">
-    <span class="popw sgw"><button id="songTog" class="sbt" aria-haspopup="dialog" aria-expanded="false" title="Your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button><div id="songBody" hidden role="dialog" aria-label="Saved songs"><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p><button id="codeIn" title="Import a song or playlist code">Import</button></div></div></span>
+    <span class="sgw"><button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button></span>
     <span class="sbc"><input type="text" id="songName" hidden autocomplete="off" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S). Right-click to save as a new song"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button></span>
-    <span class="tnotes"><label class="tn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label><label class="tn" id="secNoteW"><span id="secNoteLbl">Section notes</span><textarea id="secNote" rows="1" aria-label="Section notes"></textarea></label></span>
   </div>
+  <div id="songBody" hidden><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p><button id="codeIn" title="Import a song or playlist code">Import</button></div><label class="tn sgn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label></div>
 </section>
 <div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
   <div class="tg">
@@ -716,19 +717,17 @@ function renderSel(){
 }
 
 function noteTarget(){
-  const cs=curSec();
+  const cs=curSec();if(cs&&ms.size>1)return {kind:'sec',b:cs.b,label:'Section · '+cs.b.sec};
   if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b){const r=riffs.get(b.key);return {kind:'part',b,label:`Part ${blocks.indexOf(b)+1} · ${r.label}`+(cs?' (section '+cs.b.sec+')':'')}}}
   return null;
 }
 const grow=ta=>{ta.style.height='auto';ta.style.height=(ta.scrollHeight+2)+'px'};
 function secAtSel(){const cs=curSec();if(cs)return cs;const i=blocks.findIndex(x=>x.id===sel);if(i<0||ms.size!==1)return null;return secSpans().find(s=>i>=s.a&&i<s.z)||null}
 function renderNotes(){
-  {const sp=secAtSel(),ta=$('#secNote'),k=sp?sp.b.id:'';$('#secNoteLbl').textContent=sp?sp.b.sec+' notes':'Section notes';$('#secNoteW').style.setProperty('--c',sp?secColours()(sp.b.sec):'');
-   ta.disabled=!sp;ta.placeholder=sp?'Dynamics, transitions, vocals…':'Select a part in a section';
-   if(ta._k!==k||document.activeElement!==ta){ta.value=sp?sp.b.sn||'':'';ta._k=k;ta._b=sp&&sp.b}grow(ta);grow($('#songNotes'))}
+  grow($('#songNotes'));
   const t=noteTarget(),ta=$('#selNote'),key=t?t.kind+t.b.id:'';
-  $('#selNoteLbl').textContent=t?(t.kind==='sec'?'Section notes':'Part notes'):'Notes';
-  noteWrap.style.display=t?'':'none';ta.disabled=!t;$('#selNoteHint').textContent=t?'':'Select a part to write notes on it. Song and section notes are at the top.';
+  $('#selNoteLbl').textContent=t?(t.kind==='sec'?t.b.sec+' notes':'Part notes'):'Notes';
+  noteWrap.style.display=t?'':'none';ta.disabled=!t;$('#selNoteHint').textContent=t?'':'';
   ta.placeholder=t?(t.kind==='sec'?'What happens in this section: dynamics, transitions, vocals…':'Notes on this part: picking, feel, changes to try…'):'';
   if(ta._k!==key||document.activeElement!==ta){ta.value=t?(t.kind==='sec'?t.b.sn:t.b.note)||'':'';ta._k=key;ta._t=t}grow(ta);
 }
@@ -764,6 +763,7 @@ function payload(name){
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
+  $('#songBody').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
   $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="pip song${id===loadedId?' cur':''}" data-load="${esc(id)}" style="--c:${id===loadedId?'var(--or)':'var(--tan)'}" title="${s.blocks.length} part${s.blocks.length===1?'':'s'}${s.at?' · saved '+ago(s.at):''}"><b>${esc(s.name)}</b><span>${s.blocks.length}</span></button>`).join('')
@@ -1046,10 +1046,8 @@ const rndShow=o=>{$('#rndPop').hidden=!o;$('#go').setAttribute('aria-expanded',o
 $('#go').onclick=e=>{e.stopPropagation();if(ms.size===1&&!curSec()&&$('#rndPop').hidden){swap();return}rndShow($('#rndPop').hidden)};
 $('#roll').onclick=()=>randomise();
 document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=ms.size===1&&!curSec()?'Swap the selected part for a random riff (S)':(g._t||'Randomise (R)')}},true);
-const songShow=o=>{$('#songBody').hidden=!o;$('#songTog').setAttribute('aria-expanded',o)};
-$('#songTog').onclick=e=>{e.stopPropagation();songShow($('#songBody').hidden)};
-document.addEventListener('pointerdown',e=>{if(!$('#songBody').hidden&&!e.target.closest('.sgw,#ctx,#askDlg,#codeDlg'))songShow(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#songBody').hidden&&$('#ctx').hidden){songShow(false)}},true);
+const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
+$('#songTog').onclick=()=>{songShow($('#songBody').hidden);save()};
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw'))rndShow(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidden){rndShow(false);e.stopPropagation()}},true);
 
@@ -1073,7 +1071,6 @@ let dragKey=null;
 $('#binList').addEventListener('dragstart',e=>{const it=e.target.closest('.rc');if(it){dragKey=it.dataset.k;e.dataTransfer.setData('text/plain','riff:'+it.dataset.k)}});
 $('#binList').addEventListener('dragend',()=>{dragKey=null});
 $('#selNote').addEventListener('input',e=>{const ta=e.target,t=ta._t;if(!t||!blocks.includes(t.b))return;const v=ta.value.slice(0,2000);if(t.kind==='sec'){if(v)t.b.sn=v;else delete t.b.sn}else{if(v)t.b.note=v;else delete t.b.note}clearTimeout(ta._h);ta._h=setTimeout(()=>{save();renderTL()},400)});
-$('#secNote').addEventListener('input',e=>{const ta=e.target,b=ta._b;grow(ta);if(!b||!blocks.includes(b))return;const v=ta.value.slice(0,2000);if(v)b.sn=v;else delete b.sn;clearTimeout(ta._h);ta._h=setTimeout(()=>{save();renderTL()},400)});
 $('#selNote').addEventListener('input',e=>grow(e.target));
 $('#songNotes').addEventListener('input',e=>{grow(e.target);songNotes=e.target.value.slice(0,5000);clearTimeout(e.target._h);e.target._h=setTimeout(save,400)});
 $('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin();qShow(true)});
@@ -1304,7 +1301,7 @@ $('#songList').addEventListener('contextmenu',e=>{
 $('#songList').addEventListener('click',e=>{
   const bt=e.target.closest('button');if(!bt)return;
   const l=bt.dataset.load,d=bt.dataset.del;
-  if(l!=null){const s=songs[l];if(s)loadSong(s,l);delArm=null;renderSongs();songShow(false)}
+  if(l!=null){const s=songs[l];if(s)loadSong(s,l);delArm=null;renderSongs()}
   if(d!=null){
     if(delArm!==d){delArm=d;renderSongs();setTimeout(()=>{if(delArm===d){delArm=null;renderSongs()}},4000);return}
     delArm=null;if(loadedId===d)loadedId=null;delete songs[d];save();renderSongs();
