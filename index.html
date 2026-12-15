@@ -1288,6 +1288,8 @@ function typeTempo(){if(!ms.size)return;const sb=selBlocks(),same=sb.every(x=>eb
 $('#sel').addEventListener('contextmenu',e=>{if(!e.target.closest('#tNum'))return;e.preventDefault();typeTempo()});
 $('#sel').addEventListener('keydown',e=>{if(e.target.id!=='tIn')return;if(e.key==='Enter'){e.preventDefault();e.target.blur()}else if(e.key==='Escape'){e.preventDefault();renderSel()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tempoSel((e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1));$('#tIn')?.focus()}});
 
+$('#lane').addEventListener('click',e=>{const t=e.target.closest('.blk');if(!t||!matchMedia('(max-width:700px)').matches)return;const id=t.dataset.id;
+  setTimeout(()=>{const el=document.querySelector(`#lane .blk[data-id="${id}"]`),sc=$('#tlScroll');if(!el)return;const r=el.getBoundingClientRect(),q=sc.getBoundingClientRect();sc.scrollBy({left:(r.left+r.width/2)-(q.left+q.width/2),behavior:'smooth'})},0)});
 $('#saveSong').onclick=()=>saveSong();
 const saveAsNew=()=>{if(!blocks.length){toast('Nothing on the timeline to save');return}const cur=loadedId&&songs[loadedId];ask('Save as a new song','Name the new song.',cur?cur.name+' (2)':'Song '+(listSongs().length+1),v=>{v=v.trim().slice(0,60);if(!v)return;loadedId=null;$('#songName').value=v;saveSong()})};
 $('#saveSong').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,[['Save','Ctrl S',saveSong],['Save as a new song…','',saveAsNew]])});
