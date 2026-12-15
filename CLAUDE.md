@@ -2,7 +2,7 @@
 
 A browser app for the band **To the Grave** (Sydney deathcore). It arranges the band's riff recordings into songs. The user (organ, guitarist/producer) reads the app, not the code.
 
-Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). There is also a local copy on the user's T7 drive: `J:\TEMP (SEND ACROSS)\CLAUDE\Riff Arranger\Riff Arranger.html`, opened with a desktop shortcut made by `make-shortcut.ps1`. Keep that copy in step with `index.html`.
+Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). The user works from `C:\Users\nicmc\Desktop\RIFF ARRANGER` (a copy of this repo's files; not a git clone yet). Open `index.html` there, or run `Make desktop shortcut.bat` for an app-window shortcut. An older copy also sits on the T7 drive at `J:\TEMP (SEND ACROSS)\CLAUDE\Riff Arranger\`. Keep the desktop folder in step with `index.html` after each change.
 
 ## How to work with the user
 - Be a creative collaborator: a fellow guitarist and producer. Suggest musical improvements, and point out what DAW users expect (Bitwig, Guitar Pro, Ableton).
