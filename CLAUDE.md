@@ -1,0 +1,76 @@
+# Riff arranger: notes for Claude
+
+A browser app for the band **To the Grave** (Sydney deathcore). It arranges the band's riff recordings into songs. The user (organ, guitarist/producer) reads the app, not the code.
+
+Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). There is also a local copy on the user's T7 drive: `J:\TEMP (SEND ACROSS)\CLAUDE\Riff Arranger\Riff Arranger.html`, opened with a desktop shortcut made by `make-shortcut.ps1`. Keep that copy in step with `index.html`.
+
+## How to work with the user
+- Be a creative collaborator: a fellow guitarist and producer. Suggest musical improvements, and point out what DAW users expect (Bitwig, Guitar Pro, Ableton).
+- If an ask can be read more than one way, ask with 2–4 concrete options and give your recommendation first. If you make a musical or design call yourself, say so plainly.
+- Replies: brief and plain. Lead with what changed and how to try it. Then say what you verified and what still needs their ears.
+- Keep token use lean. `index.html` is about 550 KB because of the embedded base64 assets and wasm. Read it by line ranges and grep. Never read it whole.
+- Organblender is a separate project. Don't touch it.
+
+## Design rules (from the user)
+- Colours pop, no clutter. Quiet controls.
+- A choice opens a small prompt window (`ask()` / `confirmBox()` on `#askDlg`), never a cascading sub-menu.
+- Menus only show items that can apply.
+- The dice (Randomise, `#go.gen`) is the only filled button.
+- Prefer live feedback over confirm steps. Overwriting a different saved song is the one exception.
+- Palette: `--bg #0b0909`, `--p #161211`, `--ln #342a26`, `--ink #ece3d2` (bone), `--mu #a39689`, `--ac #c8161d` (blood red), `--or #ff4a0a` (playheads, sections, loop), `--tan #a8977a`.
+- Fonts: Pirata One (wordmark), Oswald (headings), Inter (text).
+- Band artwork is embedded as base64: the sigil (a CSS mask in `--sig`, also used for the icons) and the doberman cut-out in the footer.
+- Tempo colours (`TC`): 60 grey-blue, 95 bone, 125 orange, 160 red, 210 pink-red. Riffs within 6 BPM form one tempo group.
+
+## Architecture (single file, `index.html`)
+- Plain HTML, CSS and JS in one `<script>` block, plus two `type="text/plain"` scripts: `#rbjs` (rubberband-wasm UMD) and `#rbwasm` (base64 wasm).
+- **Riffs:** loaded from audio files. Filename formats are `riff 1 64 bpm` and `110bpm riff 1` (`parse()`). Every riff is treated as 4/4 and starts on the downbeat. Bar count is `floor(dur*bpm/240+0.1)`.
+- **Timeline:** `blocks[]` of `{id,key,reps,locked,muted?,bpm?,sec?,note?,sn?}`.
+  - `bpm` is the tempo override, which time-stretches the audio.
+  - `sec` is a section name that starts at this block and runs until the next block with a `sec`.
+  - `note` is the part note. `sn` is the section note.
+  - `eb(b)` returns the effective tempo, `blen(b)` the length in seconds, and `bdata(b)` the saved form.
+- **Rendering:** `all()` calls `renderTL` (lane, ruler, section lane via `renderSecs`), `renderBin` (riff box, called the deck, plus the strip), `renderSel` (part panel), `renderOpts`, `renderNotes`. `all()` also replans playback when `sig()` changes, which is how live edits are heard.
+- **Sections:** `secSpans()`, `curSec()`, `selectSection()`, `moveSection()`. They are dragged with pointer events in `#secLane`.
+- **Playback:** Web Audio. `schedule()` handles count-in, the loop range (`loopRange`) and muted blocks, and uses stretched buffers.
+- **Time stretch:** Rubber Band runs in a Blob worker (`rbInit`, `stretched`, `pumpRB`) and caches results by `key@bpm`. The worker works offline (study, then process). Because Rubber Band is GPL, the repo is under its licence (see LICENSE).
+- **Saving:**
+  - `localStorage` key `riffArranger.v1`, and `navigator.storage.persist()` is requested.
+  - Songs live in `songs{}`. There is one Save button: a new name makes a new song, a matching name of a *different* song asks before overwriting, and the loaded song saves silently.
+  - Undo and redo work from JSON snapshots (`push`, `doUndo`, `doRedo`).
+- **Sharing:**
+  - Codes are `RIFF1-` followed by base64url of the deflate-raw JSON. Block arrays are `[riffIdx,reps,locked,muted,bpm,sec,note,sn]`.
+  - When hosted, Share copies `…/#song=CODE`, which `hashSong()` imports. Audio is never shared.
+- **Folder:** File System Access API, with the folder handle kept in IndexedDB ("Open riff folder").
+- **Tempo map export:** a MIDI format 1 file. The conductor track has tempo, time signature and markers. The click track has C3 on every beat, velocity 127 on downbeats and 80 on other beats, at PPQ 480. Verified in Bitwig.
+- **PWA:** `manifest.webmanifest`, `sw.js` (network-first, caches Google Fonts) and icons. The service worker only registers on https.
+- **Touch:** long-press (520 ms) opens the right-click menu, and swiping the riff box browses riffs.
+
+## Testing
+Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, `/usr/bin/google-chrome`) on `file://` or `python3 -m http.server`. The page loads synthesised demo riffs when it has no files. Top-level variables are inside a block scope, so for debugging inject `window.__d={...}` into a temp copy. Never drive the user's desktop.
+
+## Open calls (made by Claude; the user may change them)
+- Saving over the song you currently have loaded doesn't prompt.
+- Swapping a riff into a part (⇄ in the riff box, or S) resets that part to the new riff's recorded tempo.
+- A section can't be dropped in front of parts that aren't in any section.
+- Older notes that were attached to riffs weren't migrated to part notes.
+
+## Parked (the user wants these later)
+- **Google Drive connection** to keep riffs up to date, possibly from several folders.
+- **MIDI linking by filename:** export and link a MIDI clip per riff that follows the same naming (`riff 1 64 bpm.mid`), stitched along the timeline.
+- Time signatures other than 4/4.
+- Eventually tie it into Organblender.
+
+## Where we left off
+Round 5 is shipped:
+- section lane with drag
+- one Save button
+- Notes card
+- typed tempo and ±10
+- swap from the riff box
+- preview playhead
+- undo and redo buttons
+- the dice
+- "Let ends ring" removed
+
+Still needs the user's ears: stretch quality on big tempo jumps, and section dragging on a phone.
