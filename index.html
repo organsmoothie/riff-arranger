@@ -512,7 +512,7 @@ function parse(fname){
 }
 
 function save(){try{localStorage.setItem(LS,JSON.stringify({
-  riffs:[...riffs.values()].map(r=>({key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,demo:!!r.demo,noBpm:!!r.noBpm,note:r.note||'',...(r.tmap?{tmap:r.tmap}:{}),...(r.ts?{ts:r.ts}:{})})),
+  riffs:[...riffs.values()].map(r=>({key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,demo:!!r.demo,noBpm:!!r.noBpm,note:r.note||'',...(r.tmap?{tmap:r.tmap}:{}),...(r.rec?{rec:r.rec}:{}),...(r.ts?{ts:r.ts}:{})})),
   blocks:blocks.map(bdata),opt,songs,favs,tfix,pps,songNotes,songName:$('#songName')?.value||'',loadedId}))}catch(e){}}
 
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2600)}
@@ -821,16 +821,17 @@ let me=null,loadedId=null,delArm=null;
 const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function clean(d){
   const num=(v,lo,hi,df)=>{v=+v;return v>=lo&&v<=hi?v:df};
+  const cb=b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1/256,64,1)*1e4)/1e4,locked:!!b?.locked};const of=num(b?.off,0,4096,0);if(of)o.off=of;const cl=num(b?.cl,0,4096,0);if(cl)o.cl=cl;const ph=num(b?.ph,0,4096,0);if(ph)o.ph=ph;const sr=num(b?.src,20,400,0);if(sr)o.src=sr;if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);if(Array.isArray(b?.sx)){const sx=b.sx.filter(x=>x&&x.sec).slice(0,32).map(x=>{const q={sec:String(x.sec).slice(0,40)};if(x.sn)q.sn=String(x.sn).slice(0,2000);const so=num(x.so,-4096,4096,0);if(so)q.so=so;const sl=num(x.sl,0,4096,0);if(sl)q.sl=sl;return q});if(sx.length)o.sx=sx}const gp=num(b?.gap,0,4096,0);if(gp)o.gap=gp;return o};
   return {name:String(d?.name||'Untitled'),by:d?.by?String(d.by):null,at:+d?.at||0,
     notes:String(d?.notes||'').slice(0,5000),
-    blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1/256,64,1)*1e4)/1e4,locked:!!b?.locked};const of=num(b?.off,0,4096,0);if(of)o.off=of;const cl=num(b?.cl,0,4096,0);if(cl)o.cl=cl;const ph=num(b?.ph,0,4096,0);if(ph)o.ph=ph;const sr=num(b?.src,20,400,0);if(sr)o.src=sr;if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);if(Array.isArray(b?.sx)){const sx=b.sx.filter(x=>x&&x.sec).slice(0,32).map(x=>{const q={sec:String(x.sec).slice(0,40)};if(x.sn)q.sn=String(x.sn).slice(0,2000);const so=num(x.so,-4096,4096,0);if(so)q.so=so;const sl=num(x.sl,0,4096,0);if(sl)q.sl=sl;return q});if(sx.length)o.sx=sx}const gp=num(b?.gap,0,4096,0);if(gp)o.gap=gp;return o}).filter(b=>b.key),
-    riffs:(Array.isArray(d?.riffs)?d.riffs:[]).map(r=>({key:String(r?.key||''),file:String(r?.file||r?.key||''),label:String(r?.label||r?.key||''),num:r?.num==null?null:+r.num,bpm:num(r?.bpm,20,400,120),bars:Math.round(num(r?.bars,1,256,1)),note:String(r?.note||'').slice(0,2000)})).filter(r=>r.key)};
+    blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(cb).filter(b=>b.key),
+    riffs:(Array.isArray(d?.riffs)?d.riffs:[]).map(r=>({key:String(r?.key||''),file:String(r?.file||r?.key||''),label:String(r?.label||r?.key||''),num:r?.num==null?null:+r.num,bpm:num(r?.bpm,20,400,120),bars:Math.round(num(r?.bars,1/16,256,1)*1e4)/1e4,note:String(r?.note||'').slice(0,2000),...(Array.isArray(r?.tmap)?{tmap:r.tmap.filter(Array.isArray).slice(0,256).map(a=>[num(a[0],0,1e5,0),num(a[1],20,400,120)])}:{}),...(Array.isArray(r?.rec?.b)?{rec:{b:r.rec.b.slice(0,256).map(cb).filter(b=>b.key)}}:{})})).filter(r=>r.key)};
 }
 function listSongs(){const a=[];for(const id in songs)a.push({id,s:songs[id]});return a.sort((x,y)=>(y.s.at||0)-(x.s.at||0))}
 function payload(name){
-  const keys=[...new Set(blocks.map(b=>b.key))];
+  const keys=[...new Set(blocks.map(b=>b.key))];for(let i=0;i<keys.length;i++)for(const x of riffs.get(keys[i])?.rec?.b||[])if(riffs.has(x.key)&&!keys.includes(x.key))keys.push(x.key);
   return {name,by:me,at:Date.now(),notes:songNotes,blocks:blocks.map(bdata),
-    riffs:keys.map(k=>{const r=riffs.get(k);return{key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars}})};
+    riffs:keys.map(k=>{const r=riffs.get(k);return{key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,...(r.tmap?{tmap:r.tmap}:{}),...(r.rec?{rec:r.rec}:{})}})};
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
@@ -858,7 +859,7 @@ const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint
 async function zip(u8,dir){const cs=dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer())}
 async function makeCode(name,p=payload(name)){
   const ks=p.riffs.map(r=>r.key);
-  const o={n:name,t:p.notes||undefined,r:p.riffs.map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]),b:p.blocks.map(b=>{const a=[ks.indexOf(b.key),b.reps,b.locked?1:0,b.muted?1:0,b.bpm||0,b.sec||'',b.note||'',b.sn||'',b.gap||0,b.off||0,b.cl||0,b.ph||0,b.src||0,b.sx?b.sx.map(x=>[x.sec,x.so||0,x.sl||0,x.sn||'']):0];while(a.length>3&&!a.at(-1))a.pop();return a})};
+  const o={n:name,t:p.notes||undefined,r:p.riffs.map(r=>r.rec||r.tmap?[r.key,r.file,r.label,r.num,r.bpm,r.bars,'',r.tmap||0,r.rec||0]:[r.key,r.file,r.label,r.num,r.bpm,r.bars]),b:p.blocks.map(b=>{const a=[ks.indexOf(b.key),b.reps,b.locked?1:0,b.muted?1:0,b.bpm||0,b.sec||'',b.note||'',b.sn||'',b.gap||0,b.off||0,b.cl||0,b.ph||0,b.src||0,b.sx?b.sx.map(x=>[x.sec,x.so||0,x.sl||0,x.sn||'']):0];while(a.length>3&&!a.at(-1))a.pop();return a})};
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(window.CompressionStream)return PFX+b64u(await zip(raw,true));
   return 'RIFF0-'+b64u(raw);
@@ -867,7 +868,7 @@ async function readCode(t){
   t=t.trim().replace(/\s+/g,'');const m=t.match(/RIFF([01])-([A-Za-z0-9_-]+)/);if(!m)throw new Error('not a code');
   let u8=unb64u(m[2]);if(m[1]==='1')u8=await zip(u8,false);
   const o=JSON.parse(new TextDecoder().decode(u8));
-  const rf=(o.r||[]).map(a=>({key:a[0],file:a[1],label:a[2],num:a[3],bpm:a[4],bars:a[5],note:a[6]||''}));
+  const rf=(o.r||[]).map(a=>({key:a[0],file:a[1],label:a[2],num:a[3],bpm:a[4],bars:a[5],note:a[6]||'',...(a[7]?{tmap:a[7]}:{}),...(a[8]?{rec:a[8]}:{})}));
   return clean({name:o.n,notes:o.t||'',at:Date.now(),riffs:rf,blocks:(o.b||[]).map(a=>({key:rf[a[0]]?.key,reps:a[1],locked:!!a[2],muted:!!a[3],bpm:a[4]||0,sec:a[5]||'',note:a[6]||'',sn:a[7]||'',gap:a[8]||0,off:a[9]||0,cl:a[10]||0,ph:a[11]||0,src:a[12]||0,sx:Array.isArray(a[13])?a[13].map(q=>({sec:q[0],so:q[1],sl:q[2],sn:q[3]})):undefined}))});
 }
 function openCode(mode,text){
@@ -886,7 +887,7 @@ function loadSong(s,id){
   stop();push();
   const keys=new Set(s.riffs.map(r=>r.key));
   if(s.riffs.some(r=>!riffs.get(r.key)?.demo))for(const [k,r] of [...riffs])if(r.demo&&!keys.has(k))riffs.delete(k);
-  for(const m of s.riffs){const r=riffs.get(m.key);if(r){r.bpm=m.bpm;r.bars=m.bars;r.noBpm=false}else riffs.set(m.key,{...m,noBpm:false,buf:null})}
+  for(const m of s.riffs){const r=riffs.get(m.key);if(r){r.bpm=m.bpm;r.bars=m.bars;r.noBpm=false}else riffs.set(m.key,{...m,noBpm:false,buf:null,...(m.key.startsWith('cn:')?{lazy:m.key}:{})})}
   songNotes=s.notes||'';$('#songNotes').value=songNotes;
   blocks=s.blocks.filter(b=>riffs.has(b.key)).map(b=>({...b,id:nid++}));
   loadedId=id;$('#songName').value=s.name;setSel(null);cursor=0;all();save();fit();
@@ -910,6 +911,18 @@ function wav(buf){const ch=Math.min(2,buf.numberOfChannels),n=buf.length,sr=buf.
   const d=[...Array(ch)].map((_,c)=>buf.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
   return v.buffer}
 let consBusy=false;
+/* render a run of clips offline into one buffer, with its tempo map */
+async function consRender(g0){const keep=blocks,ring=opt.ring;let end,endBeat,L2,off;blocks=g0;
+  try{({end,endBeat,L:L2}=layout());const sr=riffs.get(g0[0].key).buf.sampleRate;off=new OfflineAudioContext(2,Math.max(1,Math.ceil(end*sr)),sr);opt.ring=false;schedule(0,0,Infinity,off,true)}finally{blocks=keep;opt.ring=ring}
+  const buf=await off.startRendering(),tm=[];g0.forEach((b,j)=>{for(const [p,t] of tchanges(b)){const x=r4(L2[j].bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}});return {buf,end,endBeat,tm}}
+/* a consolidated riff travels as its recipe (r.rec: the clips it was made from), so any device rebuilds it from the band riffs */
+async function consRebuild(r){const g=r.rec.b.map((x,j)=>({...x,id:-1-j})),rs=g.map(b=>riffs.get(b.key)),no=why=>Object.assign(new Error('missing'),{why});
+  if(!g.length||rs.some(x=>!hasA(x)))throw no('some of the riffs it was made from are not here');
+  gdShow('Rebuilding '+r.label+'…');
+  try{for(const x of rs)if(!x.buf)await gdNeed(x);if(rs.some(x=>!x.buf))throw no('could not load the riffs it was made from');
+    const busy=()=>g.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)));for(let n=0;n<480&&busy();n++)await new Promise(ok=>setTimeout(ok,250));
+    const {buf}=await consRender(g);r.dur=buf.duration;r.peaks=peaks({buf});r._pl=null;try{await kv(r.key,{ab:wav(buf),meta:{dur:buf.duration,peaks:r.peaks}})}catch(e){}return buf}
+  finally{gdShow()}}
 async function consolidate(){const sb=selBlocks();if(!sb.length||consBusy)return;
   const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),grp=blocks.slice(i0,i1+1),R0=riffs.get(grp[0].key);
   if(grp.length===1&&!grp[0].off&&grp[0].reps===1&&!grp[0].bpm){toast('Nothing to consolidate: select two or more riffs');return}
@@ -920,14 +933,11 @@ async function consolidate(){const sb=selBlocks();if(!sb.length||consBusy)return
     for(let n=0;n<240&&grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)));n++)await new Promise(ok=>setTimeout(ok,250));
     if(grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)))){toast('Still stretching. Try again in a moment');return}
     if(blocks.indexOf(grp[0])!==i0||grp.some(b=>!blocks.includes(b))){toast('The timeline changed. Try again');return}
-    const keep=blocks,g0=grp.map((b,j)=>{const x={...b};if(!j)delete x.gap;return x}),ring=opt.ring;
-    blocks=g0;let end,endBeat,off;try{({end,endBeat}=layout());const sr=R0.buf.sampleRate;off=new OfflineAudioContext(2,Math.max(1,Math.ceil(end*sr)),sr);opt.ring=false;schedule(0,0,Infinity,off,true)}finally{blocks=keep;opt.ring=ring}
-    const buf=await off.startRendering();
-    const tm=[];{const L2=(()=>{const k2=blocks;blocks=g0;try{return layout().L}finally{blocks=k2}})();g0.forEach((b,j)=>{for(const [p,t] of tchanges(b)){const x=r4(L2[j].bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}})}
+    const g0=grp.map((b,j)=>{const x={...b};if(!j)delete x.gap;return x}),{buf,end,endBeat,tm}=await consRender(g0);
     const same=tm.length<2,bpm=same?eb(grp[0]):Math.round(60*endBeat/end*1000)/1000;
     let k,nn=0;do k='cn:'+Date.now().toString(36)+(nn++||'');while(riffs.has(k));
     const labs=[...new Set(grp.map(b=>riffs.get(b.key).label))],label=labs.length===1?labs[0]:labs.slice(0,2).join(' + ')+(labs.length>2?' + '+(labs.length-2)+' more':'');
-    const r={key:k,file:label+'.wav',label,num:0,bpm,...(same?{}:{tmap:tm}),...(R0.ts?{ts:R0.ts}:{}),bars:r4(endBeat/4),noBpm:false,note:'',buf,lazy:k,dur:buf.duration,demo:grp.every(b=>riffs.get(b.key).demo)};r.peaks=peaks({buf});
+    const r={key:k,file:label+'.wav',label,num:0,bpm,...(same?{}:{tmap:tm}),...(R0.ts?{ts:R0.ts}:{}),bars:r4(endBeat/4),noBpm:false,note:'',rec:{b:g0.map(b=>{const x={...bdata(b),src:rsrc(b)};delete x.sx;delete x.sec;delete x.sn;return x})},buf,lazy:k,dur:buf.duration,demo:grp.every(b=>riffs.get(b.key).demo)};r.peaks=peaks({buf});
     try{await kv(k,{ab:wav(buf),meta:{dur:buf.duration,peaks:r.peaks}})}catch(e){toast('Could not store the consolidated audio in this browser')}
     riffs.set(k,r);push();
     const nb={id:nid++,key:k,reps:1,locked:grp.some(b=>b.locked)},f=grp[0];if(f.gap)nb.gap=f.gap;{const LL=layout().L,b0=LL[i0].bt,sx=[];grp.forEach((b,j)=>(b.sx||[]).forEach(x=>{const so=r4(LL[i0+j].bt+(x.so||0)-b0);sx.push({...x,...(so?{so}:{})});if(!so)delete sx.at(-1).so}));if(sx.length)nb.sx=sx}
@@ -1888,7 +1898,7 @@ async function gdFetchAudio(id){
   throw Object.assign(new Error('download'),{why:'download '+(last?.code||'failed')});
 }
 async function gdAudio(r){
-  if(r.lazy.startsWith('cn:')){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab)throw Object.assign(new Error('missing'),{why:'the consolidated audio is only on the device that made it'});return gdDecode(c.ab.slice(0))}
+  if(r.lazy.startsWith('cn:')){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){if(r.rec)return consRebuild(r);throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
   const id=r.lazy.slice(3);let c=null;try{c=await kv(r.lazy)}catch(e){}
   let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)}catch(e){ab=null}
   if(ab){try{return await gdDecode(ab.slice(0))}catch(e){}}
