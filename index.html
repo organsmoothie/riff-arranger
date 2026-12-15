@@ -70,6 +70,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
 .tl{position:relative;overflow:hidden}
+#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk.on{touch-action:none}}
 #tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
 #tlGrip::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ln);transition:background .15s,width .15s,margin .15s}
 #tlGrip:hover::after,#tlGrip.on::after{background:var(--or);width:100%;left:0;margin-left:0;height:2px;bottom:0;border-radius:0}
@@ -1315,9 +1316,10 @@ function resizeEnd(o,NB){return NB>o.cl+1e-4?{...o,reps:NB/o.cl}:subClip(o,0,NB)
 function resizeStart(o,D){const NB=o.cl*o.reps-D;if(D<0&&Math.abs(o.reps-1)<1e-4&&o.ph<1e-4)return {...o,off:o.off+D,cl:o.cl-D,reps:1};
   return NB>o.cl+1e-4||D<0?{...o,ph:o.ph+D,reps:NB/o.cl}:subClip(o,D,NB)}
 const edg=document.createElement('div');edg.id='edg';inner.appendChild(edg);
-function edgeAt(e){if(e.pointerType==='touch'||!blocks.length)return null;const x=e.clientX-inner.getBoundingClientRect().left,{L}=layout();
-  for(let i=0;i<blocks.length;i++){const S=L[i].t*pps,E=S+L[i].len*pps,Z=Math.min(7,(E-S)/4),nx=L[i+1],shared=nx&&!blocks[i+1].gap&&Math.abs(nx.t*pps-E)<1;
-    if(shared&&Math.abs(x-E)<=7){const d=x-E;return Math.abs(d)<=2.5?{m:'both',i}:d<0?{m:'R',i}:{m:'L',i:i+1}}
+function edgeAt(e){if(!blocks.length)return null;const tc=e.pointerType==='touch',T=tc?16:7,x=e.clientX-inner.getBoundingClientRect().left,{L}=layout();// on touch: only the edges of selected riffs
+  for(let i=0;i<blocks.length;i++){const S=L[i].t*pps,E=S+L[i].len*pps,Z=Math.min(T,(E-S)/4),nx=L[i+1],shared=nx&&!blocks[i+1].gap&&Math.abs(nx.t*pps-E)<1;
+    if(tc&&!ms.has(blocks[i].id)&&!(shared&&ms.has(blocks[i+1].id)))continue;
+    if(shared&&Math.abs(x-E)<=T){const d=x-E;return Math.abs(d)<=(tc?6:2.5)?{m:'both',i}:d<0?{m:'R',i}:{m:'L',i:i+1}}
     if(x>=E-Z&&x<=E+3)return {m:'R',i};
     if(x>=S-3&&x<=S+Z)return {m:'L',i}}
   return null}
@@ -1348,10 +1350,11 @@ addEventListener('keydown',e=>{if(e.key==='Alt'){if(cutPt!=null)e.preventDefault
 addEventListener('keyup',e=>{if(e.key==='Alt'){if(cutPt!=null)e.preventDefault();cutShow(false)}});
 addEventListener('blur',()=>cutShow(false));
 const mqEl=document.createElement('div');mqEl.id='mq';inner.appendChild(mqEl);
+let pinchOn=false;
 {let dg=null,moved=false,eg=null,mq=null;
  lane.addEventListener('pointerdown',e=>{moved=false;if(e.altKey&&!e.button&&e.pointerType!=='touch'){e.preventDefault();if(splitAt(e.clientX,gridOf(e)))moved=true;cutShow(true,e.shiftKey);return}if(!e.button){const h=edgeAt(e);if(h){e.preventDefault();eg=edgeGrab(h,e);try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');
    if(!el&&!e.button&&e.pointerType!=='touch'){mq={x:e.clientX,y:e.clientY,base:e.shiftKey||e.ctrlKey||e.metaKey?new Set(ms):new Set(),on:false,pid:e.pointerId};return}
-   if(!el||e.button||e.pointerType==='touch')return;
+   if(!el||e.button||(e.pointerType==='touch'&&!ms.has(+el.dataset.id)))return;// touch: drag a riff once it is selected
    const id=+el.dataset.id;if(!blocks.some(b=>b.id===id))return;const lay=layout().L;
    const grp=ms.has(id)&&ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
    const els=grp.map(b=>({el:lane.querySelector(`.blk[data-id="${b.id}"]`),t:lay[blocks.indexOf(b)].t}));
@@ -1362,7 +1365,7 @@ const mqEl=document.createElement('div');mqEl.id='mq';inner.appendChild(mqEl);
    dg.p=dg.ctrl?planPlace([],t,dg.g,eb(dg.grp[0]),gl):planPlace(dg.grp.map(b=>b.id),t,dg.g);const d=dg.p.t-dg.t0;dg.els.forEach(o=>{if(o.el)o.el.style.left=(o.t+d)*pps+'px'});
    dg.gh.forEach(g=>g.style.display=dg.ctrl?'':'none');dupB.style.display=dg.ctrl?'block':'none';dupB.style.left=dg.cx+'px';dupB.style.top=dg.cy+'px';
    if(dg.p.ripple){ins.style.left=(dg.p.touchNext?dg.p.t+gl:dg.p.t)*pps+'px';ins.style.display='block'}else ins.style.display='none'};
- lane.addEventListener('pointermove',e=>{if(eg){edgeMove(eg,e);return}
+ lane.addEventListener('pointermove',e=>{if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);all()}return}if(eg){edgeMove(eg,e);return}
    if(mq){if(!mq.on){if(Math.hypot(e.clientX-mq.x,e.clientY-mq.y)<5)return;mq.on=true;try{lane.setPointerCapture(mq.pid)}catch(_){}}
      const ir=inner.getBoundingClientRect(),x0=Math.min(mq.x,e.clientX)-ir.left,x1=Math.max(mq.x,e.clientX)-ir.left,y0=Math.min(mq.y,e.clientY)-ir.top,y1=Math.max(mq.y,e.clientY)-ir.top;
      Object.assign(mqEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px',display:'block'});
@@ -1610,6 +1613,15 @@ addEventListener('keydown',e=>{if(!kbCap)return;e.preventDefault();e.stopImmedia
 addEventListener('keyup',e=>{if(!kbCap||!kbCap.c)return;e.preventDefault();e.stopImmediatePropagation();const k=kbCap;kbCap=null;setKb(k.id,k.j,k.c);renderKb()},true);
 addEventListener('wheel',e=>{if(!kbCap||kbCap.id!=='zoom')return;e.preventDefault();e.stopImmediatePropagation();const k=kbCap;kbCap=null;setKb(k.id,k.j,[...mods(e,true),'Wheel'].join('+'));renderKb()},{capture:true,passive:false});
 document.addEventListener('pointerdown',e=>{if(kbCap&&!e.target.closest('#kbList .cap')){kbCap=null;setTimeout(renderKb,0)}},true);
+/* touch: two fingers pinch to zoom the timeline around them, and pan it. While pinching the drawing is only stretched (redrawing would drop the touch), then redrawn at the new zoom. */
+{const sc=$('#tlScroll');let pz=null;
+ const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,d:Math.max(20,Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY))});
+ const hold=(x,p)=>{sc.scrollLeft+=pz.t*p-(x-inner.getBoundingClientRect().left)};
+ sc.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;e.preventDefault();const m=mid(e.touches);pz={d:m.d,p:pps,np:pps,x:m.x,t:(m.x-inner.getBoundingClientRect().left)/pps};pinchOn=true;inner.style.transformOrigin='0 0'},{passive:false});
+ sc.addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const m=mid(e.touches);pz.np=Math.min(160,Math.max(6,pz.p*m.d/pz.d));pz.x=m.x;
+   inner.style.transform=`scaleX(${pz.np/pz.p})`;hold(m.x,pz.np)},{passive:false});
+ const tend=e=>{if(pz&&e.touches.length<2){const z=pz;inner.style.transform='';if(Math.abs(z.np-pps)>.01){pps=z.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();hold(z.x,pps);clearTimeout(save.z);save.z=setTimeout(save,300)}pz=null}if(!e.touches.length)setTimeout(()=>pinchOn=false,50)};
+ sc.addEventListener('touchend',tend);sc.addEventListener('touchcancel',tend)}
 /* zoom with the wheel over the timeline, keeping the spot under the mouse still */
 addEventListener('wheel',e=>{
   const c=[...mods(e,true),'Wheel'].join('+');if(!kbOf('zoom').includes(c))return;e.preventDefault();
@@ -1697,7 +1709,8 @@ async function pumpRB(){
 {let lp=null,lastCtx=0,swallow=false,lpAt=0;
  document.addEventListener('selectstart',e=>{if(Date.now()-lpAt<1500||e.target.closest?.('#ctx')||e.target.parentElement?.closest('#ctx'))e.preventDefault()},true);
  document.addEventListener('contextmenu',()=>{lastCtx=Date.now()},true);
- const start=e=>{if(e.pointerType==='mouse')return;const t=e.target.closest('.blk,.rc,.pip,#lane,.song');if(!t)return;
+ const start=e=>{if(e.pointerType==='mouse')return;if(lp){clearTimeout(lp.h);lp=null;return}// a second finger (pinch) is not a long-press
+   const t=e.target.closest('.blk,.rc,.pip,#lane,.song');if(!t)return;
    lp={x:e.clientX,y:e.clientY,t:e.target,h:setTimeout(()=>{if(Date.now()-lastCtx<800){lp=null;return}swallow=true;lpAt=Date.now();e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));getSelection().removeAllRanges();lp=null},520)}};
  const move=e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.h);lp=null}};
  const end=()=>{if(lp){clearTimeout(lp.h);lp=null}};
