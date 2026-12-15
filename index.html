@@ -144,7 +144,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #songBody .song .sl{min-height:44px}
 @media(pointer:coarse){.sbc>*{min-height:44px;height:44px}.sbc button.ib{width:44px}}
 .sbt,.sbc{margin-top:2px}
-.tnotes{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+.tnotes{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0;justify-content:flex-end}
 .tn{display:flex;align-items:flex-start;gap:8px;width:320px;max-width:100%}
 .tn>span{font-size:12px;color:var(--mu);white-space:nowrap;padding-top:9px;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #secNoteW>span{color:var(--c,var(--mu))}
@@ -308,8 +308,8 @@ button.lcd{cursor:pointer;min-width:64px}
 <section class="songbar" id="songBar">
   <div class="sbh">
     <button id="songTog" class="sbt" aria-expanded="false" aria-controls="songBody" title="Show or hide your saved songs"><span class="chev" aria-hidden="true"></span>Songs <span id="songCount" class="small"></span></button>
+    <span class="sbc"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button><button id="codeIn" title="Import a song or playlist code">Import</button></span>
     <span class="tnotes"><label class="tn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label><label class="tn" id="secNoteW"><span id="secNoteLbl">Section notes</span><textarea id="secNote" rows="1" aria-label="Section notes"></textarea></label></span>
-    <span class="sbc"><input type="text" id="songName" placeholder="Song name" aria-label="Song name"><button id="saveSong" class="ib" data-ic="save" aria-label="Save song" title="Save song (Ctrl S)"></button><button id="codeOut" class="ib" data-ic="share" aria-label="Share song" title="Share song"></button><button id="copy" class="ib" data-ic="copy" aria-label="Copy running order as text" title="Copy running order as text"></button><button id="codeIn">Load a code</button></span>
   </div>
   <div id="songBody" hidden><div id="songList"></div><p class="small" id="songNote"></p></div>
 </section>
@@ -363,7 +363,7 @@ button.lcd{cursor:pointer;min-width:64px}
 <div id="ctx" hidden role="menu"></div>
 <div id="askDlg" hidden role="dialog" aria-labelledby="askTitle"><div class="kh"><h2 id="askTitle"></h2><button id="askClose" aria-label="Close">×</button></div>
 <p class="small" id="askHelp"></p><div class="row" id="askRow"><input type="text" id="askIn" maxlength="40" aria-labelledby="askTitle" style="flex:1;width:auto"><button id="askOk" class="gen" style="width:auto;margin:0;padding:0 22px">OK</button></div></div>
-<div id="codeDlg" hidden role="dialog" aria-label="Share code"><div class="kh"><h2 id="codeTitle">Load a code</h2><button id="codeClose" aria-label="Close">×</button></div>
+<div id="codeDlg" hidden role="dialog" aria-label="Share code"><div class="kh"><h2 id="codeTitle">Import</h2><button id="codeClose" aria-label="Close">×</button></div>
 <p class="small" id="codeHelp">Paste a song code from a bandmate.</p>
 <textarea id="codeTxt" rows="5" spellcheck="false" aria-label="Song code"></textarea>
 <div class="row"><button id="codeGo" class="gen" style="margin:0">Load song</button></div></div>
@@ -766,8 +766,8 @@ async function readCode(t){
 }
 function openCode(mode,text){
   const d=$('#codeDlg');d.hidden=false;d.dataset.mode=mode;
-  $('#codeTitle').textContent=mode==='out'?(hosted?'Share link':'Share code'):'Load a code';
-  $('#codeHelp').textContent=mode==='out'?(hosted?'Copied. Send this link to the band: opening it loads the song (order, repeats, locks, tempos, sections and notes). ':'Copied. Send this to the band; they press Load a code (or just Ctrl+V on the page) and it opens as a new song. ')+' Audio is not included, so everyone needs the same riff files.':'Paste a song code from a bandmate. You can also press Ctrl+V anywhere on the page.';
+  $('#codeTitle').textContent=mode==='out'?(hosted?'Share link':'Share code'):'Import';
+  $('#codeHelp').textContent=mode==='out'?(hosted?'Copied. Send this link to the band: opening it loads the song (order, repeats, locks, tempos, sections and notes). ':'Copied. Send this to the band; they press Import (or just Ctrl+V on the page) and it opens as a new song. ')+' Audio is not included, so everyone needs the same riff files.':'Paste a song code from a bandmate. You can also press Ctrl+V anywhere on the page.';
   $('#codeTxt').value=text||'';$('#codeTxt').readOnly=mode==='out';$('#codeGo').parentNode.style.display=mode==='out'?'none':'';
   setTimeout(()=>{$('#codeTxt').focus();if(mode==='out')$('#codeTxt').select()},0);
 }
