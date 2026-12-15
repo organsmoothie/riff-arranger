@@ -700,7 +700,7 @@ function renderSel(){
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff for this part" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff for this part" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
     el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' parts'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed',sb.some(x=>x.bpm),!same)}</div><em>${sb.length} parts selected</em><em>${bars} bars · ${mmss(sb.reduce((a,x)=>a+blen(x),0))}</em>${acts(lk,mu,false,'all')}`)}
-  else if(!b){el.innerHTML=box('var(--mu)','<div class="rt"><b>No part selected</b></div><em>Click a part on the timeline and it shows here.</em><em>Shift-click or Ctrl-click to select several; right-click for more.</em>',' none')}
+  else if(!b){el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
   el.innerHTML=box(col(bp),`${wave(r).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(fmt(bp)+' bpm',!!b.bpm,false)}</div><em>${b.sec?'<b>'+esc(b.sec)+'</b> · ':''}${esc(r.file)}</em><em>${r.bars} bar${r.bars>1?'s':''} each time · ${b.bpm?`stretched from ${fmt(r.bpm)}${r.buf&&!stretchReady(r,b.bpm)?' (working…)':''}`:'recorded tempo'}${r.noBpm?' (120 assumed)':''}${b.gap?' · '+fmt(b.gap)+' beat'+(b.gap===1?'':'s')+' of silence before':''} · part ${i+1} of ${blocks.length}</em>${acts(b.locked,b.muted,true,'×'+b.reps)}`)}
@@ -720,7 +720,7 @@ function renderNotes(){
    if(ta._k!==k||document.activeElement!==ta){ta.value=sp?sp.b.sn||'':'';ta._k=k;ta._b=sp&&sp.b}grow(ta);grow($('#songNotes'))}
   const t=noteTarget(),ta=$('#selNote'),key=t?t.kind+t.b.id:'';
   $('#selNoteLbl').textContent=t?(t.kind==='sec'?'Section notes':'Part notes'):'Notes';
-  ta.disabled=!t;$('#selNoteHint').textContent=t?'':'Select a part to write notes on it. Song and section notes are at the top.';
+  noteWrap.style.display=t?'':'none';ta.disabled=!t;$('#selNoteHint').textContent=t?'':'Select a part to write notes on it. Song and section notes are at the top.';
   ta.placeholder=t?(t.kind==='sec'?'What happens in this section: dynamics, transitions, vocals…':'Notes on this part: picking, feel, changes to try…'):'';
   if(ta._k!==key||document.activeElement!==ta){ta.value=t?(t.kind==='sec'?t.b.sn:t.b.note)||'':'';ta._k=key;ta._t=t}grow(ta);
 }
