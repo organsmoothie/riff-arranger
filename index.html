@@ -90,7 +90,6 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .tf button{min-height:36px;padding:0 12px;font-size:14px;border-radius:18px}
 .tf button.on{border-color:var(--c);color:var(--c);background:transparent}
 .cards{margin-top:10px}
-#tf{margin-top:14px}
 .deck{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:stretch}
 .nav{padding:0;font:600 30px/1 Oswald,sans-serif;color:var(--c);min-height:100%}
 .nav:hover{border-color:var(--c)}
@@ -280,6 +279,7 @@ button.lcd{cursor:pointer;min-width:64px}
 .heart.on{color:var(--ac);opacity:1;background:none;border:0}.heart.on svg{fill:currentColor}
 .lsel{display:inline-flex;gap:4px;align-items:center}
 #listSel{max-width:180px}
+#tpoSel{max-width:170px}
 #tip{position:fixed;z-index:14;pointer-events:none;background:var(--ink);color:#0b0909;font:600 12px/1.3 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:5px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
 #sel .rc em b{color:var(--ink);font-weight:600}
@@ -340,8 +340,8 @@ button.lcd{cursor:pointer;min-width:64px}
 </section>
 <main>
   <section>
-    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
-    <div id="binList" class="cards"><div id="deck"></div><div class="tf" id="tf"></div><p class="small" id="binNote"></p><div id="strip"></div></div>
+    <div class="bh"><h2>Riffs</h2><input type="search" id="q" placeholder="Search riffs" aria-label="Search riffs"><select id="tpoSel" aria-label="Filter by tempo" title="Show riffs in a 10 bpm range"></select><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div>
+    <div id="binList" class="cards"><div id="deck"></div><p class="small" id="binNote"></p><div id="strip"></div></div>
   </section>
   <section>
     <div class="bh"><h2>Part</h2></div>
@@ -575,7 +575,7 @@ function wave(r){
   return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/>${pv?.k===r.key?`<clipPath id="pvc"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#pvc)" d="${d}"/>`:''}${tail<.995?`<rect x="${(160*tail).toFixed(2)}" y="0" width="${(160*(1-tail)).toFixed(2)}" height="24"/>`:''}</svg>`;
 }
 const PLAY='<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>',STOP='<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z"/></svg>';
-const bf={q:'',g:'all',sort:'tempo',list:'all'};
+const bf={q:'',t:'all',g:'all',sort:'tempo',list:'all'};
 /* favourites: one Liked bank plus your own playlists (shareable) */
 const isLiked=k=>favs.liked.includes(k);
 const listsOf=k=>favs.lists.filter(l=>l.keys.includes(k));
@@ -606,11 +606,14 @@ function goRiff(k){bk=k;if(pv&&pv.k!==k&&hasA(riffs.get(k))){preview(k)}else ren
 let pv=null;
 function renderBin(){
   const G=tempoGroups(),gi=new Map();G.forEach(g=>g.keys.forEach(k=>gi.set(k,g)));
-  if(bf.g!=='all'&&!G.some(g=>g.name===bf.g))bf.g='all';
-  $('#tf').innerHTML=G.length>1?`<button data-g="all" class="${bf.g==='all'?'on':''}" style="--c:var(--ink)">All ${riffs.size}</button>`+G.map(g=>`<button data-g="${esc(g.name)}" class="${bf.g===g.name?'on':''}" style="--c:${g.no?'var(--mu)':col(g.lo)}">${esc(g.name)} · ${g.keys.length}</button>`).join(''):'';
+  const tb=r=>r.noBpm?'x':String(Math.floor(r.bpm/10)*10);
+  {const inL0=listKeys(bf.list),cnt=new Map();let n=0;for(const r of riffs.values()){if(inL0&&!inL0.has(r.key))continue;n++;const k=tb(r);cnt.set(k,(cnt.get(k)||0)+1)}
+   if(bf.t!=='all'&&!cnt.has(bf.t))bf.t='all';
+   const ks=[...cnt.keys()].sort((a,b)=>(a==='x')-(b==='x')||a-b);
+   $('#tpoSel').innerHTML=`<option value="all">All tempos · ${n}</option>`+ks.map(k=>`<option value="${k}">${k==='x'?'No bpm':k+'–'+(+k+9)+' bpm'} · ${cnt.get(k)}</option>`).join('');$('#tpoSel').value=bf.t}
   const use={};blocks.forEach(b=>use[b.key]=(use[b.key]||0)+1);
   const q=bf.q.trim().toLowerCase();
-  const inL=listKeys(bf.list);let list=[...riffs.values()].filter(r=>(!inL||inL.has(r.key))&&(bf.g==='all'||gi.get(r.key)?.name===bf.g)&&(!q||(r.label+' '+r.file+' '+r.bpm).toLowerCase().includes(q)));
+  const inL=listKeys(bf.list);let list=[...riffs.values()].filter(r=>(!inL||inL.has(r.key))&&(bf.t==='all'||tb(r)===bf.t)&&(!q||(r.label+' '+r.file+' '+r.bpm).toLowerCase().includes(q)));
   const byNum=(a,b)=>(a.num??999)-(b.num??999)||a.label.localeCompare(b.label)||a.bpm-b.bpm;
   list.sort(bf.sort==='num'?byNum:bf.sort==='name'?(a,b)=>a.file.localeCompare(b.file):bf.sort==='use'?(a,b)=>(use[a.key]||0)-(use[b.key]||0)||a.bpm-b.bpm:(a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm||byNum(a,b));
   shown=list.map(r=>r.key);
@@ -1030,7 +1033,7 @@ $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf
   openCtx(r.left,r.bottom+4,it)};
 document.addEventListener('click',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();toggleLike(h.dataset.fav)},true);
 document.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();favMenu(e,h.dataset.fav)},true);
-$('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bf.g=b.dataset.g===bf.g?'all':b.dataset.g;renderBin()});
+$('#tpoSel').onchange=e=>{bf.t=e.target.value;renderBin()};
 
 const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
 lane.addEventListener('click',e=>{const el=e.target.closest('.blk');if(!el){setSel(null);all();return}
