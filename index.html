@@ -1828,16 +1828,16 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
-  {h:'Select a riff',t:tt('Each block on the timeline is a riff, played left to right. Click one to select it. Drag to move it, and right-click it for split, duplicate, tempo and more.','Each block on the timeline is a riff, played left to right. Tap one to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
+  {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
   {h:'Try another riff',t:tt('Roll this dice (or press S) to swap the selected riff for a random one. Orig and Last appear so you can A/B, and holding the dice puts the original back.','Tap this dice to swap the selected riff for a random one. Orig and Last appear so you can A/B, and long-pressing the dice puts the original back.'),el:['#bRnd','#sel .rcnt'],prep:R,done:{click:'#bRnd'}},
   {h:'Pick one yourself',t:tt('⇄ opens Browse so you can choose the replacement. Click ⇄ on the one you want, or ← to go back.','⇄ opens Browse so you can choose the replacement. Tap ⇄ on the one you want, or ← to go back.'),el:['#bSwap'],prep:R,done:{click:'#bSwap'}},
-  {h:'Repeats, lock and mute',t:tt('Along the top: how many times it repeats, lock (keeps it when you roll the big dice), mute, move and remove.','Along the top: how many times it repeats, lock (keeps it when you roll the big dice), mute, move and remove. ⋯ has the rest.'),el:['#bhR','#more2'],prep:R,done:{click:'#bhR button,#more2'}}]},
+  {h:'Lock',t:tt('Lock keeps a riff in place when you roll the big dice. Repeats, mute, move and remove sit beside it.','Lock keeps a riff in place when you roll the big dice. Repeats, mute, move and remove sit beside it, and ⋯ has the rest.'),el:['#bhR','#more2'],prep:R,done:{click:'#bhR button,#more2'}}]},
  {name:'Browse',steps:[
   {h:'Find riffs',t:'Search by name or number, show one tempo range or one player, or just Liked and your playlists.',el:['#bhB'],prep:B,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
   {h:'Like and add',t:tt('The heart adds a riff to Liked (right-click it for playlists). Drag a riff onto the timeline, or click + to add it to the end.','The heart adds a riff to Liked (long-press it for playlists). Tap + to add a riff to the end of the song.'),el:T?['#deck [data-fav]','#deck [data-add]']:['#deck .rc','#tlScroll'],prep:B,done:{ok:s=>blocks.length>s.n}}]},
  {name:'Play and save',steps:[
-  {h:'Transport',t:tt('Play (Space), stop, loop, undo and redo. The big dice rolls a fresh arrangement, and locked riffs stay put.','Play, stop, loop, undo and redo. The big dice rolls a fresh arrangement, and locked riffs stay put.'),el:['#tbar'],prep:shut,done:{click:'#play'}},
+  {h:'The big dice',t:tt('Rolls a fresh arrangement of the whole song. Locked riffs stay put.','Rolls a fresh arrangement of the whole song. Locked riffs stay put.'),el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
   {h:'Songs',t:"Open Songs to see each person's folder, save this track into yours, or share it as a link. The tour puts your track back when it ends, so save after.",el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,pi,si})));
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
