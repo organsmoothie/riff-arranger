@@ -398,11 +398,11 @@ button.lcd{cursor:pointer;min-width:64px}
   .tbar .tmode button:not(.on),.tbar #clickB{display:none}.tbar button.ib{width:36px}.tbar #posNow{width:58px;font-size:12px}.tbar .popw{margin-left:auto}.tbar #go{width:44px}
   #tlInner{height:max(200px,calc(100dvh - var(--peek,58px) - 250px))!important}
 }
-#play2.tplay{display:none}
-@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh #play2.tplay{display:inline-flex;order:9;margin-left:auto;flex:none;width:44px;height:40px}.bh .tplay.on{color:var(--or);border-color:var(--or)}}
-@media (max-width:700px) and (orientation:portrait){.bh #play2.tplay{order:1}.bh .bhc{order:2;flex-basis:100%}}
+.bh button.tplay{display:none}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh button.tplay{display:inline-flex;order:9;flex:none;width:44px;height:40px}.bh #undo2.tplay{margin-left:auto}.bh .tplay.on{color:var(--or);border-color:var(--or)}}
+@media (max-width:700px) and (orientation:portrait){.bh button.tplay{order:1}.bh .bhc{order:2;flex-basis:100%}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){#pane .bh .tabs{display:flex;align-items:center;min-height:44px}#pane .bh .tab{line-height:44px;position:relative;top:-2px}#pane .bh{row-gap:22px}}
-@media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0}}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0;flex-wrap:nowrap}.bh .bhc>*{min-width:0;flex-shrink:1}.bh #undo2.tplay,.bh #redo2.tplay{display:none}.bh #play2.tplay{margin-left:auto}}/* landscape: undo and redo are already in the side strip */
 @media (max-width:700px) and (orientation:portrait){body.shr .top,body.shr .tbar,body.shr .secLane:empty{display:none}body.shr #tlInner{height:var(--shrH,200px)!important}}
 </style></head><body>
 <header class="top">
@@ -447,7 +447,7 @@ button.lcd{cursor:pointer;min-width:64px}
 </div>
 <section class="tl">
   <div class="tlbar">
-    <label class="grid" title="Grid for moving riffs (hold Shift while dragging for 1/16)" data-ic="grid"><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
+    <label class="grid" title="Grid for moving riffs (hold Shift while dragging for 1/16)" data-ic="grid"><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="2">1/2 bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
     <span>Drag riffs to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
     <span id="total" class="stat"></span>
   </div>
@@ -456,7 +456,7 @@ button.lcd{cursor:pointer;min-width:64px}
 </section>
 <main>
   <section id="pane">
-    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
+    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
     <div id="binList" class="cards"><div id="strip" hidden></div><div id="deck"></div><p class="small" id="binNote"></p></div>
     <div id="selWrap">
     <div id="sel" class="cards"></div>
@@ -651,7 +651,7 @@ function renderTL(){
   L.forEach((x,i)=>{if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i));{const b=blocks[i],ch=tchanges(b);ch.forEach(([a,t],j)=>{const z=j+1<ch.length?ch[j+1][0]:x.beats;seg(x.t+bTime(b,a),x.bt+a,z-a,t)})}pe=x.t+x.len;pb=x.bt+x.beats});
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
   $('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
-  $('#undoB').disabled=!undo.length;$('#redoB').disabled=!redo.length;
+  $('#undoB').disabled=$('#undo2').disabled=!undo.length;$('#redoB').disabled=$('#redo2').disabled=!redo.length;
   $('#tlInner').style.width=(end*pps+160)+'px';
   $('#empty').style.display=blocks.length?'none':'grid';
   const nb=Math.round(endBeat/4*100)/100;
@@ -1238,7 +1238,7 @@ function toggle(){
 
 /* ---------- events ---------- */
 $('#play').onclick=toggle;$('#play2').onclick=toggle;
-$('#undoB').onclick=doUndo;$('#redoB').onclick=doRedo;
+$('#undoB').onclick=$('#undo2').onclick=doUndo;$('#redoB').onclick=$('#redo2').onclick=doRedo;
 /* phones: Riffs / Browse is a sheet over the bottom; tap a tab or the handle (or swipe it) to open or close it */
 const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px)';// the sheet layout
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
