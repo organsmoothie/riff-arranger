@@ -1841,17 +1841,17 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
-  {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
+  {h:'Select a riff',t:tt('Click a riff to select it. Right-click for more.','Tap a riff to select it. ⋯ has more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked in. Now press → to move on to the next riff.','Locked in. Now tap → to move on to the next riff.'):ph===1?tt('Keep playing and rolling. Undo steps back through your rolls one at a time, and Orig puts the original back. When you like one, press Lock so the big dice keeps it.','Keep playing and rolling. Undo steps back through your rolls one at a time, and Orig puts the original back. When you like one, tap Lock so the big dice keeps it.'):tt('Press play to hear this riff, then roll the dice (or press S) to try other riffs in this slot.','Tap play to hear this riff, then tap the dice to try other riffs in this slot.')},
+  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Now press → for the next riff.','Locked. Now tap → for the next riff.'):ph===1?'Keep rolling. Undo steps back, Orig restores. Lock the one you like.':tt('Play it, then roll the dice (S) to try others.','Play it, then roll the dice to try others.')},
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel .rcnt':'#none',()=>dph(st.s)===1?'#undoB,#undo2':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],prep:R,done:{ok:s=>sel!==s.sel}},
-  {h:'Choose one in Browse',t:'This time pick its replacement yourself. ⇄ opens Browse for this riff.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
+  {h:'Choose one in Browse',t:'⇄ opens Browse to pick its replacement.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
-  {h:'Find riffs',t:"You're choosing for the riff you just selected. Search by name or number, or show one tempo range, one player, or Liked and your playlists.",el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
-  {h:'Drop it in',t:tt('Step through riffs with ‹ ›, and heart the ones you like to find them later. When you hear the one, click its ⇄ (or double-click it) to drop it into the song. Away from the tour, + adds a riff at the playhead.','Step through riffs with ‹ › or a swipe, and heart the ones you like to find them later. When you hear the one, tap its ⇄ to drop it into the song. Away from the tour, + adds a riff at the playhead.'),el:['#deck .rc','#deck .nav',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:PK,done:{click:'#binList [data-swapin]'}}]},
+  {h:'Find riffs',t:'Search, or filter by tempo, player or playlist.',el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
+  {h:'Drop it in',t:tt('Browse with ‹ ›, heart favourites, then ⇄ drops one in.','Swipe to browse, heart favourites, then ⇄ drops one in.'),el:['#deck .rc','#deck .nav',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:PK,done:{click:'#binList [data-swapin]'}}]},
  {name:'Play and save',steps:[
-  {h:'The big dice',t:tt('Rolls a fresh arrangement of the whole song. Locked riffs stay put.','Rolls a fresh arrangement of the whole song. Locked riffs stay put.'),el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
-  {h:'Songs',t:"Open Songs to see each person's folder, save this track into yours, or share it as a link. The tour puts your track back when it ends, so save after.",el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
+  {h:'The big dice',t:'Rolls a new song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
+  {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
  const TABS={Riffs:'#tabR',Browse:'#tabB'};/* light the tab name so it's clear which box you're in */
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,pi,si})));
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
