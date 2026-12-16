@@ -1833,9 +1833,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Find a riff you like',t:tt('Roll the dice (or press S) to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and holding the dice puts the original back. Press Next when you like what you hear.','Tap the dice to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and long-pressing the dice puts the original back. Tap Next when you like what you hear.'),el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none','#bRnd','#bPlay','#sel .rcnt'],prep:R,done:{ok:()=>false}},
-  {h:'Lock it',t:tt('Happy with it? Lock it so the big dice keeps it. Repeats, mute, move and remove sit beside the lock.','Happy with it? Lock it so the big dice keeps it. Repeats, mute, move and remove sit beside the lock, and ⋯ has the rest.'),el:['#bLock',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bLock'}},
-  {h:'Next riff',t:tt('Press → (or the arrow key) to move on to the next riff in the song.','Tap → to move on to the next riff in the song.'),el:['#bR',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{ok:s=>sel!==s.sel}},
+  {h:'Find a riff you like',t:tt('Roll the dice (or press S) to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and holding the dice puts the original back. When you like one, press Lock so the big dice keeps it, then → to move on to the next riff.','Tap the dice to try riffs in this slot, and play to hear them. Orig and Last let you A/B; long-press the dice to undo. Like one? Tap Lock, then → for the next riff.'),el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none','#bRnd','#bPlay','#sel .rcnt','#bLock','#bR'],prep:R,done:{ok:s=>sel!==s.sel}},
   {h:'Choose one in Browse',t:'This time pick its replacement yourself. ⇄ opens Browse for this riff.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
   {h:'Find riffs',t:"You're choosing for the riff you just selected. Search by name or number, or show one tempo range, one player, or Liked and your playlists.",el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
@@ -1870,7 +1868,9 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   const below=vh-a.b-m,above=a.y-m;let top;
   if(below>=ch+m)top=a.b+m;else if(above>=ch+m)top=a.y-ch-m;else{/* holes far apart (e.g. a riff on the timeline and a button in the sheet): use the biggest free band between them */
    const ys=main.map(r=>[r.y,r.b]).sort((p,q)=>p[0]-q[0]);let y0=0,best=null;for(const [t,bm] of ys.concat([[vh,vh]])){if(t-y0>(best?best[1]-best[0]:0))best=[y0,t];y0=Math.max(y0,bm)}
-   top=best&&best[1]-best[0]>=ch+m*2?best[0]+(best[1]-best[0]-ch)/2:(a.y+a.b)/2>vh/2?m:vh-ch-m}
+   if(best&&best[1]-best[0]>=ch+m*2)top=best[0]+(best[1]-best[0]-ch)/2;else{/* nowhere clear: top or bottom, whichever hides less of the lit areas */
+    const cov=y=>main.reduce((n,r)=>n+Math.max(0,Math.min(r.b,y+ch)-Math.max(r.y,y))*Math.max(0,Math.min(r.r,Math.min(Math.max(m,a.x),vw-cw-m)+cw)-Math.max(r.x,Math.min(Math.max(m,a.x),vw-cw-m))),0);
+    top=cov(m)<=cov(vh-ch-m)?m:vh-ch-m}}
   cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px'};
  const go=(n,dir)=>{clearTimeout(adv);adv=0;cd.classList.remove('did');
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
