@@ -877,12 +877,13 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].ke
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
 const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps:1,locked:false},p=planPlace([],phNow(),opt.grid,r.bpm,rlen(r));place([b],p,true);setSel(b.id);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save()};
 
-const sheet={open(){},quiet:false};// phones: opens the Riffs / Browse sheet (set up with the events)
+const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
+{let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
 function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
   if(rpl&&(ms.size!==rpl.length||!rpl.every(id=>ms.has(id))))rpl=null;
-  if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch'&&!sheet.quiet)sheet.open()}renderSel.last=sel;
+  if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
@@ -1585,7 +1586,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(e.clientX>r.right-z)v=Math.min(1,(e.clientX-(r.right-z))/z)*16;else if(e.clientX<r.left+z)v=-Math.min(1,((r.left+z)-e.clientX)/z)*16;
    if(v){const s0=sc.scrollLeft;sc.scrollLeft+=v;if(sc.scrollLeft!==s0){if(dg?.on)dgUpd();else if(eg?.on)egUpd(e);else if(mq?.on)mqUpd(e)}}asR=requestAnimationFrame(asTick)};
  const asGo=e=>{asE=e;if(!asR)asR=requestAnimationFrame(asTick)};
- lane.addEventListener('pointermove',e=>{if(pend&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>8)unpend();if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
+ lane.addEventListener('pointermove',e=>{if(pend&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>12)unpend();if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
    if(eg){if(!eg.on&&Math.abs(e.clientX-eg.cx)>=3)lane.classList.add('drg');egUpd(e);if(eg.on)asGo(e);return}
    if(mq){if(!mq.on){if(Math.hypot(e.clientX-mq.cx,e.clientY-mq.y)<5)return;mq.on=true;try{lane.setPointerCapture(mq.pid)}catch(_){}}mqUpd(e);asGo(e);return}
    if(!dg){const ge=e.target.closest?.('.eg');edgeShow(e.buttons||e.altKey?null:ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&!dg.touch&&Math.abs(dx)<5)return;
