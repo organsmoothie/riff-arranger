@@ -1855,10 +1855,10 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
-  {h:'Select a riff',t:tt('Click a riff to select it. Right-click for more.','Tap a riff to select it. ⋯ has more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
+  {h:'Select a riff',t:tt('Click the first riff to select it. Right-click for more.','Tap the first riff to select it. ⋯ has more.'),el:[()=>blocks[0]?'.blk[data-id="'+blocks[0].id+'"]':'#tlScroll'],at:'right',prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Now press → for the next riff.','Locked. Now tap → for the next riff.'):ph===1?'Keep rolling. Undo steps back, Orig restores. Lock the one you like.':tt('Play it, then roll the dice (S) to try others.','Play it, then roll the dice to try others.')},
-   el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel .rcnt':'#none',()=>dph(st.s)===1?'#undoB,#undo2':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],prep:R,done:{ok:s=>sel!==s.sel}},
+  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Now press → for the next riff.','Locked. Now tap → for the next riff.'):ph===1?'Keep rolling. Heart the ones you like, and lock the one you want to use. Undo steps back.':tt('Play it, then roll the dice (S) to try others.','Play it, then roll the dice to try others.')},
+   el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel [data-fav]':'#none',()=>dph(st.s)===1?'#undoB,#undo2':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}},
   {h:'Choose one in Browse',t:'⇄ opens Browse to pick its replacement.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
   {h:'Find riffs',t:'Search, or filter by tempo, player or playlist.',el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
@@ -1897,7 +1897,9 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    if(best&&best[1]-best[0]>=ch+m*2)top=best[0]+(best[1]-best[0]-ch)/2;else{/* nowhere clear: top or bottom, whichever hides less of the lit areas */
     const cov=y=>main.reduce((n,r)=>n+Math.max(0,Math.min(r.b,y+ch)-Math.max(r.y,y))*Math.max(0,Math.min(r.r,Math.min(Math.max(m,a.x),vw-cw-m)+cw)-Math.max(r.x,Math.min(Math.max(m,a.x),vw-cw-m))),0);
     top=cov(m)<=cov(vh-ch-m)?m:vh-ch-m}}
-  cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px'};
+  cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px';
+  /* 'right': sit beside the first lit thing (the selected riff), so the Riffs box below stays in view */
+  cd.style.width='';if(st.at==='right'&&main.length){const es=st.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=es.find(e=>e.matches('.blk'))||es[0];if(e0){const r=e0.getBoundingClientRect(),l=r.right+m+4,w=Math.min(340,vw-l-m);if(w>=190){cd.style.width=w+'px';cd.style.left=Math.round(l)+'px';cd.style.top=Math.round(Math.max(m,Math.min(r.top,vh-cd.offsetHeight-m)))+'px'}}}};
  const go=(n,dir)=>{clearTimeout(adv);adv=0;cd.classList.remove('did');
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end();if(n<0)n=0;
