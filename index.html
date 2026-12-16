@@ -410,7 +410,7 @@ button.lcd{cursor:pointer;min-width:64px}
   body{padding-right:0}
   .tbar{position:sticky;top:0;bottom:auto;left:auto;right:auto;width:auto;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:4px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));border-left:0;border-bottom:1px solid #000;box-shadow:0 2px 0 #0b0909}
   .tbar .tmode button:not(.on),.tbar #clickB{display:none}.tbar button.ib{width:36px}.tbar #posNow{width:58px;font-size:12px}.tbar .popw{margin-left:auto}.tbar #go{width:44px}
-  #tlInner{height:max(200px,calc(100dvh - var(--peek,58px) - 250px))!important}
+  #tlInner{height:max(200px,calc(100dvh - var(--peek,58px) - 200px))!important}
 }
 .bh button.tplay{display:none}.bh #more2.off{display:none!important}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh button.tplay{display:inline-flex;order:9;flex:none;width:44px;height:40px}.bh #undo2.tplay{margin-left:auto}.bh .tplay.on{color:var(--or);border-color:var(--or)}}
@@ -426,6 +426,12 @@ button.lcd{cursor:pointer;min-width:64px}
 #tourCard .row{display:flex;gap:8px;align-items:center}#tourCard .dots{flex:1;display:flex;gap:5px}#tourCard .dots i{width:7px;height:7px;border-radius:50%;background:var(--ln)}#tourCard .dots i.on{background:var(--or)}
 #tourCard button{width:auto;margin:0;padding:0 14px}@media(max-width:700px),(pointer:coarse) and (max-height:520px){#tourCard{padding:10px 14px}#tourCard h2{font-size:17px;margin-bottom:4px}#tourCard p{font-size:13px;margin-bottom:8px}}#tourCard #tourSkip{border:0;background:none;color:var(--mu);padding:0 6px}
 .khb{display:flex;gap:4px}#askTour{font:600 16px Inter,sans-serif;color:var(--mu)}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){/* phones: no transport bar */
+  :root{--sw:0px}body{padding-right:0}.tbar{display:none!important}
+  .tlbar #total,.tlbar #tlHelp{display:none}.tlbar>span.popw{display:inline-flex;margin-left:auto;grid-column:auto}.tlbar{position:relative;z-index:30}.tlbar #go{width:52px;min-height:36px;height:36px}.tlbar #go svg{width:24px;height:24px}.tlbar #rndPop{max-height:calc(100dvh - 140px - var(--peek,58px));overflow-y:auto}
+  .bh .tmode{order:1;margin-left:auto;display:inline-flex;gap:0}.bh .tmode button{width:44px;height:40px;flex:none}.bh .tmode button:not(.on){display:none}
+  .bh #undo2.tplay,.bh #redo2.tplay{display:inline-flex;margin-left:0}}
+@media (pointer:fine){.bh .tmode{display:none}.bh #undo2.tplay{margin-left:auto}}
 </style></head><body>
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
@@ -1309,7 +1315,9 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
  const pm=matchMedia('(max-width:700px)'),mn=$('main'),tl=document.querySelector('section.tl');
  const place=()=>{const up=false;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
- const vars=()=>{place();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px')};// same space below the tab row as above it, clear of the phone's home bar
+ const tlb=document.querySelector('.tlbar'),pw=$('#go').closest('.popw'),pwHome=pw.parentNode,tm=$('#tmode'),tmHome=tm.parentNode,tmNext=tm.nextSibling;
+ const moveBits=()=>{if(mm.matches){if(pw.parentNode!==tlb)tlb.appendChild(pw);if(tm.parentNode!==bh)bh.insertBefore(tm,$('#undo2'))}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
+ const vars=()=>{place();moveBits();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px')};// same space below the tab row as above it, clear of the phone's home bar
  const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
  pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
  let sy=null;pn.addEventListener('pointerdown',e=>{if(mm.matches&&(e.target===pn||(e.target.closest('.bh')&&!e.target.closest('button,input,select,.tab'))))sy=e.clientY});
@@ -1461,9 +1469,10 @@ function blkMenu(id,mx,my){{
   if(idx[0]>0)it.push(['Move left','Alt ←',()=>nudge(-1)]);
   if(idx.at(-1)<blocks.length-1)it.push(['Move right','Alt →',()=>nudge(1)]);
   it.push(null,['Remove'+n,'Delete',delSel]);
+  if(matchMedia(PHONE).matches)it.unshift([opt.loop?'Loop: on':'Loop: off','',()=>$('#loopB').click()],[opt.click?'Metronome: on':'Metronome: off','',()=>$('#clickB').click()],null);
   openCtx(mx,my,it);
 }}
-$('#more2').addEventListener('click',e=>{e.stopPropagation();{const cs=ms.size>1&&curSec();if(cs){const r=e.currentTarget.getBoundingClientRect();return secMenu(cs.k,r.right,r.bottom+6)}}const id=ms.has(sel)?sel:firstSel();if(id==null){toast('Tap a riff on the timeline first');return}const r=e.currentTarget.getBoundingClientRect();blkMenu(id,r.right,r.bottom+6)});
+$('#more2').addEventListener('click',e=>{e.stopPropagation();{const cs=ms.size>1&&curSec();if(cs){const r=e.currentTarget.getBoundingClientRect();return secMenu(cs.k,r.right,r.bottom+6)}}const id=ms.has(sel)?sel:firstSel();if(id==null){const r=e.currentTarget.getBoundingClientRect();return openCtx(r.right,r.bottom+6,[[opt.loop?'Loop: on':'Loop: off','',()=>$('#loopB').click()],[opt.click?'Metronome: on':'Metronome: off','',()=>$('#clickB').click()]])}const r=e.currentTarget.getBoundingClientRect();blkMenu(id,r.right,r.bottom+6)});
 $('#binList').addEventListener('contextmenu',e=>{const r=e.target.closest('.rc,[data-go]');if(!r)return;e.preventDefault();const k=r.dataset.k||r.dataset.go,j=lastSelIdx(),it=[];
   if(hasA(riffs.get(k)))it.push([pv?.k===k?'Stop preview':'Preview','',()=>preview(k)]);
   if(j>=0)it.push(['Add after selection','',()=>insert(k,j+1)]);it.push(['Add to end','',()=>insert(k,blocks.length)]);it.push(['Add at start','',()=>insert(k,0)]);
