@@ -2320,11 +2320,11 @@ function pfRun(){
   const bp=shown.filter(k=>k!==bk);if(bp.length)diceFill('b',bp,browsePick,t>1?2:1).forEach(lazy);
   const i=shown.indexOf(bk),w=t>1?3:1;if(i>=0)for(let d=1;d<=w;d++){lazy(shown[i+d]);lazy(shown[i-d])}
   want.slice(0,8).forEach(r=>gdNeed(r,true));
-  if(t>1)pfAsk();
+  if(t>1)pfAsk();else if(GD.cfg.pre===true)pfFill();// iPhone: only after a manual yes from the Drive menu
 }
 async function pfFill(){
   if(pfF.on)return;pfF.on=true;let fails=0;
-  try{while(fails<3&&netTier()>1&&GD.cfg.pre===true&&!document.hidden&&!GD.busy){
+  try{while(fails<3&&netTier()>0&&GD.cfg.pre===true&&!document.hidden&&!GD.busy){
     const est=await navigator.storage?.estimate?.().catch(()=>null);if(est?.quota&&est.usage>est.quota*.8)break;// leave room on the device
     let r=null;for(const k of [...shown,...riffs.keys()]){const x=riffs.get(k);if(x?.lazy?.startsWith('gd:')&&!gdHave.has(x.lazy.slice(3))&&pfOkd(x.lazy.slice(3))&&!pfF.bad.has(k)&&!x._ld){r=x;break}}
     if(!r)break;const id=r.lazy.slice(3);
@@ -2486,9 +2486,9 @@ gdBtn.onclick=e=>{const r=gdBtn.getBoundingClientRect();gdBtn.dispatchEvent(new 
 };
 gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   const f=GD.cfg.folders,items=[];
-  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);{const [n,m]=pfCount(),mi=pfMissing(),no=mi.filter(id=>!pfOkd(id));if(m&&netTier()>1){
-  if(GD.cfg.pre!==true&&mi.length)items.push(['Save riffs on this device ('+mi.length+(pfSize(mi)?', '+pfSize(mi):'')+')','',()=>{GD.cfg.pre=true;pfOk(mi);pfFill();toast('Saving riffs in the background')}]);
-  else if(GD.cfg.pre===true&&no.length)items.push(['Download '+no.length+' new riff'+(no.length>1?'s':'')+(pfSize(no)?' ('+pfSize(no)+')':''),'',()=>{pfOk(no);pfFill();toast('Downloading in the background')}]);
+  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);{const [n,m]=pfCount(),mi=pfMissing(),no=mi.filter(id=>!pfOkd(id));if(m&&netTier()>0){const wf=netTier()<2?' on Wi-Fi':'';
+  if(GD.cfg.pre!==true&&mi.length)items.push(['Save riffs on this device'+wf+' ('+mi.length+(pfSize(mi)?', '+pfSize(mi):'')+')','',()=>{GD.cfg.pre=true;pfOk(mi);pfFill();toast('Saving riffs in the background')}]);
+  else if(GD.cfg.pre===true&&no.length)items.push(['Download '+no.length+' new riff'+(no.length>1?'s':'')+wf+(pfSize(no)?' ('+pfSize(no)+')':''),'',()=>{pfOk(no);pfFill();toast('Downloading in the background')}]);
   if(GD.cfg.pre===true&&mi.length>no.length)items.push(['Pause saving riffs ('+n+'/'+m+' saved)','',()=>{GD.cfg.pre=false;gdSave();toast('Paused. Riffs load when you play them')}]);
   if(!mi.length)items.push(['All '+m+' riffs saved on this device','',()=>{}])}const cl=pfClearable();if(cl.length)items.push(['Clear downloaded riffs ('+cl.length+(pfSize(cl)?', '+pfSize(cl):'')+')','',()=>confirmBox('Clear downloaded riffs?',cl.length+' riff'+(cl.length>1?'s':'')+(pfSize(cl)?', '+pfSize(cl):'')+' come off this device. They stay in the Browse list and download again when you play them. Riffs in the current song are kept. Saving all riffs is turned off until you turn it on again.','Clear',pfClear)])}items.push(['Add a Drive folder','',gdAddFolder])}
   if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
