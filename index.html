@@ -1451,7 +1451,8 @@ $('#ruler').addEventListener('contextmenu',rulerMenu);
  L.addEventListener('contextmenu',e=>{const g=e.target.closest('.sg');if(!g)return;e.preventDefault();const k=+g.dataset.si,s=secSpans()[k];if(!s)return;const B=bAt(e,opt.grid),cut=B>s.s+1e-6&&B<s.e-1e-6,PB=r4(beatAt(phNow()).beat),pcut=PB>s.s+1e-3&&PB<s.e-1e-3;
    openCtx(e.clientX,e.clientY,[['Select section','',()=>selectSection(k)],['Play section','',()=>play(tAtBeat(s.s))],['Rename section…','N',()=>{selectSection(k);sectionSel()}],['Duplicate section','',()=>{selectSection(k);dupSel()}],['Set length…','',()=>{const o=secLenOf(k);if(o)ask('Section length','How many bars '+s.b.sec+' lasts. Only the section bar changes; the riffs stay as they are.',rx(o.beats/4),v=>setSecLen(k,parseFloat(v)))}],cut&&['Split here','Alt+click',()=>secSplit(k,B)],pcut&&['Split at playhead','',()=>secSplit(k,PB)],null,['Remove section marker','',()=>{push();secDrop(s.b);all();save()}]].filter(x=>x!==false))});
 }
-$('#ruler').addEventListener('click',e=>{const x=e.clientX-inner.getBoundingClientRect().left;cursor=Math.max(0,x/pps);if(playing)play(cursor);else renderTL()});
+$('#ruler').addEventListener('click',e=>{const x=e.clientX-inner.getBoundingClientRect().left,g=gridOf(e);cursor=Math.max(0,tAtBeat(Math.max(0,Math.round(beatAt(Math.max(0,x/pps)).beat/g)*g)));// the playhead snaps to the grid (Shift = 1/16)
+  if(playing)play(cursor);else renderTL()});
 
 const dz=$('#drop');let dzT;
 document.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();dz.style.display='grid';clearTimeout(dzT);dzT=setTimeout(()=>dz.style.display='none',300)});
