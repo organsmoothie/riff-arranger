@@ -71,7 +71,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
 .tl{position:relative;overflow:hidden}
-#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk.on{touch-action:none}}
+#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
 #tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
 #tlGrip::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ln);transition:background .15s,width .15s,margin .15s}
 main.up+.tl #tlGrip{top:0;bottom:auto}main.up+.tl #tlGrip::after{bottom:auto;top:3px}main.up+.tl #tlGrip:hover::after,main.up+.tl #tlGrip.on::after{top:0}
@@ -411,7 +411,7 @@ button.lcd{cursor:pointer;min-width:64px}
   .tbar .tmode button:not(.on),.tbar #clickB{display:none}.tbar button.ib{width:36px}.tbar #posNow{width:58px;font-size:12px}.tbar .popw{margin-left:auto}.tbar #go{width:44px}
   #tlInner{height:max(200px,calc(100dvh - var(--peek,58px) - 250px))!important}
 }
-.bh button.tplay{display:none}
+.bh button.tplay{display:none}.bh #more2.off{display:none!important}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh button.tplay{display:inline-flex;order:9;flex:none;width:44px;height:40px}.bh #undo2.tplay{margin-left:auto}.bh .tplay.on{color:var(--or);border-color:var(--or)}}
 @media (max-width:700px) and (orientation:portrait){.bh button.tplay{order:1}.bh .bhc{order:2;flex-basis:100%}.bh #bhR{justify-content:space-between;flex-wrap:nowrap;gap:8px}.bh #bhR>button{flex:1 1 0;min-width:0;padding:0}}/* edge to edge, in line with the side arrows and the play button */
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){#pane .bh .tabs{display:flex;align-items:center;min-height:44px}#pane .bh .tab{line-height:44px;position:relative;top:-2px}#pane .bh{row-gap:22px}}
@@ -477,7 +477,7 @@ button.lcd{cursor:pointer;min-width:64px}
 </section>
 <main>
   <section id="pane">
-    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
+    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><button id="more2" class="ib tplay" data-ic="more" aria-label="More options for this riff" aria-haspopup="menu" title="More: split, duplicate, tempo…"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
     <div id="binList" class="cards"><div id="strip" hidden></div><div id="deck"></div><p class="small" id="binNote"></p></div>
     <div id="selWrap">
     <div id="sel" class="cards"></div>
@@ -521,7 +521,7 @@ let songNotes='';
 const LS='riffArranger.v1';
 const noteWrap=document.getElementById('selNoteWrap');
 let favs={liked:[],lists:[]};
-const ICONS={sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',play:'<path class="f" d="M7 4.5v15l12.5-7.5z"/>',pause:'<path class="f" d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>',stop:'<path class="f" d="M5.5 5.5h13v13h-13z"/>',
+const ICONS={more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',play:'<path class="f" d="M7 4.5v15l12.5-7.5z"/>',pause:'<path class="f" d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>',stop:'<path class="f" d="M5.5 5.5h13v13h-13z"/>',
  loop:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/>',
  metro:'<path d="M9.5 3h5l4 18h-13z"/><path d="M12 16l6.5-10"/><path d="M6 17h12"/>',
  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
@@ -877,7 +877,7 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].ke
 const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 
 const sheet={open(){}};// phones: opens the Riffs / Browse sheet (set up with the events)
-function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
+function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
   if(rpl&&(ms.size!==rpl.length||!rpl.every(id=>ms.has(id))))rpl=null;
@@ -1430,13 +1430,14 @@ addEventListener('blur',closeCtx);$('#tlScroll').addEventListener('scroll',close
 lane.addEventListener('contextmenu',e=>{
   e.preventDefault();const el=e.target.closest('.blk');
   if(!el){const t=tAt(e),ti=tempoAt(t),it=[];if(ti>=0)it.push(['Add tempo change here…','',()=>tempoFrom(ti)]);if(clip.length)it.push(['Paste at end','Ctrl V',()=>pasteAt(blocks.length,clip)]);if(blocks.length)it.push(['Select all','Ctrl A',()=>{ms=new Set(blocks.map(b=>b.id));sel=blocks.at(-1).id;anchor=blocks[0].id;all()}]);it.push(['Randomise','R',randomise]);openCtx(e.clientX,e.clientY,it);return}
-  const id=+el.dataset.id,phT=phNow(),ci=blocks.findIndex(b=>b.id===id),cL=layout().L[ci],phIn=cL&&phT>cL.t+1e-3&&phT<cL.t+cL.len-1e-3;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
+  blkMenu(+el.dataset.id,e.clientX,e.clientY)});
+function blkMenu(id,mx,my){{
+  const phT=phNow(),ci=blocks.findIndex(b=>b.id===id),cL=layout().L[ci],phIn=cL&&phT>cL.t+1e-3&&phT<cL.t+cL.len-1e-3;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
   const sb=selBlocks(),one=sb.length===1,lk=sb.every(b=>b.locked),n=sb.length>1?` ${sb.length} riffs`:'';
   const idx=blocks.map((b,i)=>ms.has(b.id)?i:-1).filter(i=>i>=0);
   const it=[['Play from here','Enter',()=>play(startOf(firstSel()))],null,
     ['Copy'+n,'Ctrl C',copySel],['Cut'+n,'Ctrl X',()=>{copySel();delSel()}]];
   if(clip.length)it.push(['Paste after','Ctrl V',paste]);
-  {const cx=e.clientX,c=cutAt(cx,opt.grid);if(c.ok&&c.i===ci)it.push(['Split here','Alt+click',()=>splitAt(cx,opt.grid)])}
   if(phIn)it.push(['Split at playhead','',()=>{if(!playing)cursor=phT;splitAt(inner.getBoundingClientRect().left+phT*pps,1/256)}]);
   it.push(['Duplicate'+n,'Ctrl D',dupSel],['Consolidate'+(n?'':' (bake trims)'),'Ctrl J',consolidate],null,['More repeats','+',()=>reps(1)]);
   if(sb.some(b=>b.reps>1))it.push(['Fewer repeats','−',()=>reps(-1)]);
@@ -1448,8 +1449,9 @@ lane.addEventListener('contextmenu',e=>{
   if(idx[0]>0)it.push(['Move left','Alt ←',()=>nudge(-1)]);
   if(idx.at(-1)<blocks.length-1)it.push(['Move right','Alt →',()=>nudge(1)]);
   it.push(null,['Remove'+n,'Delete',delSel]);
-  openCtx(e.clientX,e.clientY,it);
-});
+  openCtx(mx,my,it);
+}}
+$('#more2').addEventListener('click',e=>{e.stopPropagation();const id=ms.has(sel)?sel:firstSel();if(id==null){toast('Tap a riff on the timeline first');return}const r=e.currentTarget.getBoundingClientRect();blkMenu(id,r.right,r.bottom+6)});
 $('#binList').addEventListener('contextmenu',e=>{const r=e.target.closest('.rc,[data-go]');if(!r)return;e.preventDefault();const k=r.dataset.k||r.dataset.go,j=lastSelIdx(),it=[];
   if(hasA(riffs.get(k)))it.push([pv?.k===k?'Stop preview':'Preview','',()=>preview(k)]);
   if(j>=0)it.push(['Add after selection','',()=>insert(k,j+1)]);it.push(['Add to end','',()=>insert(k,blocks.length)]);it.push(['Add at start','',()=>insert(k,0)]);
@@ -1541,7 +1543,20 @@ const dTip=document.createElement('div');dTip.id='dTip';document.body.appendChil
 function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textContent=t;dTip.style.left=x+'px';dTip.style.top=(y-(lastPT==='mouse'?34:64))+'px';dTip.style.display='block'}
 {let dg=null,moved=false,eg=null,mq=null,asE=null,asR=0;
  const sc=$('#tlScroll');
+ /* touch, Move mode: a swipe always scrolls; holding still for a moment picks up the riff (or the selected riff's edge) under the finger */
+ let pend=null,held=false;const unpend=()=>{if(pend){clearTimeout(pend.h);pend=null}};
+ lane.addEventListener('touchmove',e=>{if(held)e.preventDefault()},{passive:false});
+ const pickUp=()=>{const p=pend;pend=null;if(!p)return;held=true;buzz(18);
+   if(p.h2){eg=edgeGrab(p.h2,p.ev);eg.sl0=sc.scrollLeft;try{lane.setPointerCapture(p.pid)}catch(_){}lane.querySelector(`.blk[data-id="${blocks[p.h2.i]?.id}"]`)?.classList.add('held');return}
+   const id=p.id;if(!blocks.some(b=>b.id===id))return;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
+   const lay=layout().L,grp=ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
+   const els=grp.map(b=>({el:lane.querySelector(`.blk[data-id="${b.id}"]`),t:lay[blocks.indexOf(b)].t}));
+   dg={grp,els,el:els.find(o=>o.el)?.el,x:p.x,sl0:sc.scrollLeft,t0:els[0].t,on:false,pid:p.pid,p:null,touch:true};
+   try{lane.setPointerCapture(p.pid)}catch(_){}els.forEach(o=>o.el?.classList.add('held'))};
  lane.addEventListener('pointerdown',e=>{moved=false;const md=tMode(e);
+   if(e.pointerType==='touch'&&md==='move'&&!e.button){if(held)return;if(pend){unpend();return}// a second finger is a pinch
+     const ge=e.target.closest('.eg'),h=ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e),el=e.target.closest('.blk');
+     if(!(h&&h.i>=0)&&!el)return;pend={x:e.clientX,y:e.clientY,pid:e.pointerId,id:el?+el.dataset.id:null,h2:h&&h.i>=0?h:null,ev:{clientX:e.clientX,clientY:e.clientY,pointerType:'touch',shiftKey:false},h:setTimeout(pickUp,450)};return}
    if(((e.altKey&&e.pointerType!=='touch')||md==='cut')&&!e.button){e.preventDefault();if(splitAt(e.clientX,gridOf(e))){moved=true;buzz(14);if(md==='cut'){setTMode('move');save()}}if(md!=='cut')cutShow(true,e.shiftKey);return}// the cut tool is one-shot: back to Move after a cut
    if(!e.button&&md!=='sel'){const ge=e.target.closest('.eg'),h=ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e);if(h&&h.i>=0){e.preventDefault();eg=edgeGrab(h,e);eg.sl0=sc.scrollLeft;try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');
    if((!el||md==='sel')&&!e.button&&(e.pointerType!=='touch'||md==='sel')){mq={x:e.clientX-inner.getBoundingClientRect().left,cx:e.clientX,y:e.clientY,base:e.shiftKey||e.ctrlKey||e.metaKey||md==='sel'?new Set(ms):new Set(),on:false,pid:e.pointerId};return}
@@ -1568,16 +1583,16 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(e.clientX>r.right-z)v=Math.min(1,(e.clientX-(r.right-z))/z)*16;else if(e.clientX<r.left+z)v=-Math.min(1,((r.left+z)-e.clientX)/z)*16;
    if(v){const s0=sc.scrollLeft;sc.scrollLeft+=v;if(sc.scrollLeft!==s0){if(dg?.on)dgUpd();else if(eg?.on)egUpd(e);else if(mq?.on)mqUpd(e)}}asR=requestAnimationFrame(asTick)};
  const asGo=e=>{asE=e;if(!asR)asR=requestAnimationFrame(asTick)};
- lane.addEventListener('pointermove',e=>{if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
+ lane.addEventListener('pointermove',e=>{if(pend&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>8)unpend();if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
    if(eg){if(!eg.on&&Math.abs(e.clientX-eg.cx)>=3)lane.classList.add('drg');egUpd(e);if(eg.on)asGo(e);return}
    if(mq){if(!mq.on){if(Math.hypot(e.clientX-mq.cx,e.clientY-mq.y)<5)return;mq.on=true;try{lane.setPointerCapture(mq.pid)}catch(_){}}mqUpd(e);asGo(e);return}
-   if(!dg){const ge=e.target.closest?.('.eg');edgeShow(e.buttons||e.altKey?null:ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&Math.abs(dx)<5)return;
+   if(!dg){const ge=e.target.closest?.('.eg');edgeShow(e.buttons||e.altKey?null:ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&!dg.touch&&Math.abs(dx)<5)return;
    if(!dg.on){dg.on=true;try{dg.el.setPointerCapture(dg.pid)}catch(_){}dg.gh=dg.els.filter(o=>o.el).map(o=>{const g=o.el.cloneNode(true);g.classList.remove('on','mv');g.classList.add('ghost');g.removeAttribute('data-id');g.style.display='none';lane.appendChild(g);return g});dg.els.forEach(o=>o.el?.classList.add('mv'))}
    Object.assign(dg,{cx:e.clientX,cy:e.clientY,g:gridOf(e),ctrl:e.ctrlKey||e.metaKey});dgUpd();asGo(e)});
  const dgKey=e=>{if(!dg||!dg.on||(e.key!=='Control'&&e.key!=='Meta'))return;e.preventDefault();dg.ctrl=e.type==='keydown';dgUpd()};
  addEventListener('keydown',dgKey,true);addEventListener('keyup',dgKey,true);
  lane.addEventListener('pointerleave',()=>{if(!eg)edgeShow(null)});
- const end=()=>{asE=null;tipAt();lane.classList.remove('drg');if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
+ const end=()=>{unpend();if(held){held=false;moved=true;lane.querySelectorAll('.blk.held').forEach(x=>x.classList.remove('held'))}asE=null;tipAt();lane.classList.remove('drg');if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
    if(d.ctrl&&d.p){const cp=d.grp.map((b,k)=>{const c={...bdata(b),id:nid++,locked:false};delete c.sx;if(!k)delete c.gap;return c});{// insert the copies; whatever they land on moves forward to sit right after them, keeping the gaps after it
      const L0=layout().L,nx=blocks[d.p.j],nxStart=nx?L0[d.p.j].bt:0;push();blocks.splice(d.p.j,0,...cp);setGap(cp[0],d.p.gap);
      if(nx){const L2=layout().L,e=L2[d.p.j+cp.length-1];setGap(nx,Math.max(0,nxStart-(e.bt+e.beats)))}}ms=new Set(cp.map(b=>b.id));sel=cp.at(-1).id;anchor=cp[0].id;if(!playing)cursor=startOf(cp[0].id);all();save();toast('Duplicated '+cp.length+' riff'+(cp.length>1?'s':''));return}
@@ -1813,10 +1828,10 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const P=[
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Each block on the timeline is a riff, played left to right. Click one to select it.','Each block on the timeline is a riff, played left to right. Tap one to select it.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}},
-  {h:'Move it',t:tt('Drag a riff to a new spot. It snaps to the grid (hold Shift for 1/16). Ctrl-drag makes a copy.','Drag the selected riff to a new spot. It snaps to the grid.'),el:['#tlScroll'],prep:shut,done:{ok:s=>bstr()!==s.b}},
-  {h:'Trim or loop it',t:tt('Drag the right edge of a riff. Shorter trims it, longer loops it.','Drag the right edge of a riff. Shorter trims it, longer loops it.'),el:['#tlScroll'],prep:shut,done:{ok:s=>bstr()!==s.b}},
+  {h:'Move it',t:tt('Drag a riff to a new spot. It snaps to the grid (hold Shift for 1/16). Ctrl-drag makes a copy.','Hold a riff until it buzzes and lifts, then drag it to a new spot. It snaps to the grid.'),el:['#tlScroll'],prep:shut,done:{ok:s=>bstr()!==s.b}},
+  {h:'Trim or loop it',t:tt('Drag the right edge of a riff. Shorter trims it, longer loops it.','Hold the right edge of the selected riff until it buzzes, then drag. Shorter trims it, longer loops it.'),el:['#tlScroll'],prep:shut,done:{ok:s=>bstr()!==s.b}},
   {h:'Move the playhead',t:'Tap the ruler (the bar numbers) partway into a riff. The playhead jumps there, and that is where the split will go.',el:['#ruler'],prep:shut,skipIf:()=>!T,done:{ok:s=>{const {L}=layout();return cursor!==s.c&&L.some(c=>c&&cursor>c.t+1e-3&&cursor<c.t+c.len-1e-3)}}},
-  {h:'Split it',t:tt('Hold Alt and click a riff to cut it in two on the grid.','Now long-press that riff and choose Split at playhead to cut it in two.'),el:['#tlScroll'],prep:shut,done:{ok:s=>blocks.length>s.n}},
+  {h:'Split it',t:tt('Hold Alt and click a riff to cut it in two on the grid.','Now tap ⋯ next to play, at the top of the Riffs box, and choose Split at playhead.'),el:T?['#more2']:['#tlScroll'],prep:shut,done:{ok:s=>blocks.length>s.n}},
   {h:'Change the tempo',t:tt('Right-click the ruler (the bar numbers) to add a tempo change from that point.','Long-press the ruler (the bar numbers) to add a tempo change from that point.'),el:['#ruler'],prep:shut,done:{ok:s=>tstr0()!==s.t}},
   {h:'Name a section',t:tt('Select some riffs (drag a box round them), then press N or click the line above the ruler to name them as a section, like Verse.','Select some riffs, then tap the line above the ruler to name them as a section, like Verse.'),el:['#secLane'],prep:shut,done:{ok:s=>sstr()!==s.s}}]},
  {name:'Riffs',steps:[
@@ -2060,8 +2075,8 @@ async function pumpRB(){
 {let lp=null,lastCtx=0,swallow=false,lpAt=0;
  document.addEventListener('selectstart',e=>{if(Date.now()-lpAt<1500||e.target.closest?.('#ctx')||e.target.parentElement?.closest('#ctx'))e.preventDefault()},true);
  /* long-press opens the menu only when the finger lifts; any movement while holding cancels it, so a hold-then-drag stays a drag */
- const LPT='.blk,.rc,.pip,#lane,.song,#ruler,.sg,[data-fav],#bRnd,#saveSong';let synth=false,lastPt='mouse';
- document.addEventListener('contextmenu',e=>{if(synth)return;if(lastPt!=='mouse'&&e.target.closest?.(LPT)){e.preventDefault();e.stopImmediatePropagation();return}lastCtx=Date.now()},true);// the browser's own touch menu waits for the lift too
+ const LPT='.rc,.pip,.song,#ruler,.sg,[data-fav],#bRnd,#saveSong';let synth=false,lastPt='mouse';
+ document.addEventListener('contextmenu',e=>{if(synth)return;if(lastPt!=='mouse'&&e.target.closest?.(LPT+',#lane')){if(e.target.closest('#lane')){e.preventDefault();e.stopImmediatePropagation();return}e.preventDefault();e.stopImmediatePropagation();return}lastCtx=Date.now()},true);// the browser's own touch menu waits for the lift too
  const start=e=>{lastPt=e.pointerType;if(e.pointerType==='mouse')return;if(lp){clearTimeout(lp.h);lp=null;return}// a second finger (pinch) is not a long-press
    const t=e.target.closest(LPT);if(!t)return;
    lp={x:e.clientX,y:e.clientY,t:e.target,ready:false,h:setTimeout(()=>{if(!lp)return;if(Date.now()-lastCtx<800){lp=null;return}lp.ready=true;buzz(15);if(lp.t.closest?.('[draggable="true"]')){const q=lp;lp=null;fire(q)}},520)}};// HTML-draggable cards: the browser takes over the hold, so open at once as before
