@@ -2058,12 +2058,16 @@ async function pumpRB(){
 /* ---------- touch ---------- */
 {let lp=null,lastCtx=0,swallow=false,lpAt=0;
  document.addEventListener('selectstart',e=>{if(Date.now()-lpAt<1500||e.target.closest?.('#ctx')||e.target.parentElement?.closest('#ctx'))e.preventDefault()},true);
- document.addEventListener('contextmenu',()=>{lastCtx=Date.now()},true);
- const start=e=>{if(e.pointerType==='mouse')return;if(lp){clearTimeout(lp.h);lp=null;return}// a second finger (pinch) is not a long-press
-   const t=e.target.closest('.blk,.rc,.pip,#lane,.song,#ruler,.sg,[data-fav],#bRnd,#saveSong');if(!t)return;
-   lp={x:e.clientX,y:e.clientY,t:e.target,h:setTimeout(()=>{if(Date.now()-lastCtx<800){lp=null;return}swallow=true;lpAt=Date.now();buzz(15);e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));getSelection().removeAllRanges();lp=null},520)}};
+ /* long-press opens the menu only when the finger lifts; any movement while holding cancels it, so a hold-then-drag stays a drag */
+ const LPT='.blk,.rc,.pip,#lane,.song,#ruler,.sg,[data-fav],#bRnd,#saveSong';let synth=false,lastPt='mouse';
+ document.addEventListener('contextmenu',e=>{if(synth)return;if(lastPt!=='mouse'&&e.target.closest?.(LPT)){e.preventDefault();e.stopImmediatePropagation();return}lastCtx=Date.now()},true);// the browser's own touch menu waits for the lift too
+ const start=e=>{lastPt=e.pointerType;if(e.pointerType==='mouse')return;if(lp){clearTimeout(lp.h);lp=null;return}// a second finger (pinch) is not a long-press
+   const t=e.target.closest(LPT);if(!t)return;
+   lp={x:e.clientX,y:e.clientY,t:e.target,ready:false,h:setTimeout(()=>{if(!lp)return;if(Date.now()-lastCtx<800){lp=null;return}lp.ready=true;buzz(15);if(lp.t.closest?.('[draggable="true"]')){const q=lp;lp=null;fire(q)}},520)}};// HTML-draggable cards: the browser takes over the hold, so open at once as before
  const move=e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.h);lp=null}};
- const end=()=>{if(lp){clearTimeout(lp.h);lp=null}};
+ const end=e=>{if(!lp)return;clearTimeout(lp.h);const p=lp;lp=null;if(!p.ready||e.type!=='pointerup')return;
+   fire(p)};
+ function fire(p){swallow=true;lpAt=Date.now();setTimeout(()=>{synth=true;try{p.t.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:p.x,clientY:p.y}))}finally{synth=false}getSelection().removeAllRanges();setTimeout(()=>swallow=false,400)},0)}
  document.addEventListener('pointerdown',start,true);document.addEventListener('pointermove',move,true);document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
  document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
  let sw=null;
