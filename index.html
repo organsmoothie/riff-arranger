@@ -669,8 +669,10 @@ function renderTL(){
   // bar numbers follow the running tempo, gaps included
   tLabs.forEach((t,k)=>{const room=(tLabs[k+1]?.x??Infinity)-t.x-6,lab=t.wf<=room?t.full:t.ws<=room?t.short:'';
     rh+=`<div class="tempo" data-ti="${t.i}" style="left:${t.x}px;--c:${t.c}" title="${t.full}. Right-click to change this tempo">${lab}</div>`});
-  let pe=0,pb=0;const seg=(t0,b0,beats,bpm)=>{const barPx=240/bpm*pps,stp=barPx>=24?1:barPx>=7?4:16;for(let k=Math.ceil(b0/4-1e-6)*4;k<b0+beats-1e-6;k+=4){const n=k/4+1;if((n-1)%stp===0)rh+=`<div class="bn" style="left:${(t0+(k-b0)*60/bpm)*pps}px">${n}</div>`}};
+  let pe=0,pb=0;const bns=[],cs=new Set(L.map(x=>Math.round(x.bt*1e3)/1e3));// bar numbers; a riff that starts on a bar always gets its number
+  const seg=(t0,b0,beats,bpm)=>{const barPx=240/bpm*pps,stp=barPx>=24?1:barPx>=7?4:16;for(let k=Math.ceil(b0/4-1e-6)*4;k<b0+beats-1e-6;k+=4){const n=k/4+1,pri=cs.has(Math.round(k*1e3)/1e3);if(pri||(n-1)%stp===0)bns.push({x:(t0+(k-b0)*60/bpm)*pps,n,pri})}};
   L.forEach((x,i)=>{if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i));{const b=blocks[i],ch=tchanges(b);ch.forEach(([a,t],j)=>{const z=j+1<ch.length?ch[j+1][0]:x.beats;seg(x.t+bTime(b,a),x.bt+a,z-a,t)})}pe=x.t+x.len;pb=x.bt+x.beats});
+  {const P=bns.filter(q=>q.pri),w=q=>8*String(q.n).length+10;let last=-1e9,lw=0;bns.sort((a,b)=>a.x-b.x).forEach(q=>{if(!q.pri&&P.some(p=>Math.abs(p.x-q.x)<Math.max(w(p),w(q))))return;if(q.x-last<lw)return;last=q.x;lw=w(q);rh+=`<div class="bn${q.pri?' cs':''}" style="left:${q.x}px">${q.n}</div>`})}
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
   $('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=$('#undo2').disabled=!undo.length;$('#redoB').disabled=$('#redo2').disabled=!redo.length;
