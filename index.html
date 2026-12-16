@@ -393,7 +393,8 @@ button.lcd{cursor:pointer;min-width:64px}
 }
 #play2.tplay{display:none}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh #play2.tplay{display:inline-flex;order:9;margin-left:auto;flex:none;width:44px;height:40px}.bh .tplay.on{color:var(--or);border-color:var(--or)}}
-@media (max-width:700px) and (orientation:portrait){.bh #play2.tplay{order:1}.bh .bhc{order:2}}
+@media (max-width:700px) and (orientation:portrait){.bh #play2.tplay{order:1}.bh .bhc{order:2;flex-basis:100%}}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){#pane .bh .tabs{display:flex;align-items:center;min-height:44px}#pane .bh .tab{line-height:44px;position:relative;top:-2px}#pane .bh{row-gap:22px}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0}}
 </style></head><body>
 <header class="top">
@@ -1222,7 +1223,7 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
  const pm=matchMedia('(max-width:700px)'),mn=$('main'),tl=document.querySelector('section.tl');
  const place=()=>{const up=false;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
- const vars=()=>{place();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs');R.setProperty('--peek',(mm.matches?tt.offsetTop+tt.offsetHeight+8:0)+'px')};
+ const vars=()=>{place();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px')};// same space below the tab row as above it, clear of the phone's home bar
  const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
  pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
  let sy=null;pn.addEventListener('pointerdown',e=>{if(mm.matches&&(e.target===pn||(e.target.closest('.bh')&&!e.target.closest('button,input,select,.tab'))))sy=e.clientY});
