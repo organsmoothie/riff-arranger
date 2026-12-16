@@ -1628,7 +1628,7 @@ function rulerMenu(e){
 }
 $('#ruler').addEventListener('contextmenu',rulerMenu);
 $('#secLane').addEventListener('click',e=>{if(!e.target.closest('[data-namesec]'))return;if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click here','Tap a riff on the timeline first, then tap here'))});
-if(TOUCH())$('#tlHelp').textContent="Drag riffs to move them. Drag a section's edge to resize it. Long-press a riff, the ruler or a tempo for more options.";
+if(TOUCH())$('#tlHelp').textContent="Hold a riff until it lifts, then drag it. Tap ⋯ in the Riffs box for more. Long-press the ruler or a tempo to change the tempo.";
 {const L=$('#secLane');let dg=null,rz=null;
  const bounds=k=>{const S=secSpans(),B=new Set(S.map(s=>s.a));B.add(blocks.length);B.add(0);return [...B]};
  const bx=i=>i<starts.length?starts[i][0]:(starts.length?starts.at(-1)[0]+starts.at(-1)[1]:0);
