@@ -820,7 +820,7 @@ function renderBin(){
   const r=bk&&riffs.get(bk),ix=shown.indexOf(bk);
   let h='',hs='';
   const rb=rpl&&rpl.map(id=>blocks.find(x=>x.id===id)).filter(Boolean);if(rpl&&!rb.length)rpl=null;
-  const ban=rpl?`<div class="rplb"><button data-rback aria-label="Back to Riffs" title="Back to Riffs, keep what was there">←</button><span>Replacing <b>${rb.length===1?'riff '+(blocks.indexOf(rb[0])+1)+' · '+esc(riffs.get(rb[0].key).label):rb.length+' riffs'}</b>. Pick one and press ⇄</span></div>`:'';
+  const ban=rpl?`<div class="rplb"><button data-rback aria-label="Back to Riffs" title="Back to Riffs, keep what was there">←</button><span>Replacing <b>${rb.length===1?esc(riffs.get(rb[0].key).label):rb.length+' riffs'}</b>. Pick one and press ⇄</span></div>`:'';
   if(r){
     const on=pv?.k===r.key||!!playing;
     h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
