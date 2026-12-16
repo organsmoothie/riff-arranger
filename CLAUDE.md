@@ -50,7 +50,7 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 - **Time stretch:** Rubber Band runs in a Blob worker (`rbInit`, `stretched`, `pumpRB`) and caches results by `key@bpm`. The worker works offline (study, then process). Because Rubber Band is GPL, the repo is under its licence (see LICENSE).
 - **Saving:**
   - `localStorage` key `riffArranger.v1`, and `navigator.storage.persist()` is requested.
-  - Songs live in `songs{}`. There is one Save button: a new name makes a new song, a matching name of a *different* song asks before overwriting, and the loaded song saves silently.
+  - Songs live in `songs{}`. Each song has a folder `fd` (`FOLDERS` = Nic, Matt, Jack, Dane; missing `fd` = Nic, which is where all pre-folder songs live). Folder chips `#songFolders` above the list (`opt.songFolder`, `curFolder()`); new saves and imports go into the open folder, overwrites keep the song's folder. Move by right-click menu or by dragging a song onto a chip (`moveSong`). There is one Save button: a new name makes a new song, a matching name of a *different* song asks before overwriting, and the loaded song saves silently.
   - Undo and redo work from JSON snapshots (`push`, `doUndo`, `doRedo`).
 - **Sharing:**
   - Codes are `RIFF1-` followed by base64url of the deflate-raw JSON. Block arrays are `[riffIdx,reps,locked,muted,bpm,sec,note,sn,gap,off,cl,ph]`.

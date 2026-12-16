@@ -178,6 +178,12 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #songList .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;color:var(--ink);font-size:14px;text-align:left}
 #songList .srow:hover{background:#1c1614}#songList .srow b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#songList .srow span{color:var(--mu);font-size:13px;white-space:nowrap}#songList .srow.cur b{color:var(--or);font-weight:600}
 #songList .song{margin:0}
+#songFolders{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;width:min(640px,100%)}
+#songFolders .sfd{min-height:30px;padding:0 12px;font-size:13px;border-radius:15px;background:none;color:var(--mu);border:1px solid var(--ln)}
+#songFolders .sfd span{color:var(--mu);font-size:12px;margin-left:2px}
+#songFolders .sfd.on{color:var(--ink);border-color:var(--ink)}
+#songFolders .sfd.dt{border-color:var(--or);color:var(--or)}
+@media(pointer:coarse){#songFolders .sfd{min-height:40px}}
 #songBody #songNote{margin:8px 0 0}
 .song{display:flex;gap:6px;align-items:stretch;margin-top:8px}
 .song .sl{flex:1;flex-direction:column;align-items:flex-start;justify-content:center;padding:6px 12px;text-align:left;white-space:normal;min-height:52px}
@@ -414,7 +420,7 @@ button.lcd{cursor:pointer;min-width:64px}
   </div>
 </header>
 <section class="songbar" id="songBar" hidden>
-  <div id="songBody" hidden><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p></div><label class="tn sgn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label></div>
+  <div id="songBody" hidden><div id="songFolders" role="tablist" aria-label="Song folders"></div><div id="songList"></div><div class="sgf"><p class="small" id="songNote"></p></div><label class="tn sgn"><span>Song notes</span><textarea id="songNotes" rows="1" aria-label="Song notes" placeholder="Structure, who plays what…"></textarea></label></div>
 </section>
 <div class="tbar" id="tbar" role="toolbar" aria-label="Transport">
   <div class="tg">
@@ -888,24 +894,32 @@ const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-t)/60000);return m<1
 function clean(d){
   const num=(v,lo,hi,df)=>{v=+v;return v>=lo&&v<=hi?v:df};
   const cb=b=>{const o={key:String(b?.key||''),reps:Math.round(num(b?.reps,1/256,64,1)*1e4)/1e4,locked:!!b?.locked};const of=num(b?.off,0,4096,0);if(of)o.off=of;const cl=num(b?.cl,0,4096,0);if(cl)o.cl=cl;const ph=num(b?.ph,0,4096,0);if(ph)o.ph=ph;const sr=num(b?.src,20,400,0);if(sr)o.src=sr;if(b?.muted)o.muted=true;const bp=num(b?.bpm,20,400,0);if(bp)o.bpm=bp;if(b?.sec)o.sec=String(b.sec).slice(0,40);if(b?.note)o.note=String(b.note).slice(0,2000);if(b?.sn&&o.sec)o.sn=String(b.sn).slice(0,2000);if(Array.isArray(b?.sx)){const sx=b.sx.filter(x=>x&&x.sec).slice(0,32).map(x=>{const q={sec:String(x.sec).slice(0,40)};if(x.sn)q.sn=String(x.sn).slice(0,2000);const so=num(x.so,-4096,4096,0);if(so)q.so=so;const sl=num(x.sl,0,4096,0);if(sl)q.sl=sl;return q});if(sx.length)o.sx=sx}const gp=num(b?.gap,0,4096,0);if(gp)o.gap=gp;return o};
-  return {name:String(d?.name||'Untitled'),by:d?.by?String(d.by):null,at:+d?.at||0,
+  return {name:String(d?.name||'Untitled'),by:d?.by?String(d.by):null,at:+d?.at||0,...(d?.fd?{fd:String(d.fd).slice(0,40)}:{}),
     notes:String(d?.notes||'').slice(0,5000),
     blocks:(Array.isArray(d?.blocks)?d.blocks:[]).map(cb).filter(b=>b.key),
     riffs:(Array.isArray(d?.riffs)?d.riffs:[]).map(r=>({key:String(r?.key||''),file:String(r?.file||r?.key||''),label:String(r?.label||r?.key||''),num:r?.num==null?null:+r.num,bpm:num(r?.bpm,20,400,120),bars:Math.round(num(r?.bars,1/16,256,1)*1e4)/1e4,note:String(r?.note||'').slice(0,2000),...(Array.isArray(r?.tmap)?{tmap:r.tmap.filter(Array.isArray).slice(0,256).map(a=>[num(a[0],0,1e5,0),num(a[1],20,400,120)])}:{}),...(Array.isArray(r?.rec?.b)?{rec:{b:r.rec.b.slice(0,256).map(cb).filter(b=>b.key)}}:{})})).filter(r=>r.key)};
 }
+/* folders: each song has fd (folder name); songs saved before folders existed belong to Nic */
+const FOLDERS=['Nic','Matt','Jack','Dane'];
+const fdOf=s=>s?.fd||'Nic';
+const folders=()=>{const a=[...FOLDERS];for(const id in songs){const f=fdOf(songs[id]);if(!a.includes(f))a.push(f)}return a};
+const curFolder=()=>folders().includes(opt.songFolder)?opt.songFolder:'Nic';
+function moveSong(id,f){const s=songs[id];if(!s||fdOf(s)===f)return;s.fd=f;save();renderSongs();toast('Moved "'+s.name+'" to '+f)}
 function listSongs(){const a=[];for(const id in songs)a.push({id,s:songs[id]});return a.sort((x,y)=>(y.s.at||0)-(x.s.at||0))}
 function payload(name){
   const keys=[...new Set(blocks.map(b=>b.key))];for(let i=0;i<keys.length;i++)for(const x of riffs.get(keys[i])?.rec?.b||[])if(riffs.has(x.key)&&!keys.includes(x.key))keys.push(x.key);
-  return {name,by:me,at:Date.now(),notes:songNotes,blocks:blocks.map(bdata),
+  return {name,by:me,at:Date.now(),fd:curFolder(),notes:songNotes,blocks:blocks.map(bdata),
     riffs:keys.map(k=>{const r=riffs.get(k);return{key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,...(r.tmap?{tmap:r.tmap}:{}),...(r.rec?{rec:r.rec}:{})}})};
 }
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
   tlH();$('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
-  $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, duplicate or delete it.';
-  $('#songList').innerHTML=list.length?list.map(({id,s})=>`<button class="srow song${id===loadedId?' cur':''}" data-load="${esc(id)}"><b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
-    :'<p class="small">No songs saved yet. Build an arrangement and press Save.</p>';
+  $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, move, duplicate or delete it, or drag it onto a folder.';
+  const cf=curFolder(),inF=list.filter(x=>fdOf(x.s)===cf);
+  $('#songFolders').innerHTML=folders().map(f=>{const n=list.filter(x=>fdOf(x.s)===f).length;return `<button class="sfd${f===cf?' on':''}" data-fd="${esc(f)}" title="Songs in ${esc(f)}'s folder. Drop a song here to move it">${esc(f)}${n?` <span>${n}</span>`:''}</button>`}).join('');
+  $('#songList').innerHTML=inF.length?inF.map(({id,s})=>`<button class="srow song${id===loadedId?' cur':''}" draggable="true" data-load="${esc(id)}"><b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
+    :`<p class="small">${list.length?'No songs in '+esc(cf)+"'s folder yet. Songs you save now go here.":'No songs saved yet. Build an arrangement and press Save.'}</p>`;
 }
 function saveSong(){
   if(!blocks.length){toast('Nothing on the timeline to save');return}
@@ -913,7 +927,7 @@ function saveSong(){
   if(!cur&&!$('#songName').value.trim())return ask('Save song','Name this song.','Song '+(listSongs().length+1),v=>{v=v.trim().slice(0,60);if(!v)return;$('#songName').value=v;saveSong()});
   const name=cur?cur.name:$('#songName').value.trim();
   const same=listSongs().find(x=>x.s.name.trim().toLowerCase()===name.toLowerCase());
-  const put=id=>{songs[id]=payload(name);loadedId=id;$('#songName').value=name;save();toast('Saved "'+name+'"');renderSongs()};
+  const put=id=>{const f=songs[id]?.fd;songs[id]=payload(name);if(f)songs[id].fd=f;loadedId=id;$('#songName').value=name;save();toast('Saved "'+name+'"');renderSongs()};
   if(!same)return put('l'+Date.now().toString(36));
   if(same.id===loadedId)return put(same.id);
   confirmBox('Overwrite "'+same.s.name+'"?','A saved song already has this name. Overwrite it with the timeline as it is now, or change the name to save a new song.','Overwrite',()=>put(same.id));
@@ -946,7 +960,7 @@ function openCode(mode,text){
 }
 async function importCode(t){
   if(/RIFFP1-/.test(t)){try{await importList(t)}catch(e){toast("That doesn't look like a playlist code")}return}
-  try{const s=await readCode(t);const id='l'+Date.now().toString(36);songs[id]=s;save();$('#codeDlg').hidden=true;loadSong(s,id);renderSongs()}
+  try{const s=await readCode(t);s.fd=curFolder();const id='l'+Date.now().toString(36);songs[id]=s;save();$('#codeDlg').hidden=true;loadSong(s,id);renderSongs()}
   catch(e){toast("That doesn't look like a song code")}
 }
 function loadSong(s,id){
@@ -1663,8 +1677,14 @@ $('#songList').addEventListener('contextmenu',e=>{
   const it=[['Load','',()=>{loadSong(s,id);renderSongs()}],['Share','',()=>shareSong(s.name,s)],
     ['Rename…','',()=>ask('Rename song','A new name for "'+s.name+'".',s.name,v=>{v=v.trim().slice(0,60);if(!v)return;s.name=v;if(loadedId===id)$('#songName').value=v;save();renderSongs()})],
     ['Duplicate','',()=>{const nid2='l'+Date.now().toString(36);songs[nid2]={...JSON.parse(JSON.stringify(s)),name:s.name+' copy',at:Date.now()};save();renderSongs();toast('Saved "'+s.name+' copy"')}],
+    null,...folders().filter(f=>f!==fdOf(s)).map(f=>['Move to '+f,'',()=>moveSong(id,f)]),
     null,['Delete…','',()=>confirmBox('Delete "'+s.name+'"?','This removes the saved song from this computer. It can\'t be undone.','Delete',()=>{if(loadedId===id)loadedId=null;delete songs[id];save();renderSongs()})]];
   openCtx(e.clientX,e.clientY,it)});
+$('#songFolders').addEventListener('click',e=>{const b=e.target.closest('[data-fd]');if(!b)return;opt.songFolder=b.dataset.fd;save();renderSongs()});
+$('#songList').addEventListener('dragstart',e=>{const b=e.target.closest('[data-load]');if(!b)return;e.dataTransfer.setData('text/x-song',b.dataset.load);e.dataTransfer.effectAllowed='move'});
+$('#songFolders').addEventListener('dragover',e=>{const b=e.target.closest('[data-fd]');if(!b||!e.dataTransfer.types.includes('text/x-song'))return;e.preventDefault();document.querySelectorAll('#songFolders .dt').forEach(x=>x!==b&&x.classList.remove('dt'));b.classList.add('dt')});
+$('#songFolders').addEventListener('dragleave',e=>{const b=e.target.closest('[data-fd]');if(b&&!b.contains(e.relatedTarget))b.classList.remove('dt')});
+$('#songFolders').addEventListener('drop',e=>{const b=e.target.closest('[data-fd]');const id=e.dataTransfer.getData('text/x-song');if(!b||!id)return;e.preventDefault();moveSong(id,b.dataset.fd)});
 $('#songList').addEventListener('click',e=>{
   const bt=e.target.closest('button');if(!bt)return;
   const l=bt.dataset.load,d=bt.dataset.del;
