@@ -800,7 +800,8 @@ function preview(k){
   const r=riffs.get(k);if(!r?.buf&&r?.lazy){gdNeed(r).then(b=>{if(b&&!pv)preview(k)});return}
   if(!r?.buf){toast('Audio for this riff is not loaded');return}
   if(playing)stop();
-  const c=ac();c.resume();const src=c.createBufferSource();src.buffer=r.buf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(rlen(r),r.buf.duration);src.connect(c.destination);src.start();
+  const c=ac();c.resume();const src=c.createBufferSource();const L=rlen(r);let bf=r.buf;if(L>bf.duration+.005){if(r._pb?.length!==Math.ceil(L*bf.sampleRate)||r._pb.src!==bf){const p=c.createBuffer(bf.numberOfChannels,Math.ceil(L*bf.sampleRate),bf.sampleRate);for(let ch=0;ch<bf.numberOfChannels;ch++)p.copyToChannel(bf.getChannelData(ch),ch);p.src=bf;r._pb=p}bf=r._pb}// pad to the bar so the loop stays in time
+  src.buffer=bf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(L,bf.duration);src.connect(c.destination);src.start();
   pv={k,s:src,t0:c.currentTime,len:src.loopEnd,dur:r.buf.duration};renderBin();
   const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q)q.setAttribute('width',(160*el/pv.dur).toFixed(2));requestAnimationFrame(tick)};requestAnimationFrame(tick);
 }
@@ -859,9 +860,9 @@ function renderOpts(){
 /* source tempo: the tempo a recording was really played at (fixes a wrong filename). Kept per riff in tfix and re-applied whenever the riff list is rebuilt. */
 const tfix={},bfix={};// bfix: riff lengths in bars set by hand
 /* a riff is as long as its whole recording (to the beat), unless its length was set by hand */
-const trueBars=(dur,bpm)=>Math.max(.25,Math.floor(dur*bpm/60+.1)/4);
-function setBars(r,nb){nb=r4(nb);if(!(nb>0)||Math.abs(nb-r.bars)<1e-6)return false;blocks.forEach(b=>{if(b.key===r.key&&!b.cl)b.cl=r4(rbt(b))});r.bars=nb;r._pl=null;return true}// clips already placed keep their length
-function fixBars(){for(const [k,r] of riffs){if(r.tmap||r.noBpm)continue;const d=r.dur||r.buf?.duration;if(!d)continue;setBars(r,bfix[k]??trueBars(d,r.bpm))}}
+const trueBars=(dur,bpm)=>Math.max(.25,Math.ceil(dur*bpm/60-.2)/4);// all the audio counts: round up to the next beat (under 0.2 of a beat is encoder padding)
+function setBars(r,nb,pin=true){nb=r4(nb);if(!(nb>0)||Math.abs(nb-r.bars)<1e-6)return false;if(pin)blocks.forEach(b=>{if(b.key===r.key&&!b.cl)b.cl=r4(rbt(b))});r.bars=nb;r._pl=null;return true}// clips already placed keep their length
+function fixBars(){for(const [k,r] of riffs){if(r.tmap||r.noBpm)continue;const d=r.dur||r.buf?.duration;if(!d)continue;setBars(r,bfix[k]??trueBars(d,r.bpm),k in bfix)}}// whole clips grow with an automatic length; a hand-set one keeps placed clips as they are
 function applySrc(r,v){const dur=r.dur||r.buf?.duration||rlen(r);blocks.forEach(b=>{if(b.key===r.key&&!b.src&&(b.cl||b.off||b.ph))b.src=r.bpm});// cut clips keep their own reading
   r.bpm=v;r.noBpm=false;r.bars=bfix[r.key]??trueBars(dur,v);for(const k of [...RB.cache.keys()])if(k.startsWith(r.key+'@'))RB.cache.delete(k);blocks.forEach(b=>{if(b.key===r.key&&b.bpm===v)delete b.bpm})}
 function setSrcClip(b,v){if(!(v>=20&&v<=400))return;const r=riffs.get(b.key),old=rsrc(b),f=v/old;push();
