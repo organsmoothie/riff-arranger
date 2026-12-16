@@ -22,4 +22,5 @@ jobs:
           git add riffs-index.json
           git diff --cached --quiet && exit 0
           git -c user.name='riff-index bot' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update riff index'
-          git push
+          # main often moves during a long rebuild: rebase onto it and retry
+          for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push && exit 0; sleep $((i*5)); done; exit 1
