@@ -1989,21 +1989,26 @@ addEventListener('keydown',e=>{if(!kbCap)return;e.preventDefault();e.stopImmedia
 addEventListener('keyup',e=>{if(!kbCap||!kbCap.c)return;e.preventDefault();e.stopImmediatePropagation();const k=kbCap;kbCap=null;setKb(k.id,k.j,k.c);renderKb()},true);
 addEventListener('wheel',e=>{if(!kbCap||kbCap.id!=='zoom')return;e.preventDefault();e.stopImmediatePropagation();const k=kbCap;kbCap=null;setKb(k.id,k.j,[...mods(e,true),'Wheel'].join('+'));renderKb()},{capture:true,passive:false});
 document.addEventListener('pointerdown',e=>{if(kbCap&&!e.target.closest('#kbList .cap')){kbCap=null;setTimeout(renderKb,0)}},true);
-/* touch: two fingers pinch to zoom the timeline around them, and pan it. While pinching the drawing is only stretched (redrawing would drop the touch), then redrawn at the new zoom. */
-{const sc=$('#tlScroll');let pz=null;
+/* zoom: redraw at the new zoom on the next frame, so the timeline stays sharp while it zooms (wheel, trackpad pinch, touch pinch) */
+const zm={np:0,ax:0,t:0,raf:0};
+function zoomTo(np,ax,t){zm.np=Math.min(160,Math.max(6,np));zm.ax=ax;zm.t=t;if(!zm.raf)zm.raf=requestAnimationFrame(zoomNow)}
+function zoomNow(){zm.raf=0;if(Math.abs(zm.np-pps)<1e-3)return;pps=zm.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();
+  const sc=$('#tlScroll');sc.scrollLeft+=zm.t*pps-(zm.ax-inner.getBoundingClientRect().left);clearTimeout(save.z);save.z=setTimeout(save,300)}
+/* touch: two fingers pinch to zoom the timeline around them, and pan it. Redrawing swaps the riff the finger is on for a new one, so the gesture also listens on the touched elements themselves (touches stay with them). */
+{const sc=$('#tlScroll');let pz=null,tg=[];const seen=new WeakSet();
  const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,d:Math.max(20,Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY))});
- const hold=(x,p)=>{sc.scrollLeft+=pz.t*p-(x-inner.getBoundingClientRect().left)};
- sc.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;e.preventDefault();const m=mid(e.touches);pz={d:m.d,p:pps,np:pps,x:m.x,t:(m.x-inner.getBoundingClientRect().left)/pps};pinchOn=true;inner.style.transformOrigin='0 0'},{passive:false});
- sc.addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const m=mid(e.touches);pz.np=Math.min(160,Math.max(6,pz.p*m.d/pz.d));pz.x=m.x;
-   inner.style.transform=`scaleX(${pz.np/pz.p})`;hold(m.x,pz.np)},{passive:false});
- const tend=e=>{if(pz&&e.touches.length<2){const z=pz;inner.style.transform='';if(Math.abs(z.np-pps)>.01){pps=z.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();hold(z.x,pps);clearTimeout(save.z);save.z=setTimeout(save,300)}pz=null}if(!e.touches.length)setTimeout(()=>pinchOn=false,50)};
- sc.addEventListener('touchend',tend);sc.addEventListener('touchcancel',tend)}
-/* zoom with the wheel over the timeline, keeping the spot under the mouse still */
+ const mv=e=>{if(seen.has(e))return;seen.add(e);if(!pz||e.touches.length!==2)return;e.preventDefault();const m=mid(e.touches);zoomTo(pz.p*m.d/pz.d,m.x,pz.t)};
+ const tend=e=>{if(seen.has(e))return;seen.add(e);if(pz&&e.touches.length<2){pz=null;tg.forEach(el=>{el.removeEventListener('touchmove',mv);el.removeEventListener('touchend',tend);el.removeEventListener('touchcancel',tend)});tg=[]}if(!e.touches.length)setTimeout(()=>pinchOn=false,50)};
+ sc.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;e.preventDefault();const m=mid(e.touches);pz={d:m.d,p:pps,t:(m.x-inner.getBoundingClientRect().left)/pps};pinchOn=true;
+   for(const t of e.touches)if(t.target!==sc&&!tg.includes(t.target)){tg.push(t.target);t.target.addEventListener('touchmove',mv,{passive:false});t.target.addEventListener('touchend',tend);t.target.addEventListener('touchcancel',tend)}},{passive:false});
+ sc.addEventListener('touchmove',mv,{passive:false});sc.addEventListener('touchend',tend);sc.addEventListener('touchcancel',tend)}
+/* wheel zoom keeps the spot under the mouse still; trackpad pinch (small steps) zooms smoothly by how far you pinch */
 addEventListener('wheel',e=>{
   const c=[...mods(e,true),'Wheel'].join('+');if(!kbOf('zoom').includes(c))return;e.preventDefault();
   const sc=$('#tlScroll'),sr=sc.getBoundingClientRect(),over=e.clientX>=sr.left&&e.clientX<=sr.right&&e.clientY>=sr.top&&e.clientY<=sr.bottom;
-  const x=(over?e.clientX:sr.left+sr.width/2)-inner.getBoundingClientRect().left,t=x/pps,np=Math.min(160,Math.max(6,pps*(e.deltaY<0?1.15:1/1.15)));if(np===pps)return;
-  pps=np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();$('#tlScroll').scrollLeft+=t*pps-x;clearTimeout(save.z);save.z=setTimeout(save,300)},{passive:false});
+  const ax=over?e.clientX:sr.left+sr.width/2,base=zm.raf?zm.np:pps,dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);
+  const f=Math.min(1.15,Math.max(1/1.15,Math.exp(-dy*.0014)));if(!dy)return;
+  zoomTo(base*f,ax,zm.raf?zm.t:(ax-inner.getBoundingClientRect().left)/pps)},{passive:false});
 document.addEventListener('keydown',e=>{
   if(!ctxEl.hidden)return;
   if(e.key==='Escape'&&!$('#askDlg').hidden){$('#askDlg').hidden=true;return}
