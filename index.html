@@ -382,7 +382,7 @@ button.lcd{cursor:pointer;min-width:64px}
   <div class="tg">
     <span id="posNow" class="lcd" title="Playhead position (bar . beat . sixteenth)">1. 1. 1</span>
     <button id="play" class="ib" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button>
-    <button id="stop" class="ib" data-ic="stop" aria-label="Stop" title="Stop and go back to the start point"></button>
+    <button id="stop" class="ib" data-ic="stop" aria-label="Stop" title="Stop and go back to the start of the song"></button>
     <button id="loopB" class="ib" data-ic="loop" aria-label="Loop" title="Loop the selection, or the whole song"></button>
     <span id="loopL" class="lcd dim" title="Loop length (bars . beats . sixteenths)">4. 0. 0</span>
   </div>
@@ -1158,7 +1158,7 @@ function toggle(){
 /* ---------- events ---------- */
 $('#play').onclick=toggle;
 $('#undoB').onclick=doUndo;$('#redoB').onclick=doRedo;
-$('#stop').onclick=()=>{stop();cursor=sel?startOf(sel):0;renderTL()};
+$('#stop').onclick=()=>{stop();cursor=0;renderTL();lcd(0);$('#tlScroll').scrollLeft=0};
 $('#clickB').onclick=()=>{opt.click=!opt.click;save();all()};
 $('#loopB').onclick=()=>{opt.loop=!opt.loop;save();all()};
 
