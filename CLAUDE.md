@@ -69,6 +69,7 @@ Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, 
 ## Open calls (made by Claude; the user may change them)
 - Saving over the song you currently have loaded doesn't prompt.
 - Swapping a riff into a part (⇄ in either box) resets that part to the new riff's recorded tempo, and the part's old riff goes into the riff browser. S still swaps for a random riff.
+- Whose riff: `#whoSel` (All / Jack / Nic, `opt.who`) filters Browse. `whoOf(r)` goes by filename: "110bpm riff 1" (bpm first) = Jack, anything else = Nic.
 - Favourites: `favs={liked:[keys],lists:[{id,name,keys}]}` saved in localStorage. Heart (`heart()`, `[data-fav]`) left of riff names in both boxes; right-click it for playlists. `#listSel` filters the browser; ⋯ menu makes/shares/renames/deletes playlists. Playlist codes are `RIFFP1-` (link `#list=`).
 - Part ←/→ with a single part: moves along the grid through gaps, then swaps with the neighbour (gaps swap too).
 - Right side is the Part box (same look as the riff box), with part/section notes inside it. Tempo: ± buttons beside the coloured bpm, right-click the number to type. Hover tooltips come from `title`/`aria-label` (`#tip`). Undo restores the selection.
