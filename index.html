@@ -1830,13 +1830,14 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
  const R=()=>{needSel();if(opt.tab!=='r')setTab('r');if(isSheet())pn.classList.add('open')},B=()=>{if(opt.tab!=='b')setTab('b');if(isSheet())pn.classList.add('open')};
- const tt=tapTxt;const PK=()=>{needSel();if(!rpl){setTab('r');all();q('#bSwap')?.click()}B()};/* Browse in pick mode for the selected riff */
+ const tt=tapTxt;const dph=s=>{if(!s)return 0;if(aud)s.rolled=true;return blocks.find(b=>b.id===sel)?.locked?2:s.rolled?1:0};/* dice step phase: 0 play+dice, 1 rolled (Orig/Last, Lock), 2 locked (→) */const PK=()=>{needSel();if(!rpl){setTab('r');all();q('#bSwap')?.click()}B()};/* Browse in pick mode for the selected riff */
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Find a riff you like',t:tt('Roll the dice (or press S) to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and holding the dice puts the original back. When you like one, press Lock so the big dice keeps it, then → to move on to the next riff.','Tap the dice to try riffs in this slot, and play to hear them. Orig and Last let you A/B; long-press the dice to undo. Like one? Tap Lock, then → for the next riff.'),el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none','#bRnd','#bPlay','#sel .rcnt','#bLock','#bR'],prep:R,done:{ok:s=>sel!==s.sel}},
+  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked in. Now press → to move on to the next riff.','Locked in. Now tap → to move on to the next riff.'):ph===1?tt('Keep playing and rolling. Orig puts the original back and Last flips to the roll before, so you can A/B. When you like one, press Lock so the big dice keeps it.','Keep playing and rolling. Orig puts the original back and Last flips to the roll before, so you can A/B. When you like one, tap Lock so the big dice keeps it.'):tt('Press play to hear this riff, then roll the dice (or press S) to try other riffs in this slot.','Tap play to hear this riff, then tap the dice to try other riffs in this slot.')},
+   el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel .rcnt':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],prep:R,done:{ok:s=>sel!==s.sel}},
   {h:'Choose one in Browse',t:'This time pick its replacement yourself. ⇄ opens Browse for this riff.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
   {h:'Find riffs',t:"You're choosing for the riff you just selected. Search by name or number, or show one tempo range, one player, or Liked and your playlists.",el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
@@ -1862,7 +1863,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const draw=()=>{raf=requestAnimationFrame(draw);if(!st)return;const vw=innerWidth,vh=innerHeight,M=6,pops=popOpen();
   const box=e=>{const r=e.getBoundingClientRect();return{x:Math.max(2,r.left-M),y:Math.max(2,r.top-M),r:Math.min(vw-2,r.right+M),b:Math.min(vh-2,r.bottom+M)}};
   const main=merge(st.el.flatMap(s=>qa(typeof s==='function'?s():s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),rs=merge(main.concat(pops.map(box)));
-  cd.classList.toggle('busy',pops.length>0);
+  cd.classList.toggle('busy',pops.length>0);if(typeof st.t==='function'){const tx=st.t(st.s);if($('#tourT').textContent!==tx){$('#tourT').textContent=tx;last=''}}
   if(!adv&&isDone()&&!pops.length&&!down){adv=setTimeout(()=>{adv=0;go(i+1,1)},450);cd.classList.add('did')}
   const k=vw+','+vh+'|'+rs.map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k===last)return;last=k;
   const rr=r=>{const w=r.r-r.x,h=r.b-r.y,c=Math.min(10,w/2,h/2);return`M${r.x+c},${r.y}H${r.r-c}Q${r.r},${r.y} ${r.r},${r.y+c}V${r.b-c}Q${r.r},${r.b} ${r.r-c},${r.b}H${r.x+c}Q${r.x},${r.b} ${r.x},${r.b-c}V${r.y+c}Q${r.x},${r.y} ${r.x+c},${r.y}Z`};
@@ -1882,7 +1883,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
   if(e0&&!isSheet()){const rs=els.map(e=>e.getBoundingClientRect()),t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom)),vh=innerHeight;/* keep every target on screen together when they fit */
    if(b-t<vh-90){if(t<70||b>vh-10)scrollBy(0,(t+b)/2-vh/2-20)}else e0.scrollIntoView({block:'nearest'})}else if(e0)e0.scrollIntoView({block:'nearest'});
-  $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=s.t;$('#tourBack').hidden=!i;$('#tourNext').textContent=i===flat.length-1?'Done':'Next';
+  $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=typeof s.t==='function'?s.t(st.s):s.t;$('#tourBack').hidden=!i;$('#tourNext').textContent=i===flat.length-1?'Done':'Next';
   $('#tourDots').innerHTML=P[s.pi].steps.map((_,j)=>`<i class="${j===s.si?'on':j<s.si?'past':''}"></i>`).join('');last=''};
  const kd=e=>{if(!cd.contains(document.activeElement)&&e.key!=='Escape')return;if(e.key==='Escape'){if(popOpen().length)return;end()}
   else if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft'){if(i)go(i-1,-1)}else return;e.preventDefault();e.stopPropagation()};
