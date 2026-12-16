@@ -810,7 +810,7 @@ function renderBin(){
    const ks=[...cnt.keys()].sort((a,b)=>(a==='x')-(b==='x')||a-b);
    const lb=k=>k==='all'?'All tempos':k==='x'?'No bpm':k+'–'+(+k+9),cc=k=>k==='all'?'var(--ink)':k==='x'?'var(--mu)':col(+k+5);
    $('#tpoPop').innerHTML=['all',...ks].map(k=>`<button class="pip${k===bf.t?' cur':''}" data-tk="${k}" role="option" aria-selected="${k===bf.t}" style="--c:${cc(k)}"><b>${lb(k)}</b><span>${k==='all'?n:cnt.get(k)}</span></button>`).join('');
-   const tb0=$('#tpoBtn');tb0.style.setProperty('--c',cc(bf.t));tb0.innerHTML=`<b>${lb(bf.t)}${bf.t==='all'||bf.t==='x'?'':' bpm'}</b><span>${bf.t==='all'?n:cnt.get(bf.t)}</span><i class="car" aria-hidden="true"></i>`}
+   const tb0=$('#tpoBtn');tb0.style.setProperty('--c',cc(bf.t));tb0.innerHTML=`<b>${bf.t==='all'?'Tempo':lb(bf.t)}${bf.t==='all'||bf.t==='x'?'':' bpm'}</b>${bf.t==='all'?'':`<span>${cnt.get(bf.t)}</span>`}<i class="car" aria-hidden="true"></i>`}
   {const w=$('#whoSel');if(w&&w.value!==(opt.who||'all'))w.value=opt.who||'all'}
   const use={};blocks.forEach(b=>use[b.key]=(use[b.key]||0)+1);
   const q=bf.q.trim().toLowerCase();
@@ -1417,7 +1417,7 @@ lane.addEventListener('click',e=>{const el=e.target.closest('.blk'),tp=lastPT!==
   const id=+el.dataset.id;
   if(e.shiftKey&&anchor!=null&&blocks.some(b=>b.id===anchor)){const a=blocks.findIndex(b=>b.id===anchor),z=blocks.findIndex(b=>b.id===id);ms=new Set(blocks.slice(Math.min(a,z),Math.max(a,z)+1).map(b=>b.id));sel=id}
   else if(e.ctrlKey||e.metaKey||(tp&&opt.tmode==='sel')){if(ms.has(id)){ms.delete(id);sel=ms.size?[...ms].at(-1):null}else{ms.add(id);sel=id;anchor=id}}
-  else setSel(id);
+  else{if(sel===id&&opt.tab!=='r')setTab('r');setSel(id)}// clicking the already-selected riff still opens the Riffs tab
   if(!playing&&sel!=null)cursor=startOf(firstSel());all()});
 /* right-click menu */
 const ctxEl=$('#ctx');
