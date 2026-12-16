@@ -417,7 +417,7 @@ button.lcd{cursor:pointer;min-width:64px}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0;flex-wrap:nowrap}.bh .bhc>*{min-width:0;flex-shrink:1}.bh #undo2.tplay,.bh #redo2.tplay{display:none}.bh #play2.tplay{margin-left:auto}}/* landscape: undo and redo are already in the side strip */
 @media (max-width:700px) and (orientation:portrait){body.shr .top,body.shr .tbar,body.shr .secLane:empty{display:none}body.shr #tlInner{height:var(--shrH,200px)!important}}
 /* spotlight tour: a dimmed sheet with holes over the parts being explained, a caption card beside them */
-#tour{position:fixed;inset:0;z-index:60;touch-action:none}#tour svg{position:absolute;inset:0;width:100%;height:100%}#tour .dim{fill:rgba(6,4,4,.78)}#tour .ring{fill:none;stroke:var(--or);stroke-width:2}
+#tour{position:fixed;inset:0;z-index:60;pointer-events:none}#tour svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#tour .dim{fill:rgba(6,4,4,.78);pointer-events:visiblePainted}#tour .ring{pointer-events:none}#tourCard.busy{opacity:0;pointer-events:none}#tourCard.did{border-top-color:#3fbf6a}#tourCard .dots i.past{background:#7a3a1c}#tourCard{transition:top .25s,left .25s,opacity .2s}#tour .ring{fill:none;stroke:var(--or);stroke-width:2}
 #tour,#tourCard{animation:tIn .25s ease}@keyframes tIn{from{opacity:0}}
 #tourCard{position:fixed;z-index:61;width:min(340px,calc(100vw - 24px));background:var(--p);border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:12px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.6);transition:top .25s,left .25s}
 #tourCard .tst{font:500 12px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--or)}#tourCard h2{margin:2px 0 6px;font-size:20px}#tourCard p{margin:0 0 12px;color:var(--ink);font-size:14px;line-height:1.45}
@@ -1786,45 +1786,102 @@ $('#codeClose').onclick=()=>{$('#codeDlg').hidden=true};
 $('#askClose').onclick=()=>{$('#askDlg').hidden=true};
 /* two-way choice on the same prompt: ok is the filled button (Enter), alt the quiet one; × does nothing */
 function choiceBox(title,help,ok,alt,okCb,altCb){confirmBox(title,help,ok,okCb);const a=$('#askAlt');a.textContent=alt;a.hidden=false;a.onclick=()=>{$('#askDlg').hidden=true;altCb()}}
-/* four-step spotlight tour, opened by ? on the Welcome back prompt. Wording follows the device (tap/long-press vs click/right-click/keys). */
-function tour(){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),wasDlg=!dlg.hidden,was={sel,ms:new Set(ms),tab:opt.tab,open:pn.classList.contains('open')},sheet=()=>matchMedia(PHONE).matches;
- dlg.hidden=true;stop();
- const firstBlk=()=>blocks.find(b=>riffs.get(b.key))||blocks[0];
- const S=[
-  {h:'Your song',t:tapTxt('Each block is a riff, played left to right. Click one to select it and drag to move it. Ctrl-drag copies it, drag an edge to trim, Alt+click splits it. Right-click a riff or the ruler for more, like tempo changes.','Each block is a riff, played left to right. Tap one to select it, then drag to move it or drag an edge to trim. Long-press a riff or the ruler for more, like Split here and tempo changes.'),
-   el:()=>[document.querySelector('section.tl')],prep:()=>{pn.classList.remove('open')}},
-  {h:'Riffs',t:tapTxt('The riff you have selected. Roll its dice (or press S) to try other riffs in this slot, and use Orig and Last to compare. Hold the dice to put the original back. Repeats, lock and mute sit along the top.','The riff you have selected. Tap its dice to try other riffs in this slot; Orig and Last compare. Long-press the dice to put the original back. Tap the tabs to raise or lower this sheet.'),
-   el:()=>[pn,sel!=null&&document.querySelector('.blk[data-id="'+sel+'"]')],prep:()=>{if(sel==null&&blocks.length){const b=firstBlk();setSel(b.id)}setTab('r');all();if(sheet())pn.classList.add('open')}},
-  {h:'Browse',t:tapTxt('Every riff the band has recorded. Search, show one tempo range or one player, and heart your favourites into playlists. Drag a riff onto the timeline, or click + to add it.','Every riff the band has recorded. Search, show one tempo range or one player, and heart your favourites into playlists. Tap + on a riff to add it to the timeline.'),
-   el:()=>[pn],prep:()=>{setTab('b');if(sheet())pn.classList.add('open')}},
-  {h:'Play and save',t:tapTxt('Play (Space), loop, metronome, undo and zoom live on this bar. The big dice rolls a whole new arrangement. Open Songs to save your track into your folder.','Play, loop, undo and the big dice for a whole new arrangement live on this bar. Tap Songs to save your track into your folder.'),
-   el:()=>[$('#tbar'),document.querySelector('.top .sbh')],prep:()=>{pn.classList.remove('open')}}];
+/* spotlight tour, opened by ? on the Welcome back prompt. Four parts, each a run of small "try it" steps: doing the thing moves on (Next skips it).
+   Wording follows the device. The dim layer has holes over the target and any open prompt or menu, and clicks go through the holes.
+   Everything done during the tour is put back at the end (timeline and undo history), so it's a sandbox. */
+let tourAfter=null;
+function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],isSheet=()=>matchMedia(PHONE).matches;
+ const was={snap:snap(),u:undo.length,redo:redo.slice(),tab:opt.tab,open:pn.classList.contains('open'),q:$('#q').value};
+ dlg.hidden=true;stop();aud=null;rpl=null;
+ const bstr=()=>JSON.stringify(blocks.map(b=>[b.id,b.key,b.reps,b.gap,b.off,b.cl,b.ph])),tstr0=()=>JSON.stringify(blocks.map(b=>b.bpm)),sstr=()=>JSON.stringify(blocks.map(b=>b.sec));
+ const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
+ const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
+ const R=()=>{needSel();if(opt.tab!=='r')setTab('r');if(isSheet())pn.classList.add('open')},B=()=>{if(opt.tab!=='b')setTab('b');if(isSheet())pn.classList.add('open')};
+ const tt=tapTxt;
+ /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
+ const P=[
+ {name:'Your song',steps:[
+  {h:'Select a riff',t:tt('Each block on the timeline is a riff, played left to right. Click one to select it.','Each block on the timeline is a riff, played left to right. Tap one to select it.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}},
+  {h:'Move it',t:tt('Drag a riff to a new spot. It snaps to the grid (hold Shift for 1/16). Ctrl-drag makes a copy.','Drag the selected riff to a new spot. It snaps to the grid.'),el:['#tlScroll'],prep:shut,done:{ok:s=>bstr()!==s.b}},
+  {h:'Trim or loop it',t:tt('Drag the right edge of a riff. Shorter trims it, longer loops it.','Drag the right edge of a riff. Shorter trims it, longer loops it.'),el:['#tlScroll'],prep:shut,done:{ok:s=>bstr()!==s.b}},
+  {h:'Split it',t:tt('Hold Alt and click a riff to cut it in two on the grid.','Long-press a riff and choose Split here to cut it in two.'),el:['#tlScroll'],prep:shut,done:{ok:s=>blocks.length>s.n}},
+  {h:'Change the tempo',t:tt('Right-click the ruler (the bar numbers) to add a tempo change from that point.','Long-press the ruler (the bar numbers) to add a tempo change from that point.'),el:['#ruler'],prep:shut,done:{ok:s=>tstr0()!==s.t}},
+  {h:'Name a section',t:tt('Select some riffs (drag a box round them), then press N or click the line above the ruler to name them as a section, like Verse.','Select some riffs, then tap the line above the ruler to name them as a section, like Verse.'),el:['#secLane'],prep:shut,done:{ok:s=>sstr()!==s.s}}]},
+ {name:'Riffs',steps:[
+  {h:'Try another riff',t:tt('Roll this dice (or press S) to swap the selected riff for a random one. Keep rolling till something fits.','Tap this dice to swap the selected riff for a random one. Keep rolling till something fits.'),el:['#bRnd'],prep:R,done:{click:'#bRnd'}},
+  {h:'Compare',t:tt('Orig puts the original back and Last flips to the roll before, so you can A/B. Holding the dice also goes back to the original.','Orig puts the original back and Last flips to the roll before, so you can A/B. Long-pressing the dice also goes back to the original.'),el:['#sel .rcnt'],prep:R,skipIf:()=>!q('#sel .rcnt'),done:{click:'#sel .rcnt button'}},
+  {h:'Next riff number',t:'‹ and › swap in the previous or next riff number from the same bandmate.',el:['#sel [data-pstep="-1"]','#sel [data-pstep="1"]'],prep:R,done:{click:'#sel [data-pstep]'}},
+  {h:'Pick one yourself',t:tt('⇄ opens Browse so you can choose the replacement.','⇄ opens Browse so you can choose the replacement.'),el:['#bSwap'],prep:R,done:{click:'#bSwap'}},
+  {h:'Drop it in',t:tt('Find a riff, then click its ⇄ (or double-click it) to put it in the slot. ← goes back without changing anything.','Find a riff, then tap its ⇄ to put it in the slot. ← goes back without changing anything.'),el:['#binList [data-swapin]','#binList [data-rback]'],prep:()=>{needSel();if(!rpl)q('#bSwap')?.click();if(isSheet())pn.classList.add('open')},done:{click:'#binList [data-swapin],#binList [data-rback]'}},
+  {h:'Tempo',t:tt('Click the tempo to type a new one for this riff. The audio is stretched to fit.','Tap the tempo to set a new one for this riff. The audio is stretched to fit.'),el:['#tNum'],prep:R,done:{click:'#tNum'}},
+  {h:'Length',t:tt('Click the bar count to change how much of the riff plays.','Tap the bar count to change how much of the riff plays.'),el:['#bLen'],prep:R,done:{click:'#bLen'}},
+  {h:'Favourite',t:tt('The heart adds the riff to Liked. Right-click it to put it in a playlist.','The heart adds the riff to Liked. Long-press it to put it in a playlist.'),el:['#sel [data-fav]'],prep:R,done:{click:'#sel [data-fav]'}},
+  {h:'Hear it',t:'Play just this riff, from its place in the song.',el:['#bPlay'],prep:R,done:{click:'#bPlay'}},
+  {h:'Duplicate',t:tt('+ puts a copy straight after it (Ctrl+D).','+ puts a copy straight after it.'),el:['#bDup'],prep:R,done:{click:'#bDup'}},
+  {h:'Repeats',t:tt('×1 sets how many times it plays in a row (+ and − keys too).','×1 sets how many times it plays in a row.'),el:['#bRep'],prep:R,done:{click:'#bRep'}},
+  {h:'Lock and mute',t:tt('Lock (L) keeps a riff in place when you roll the big dice. Mute (M) silences it.','Lock keeps a riff in place when you roll the big dice. Mute silences it.'),el:['#bLock','#bMute'],prep:R,done:{click:'#bLock,#bMute'}},
+  {h:'Step along the song',t:tt('← and → select the riff before or after (the arrow keys work too).','← and → select the riff before or after.'),el:['#bL','#bR'],prep:R,done:{click:'#bL,#bR'}},
+  {h:'Notes',t:'Jot down picking, feel or changes to try. The notes stay with this riff in the song.',el:['#noteSlot'],prep:R,skipIf:()=>!q('#noteSlot')?.offsetHeight,done:{ev:'input',on:'#noteSlot'}},
+  {h:'Remove',t:tt('The bin takes the riff out of the song (Delete).','The bin takes the riff out of the song.'),el:['#bDel'],prep:R,done:{click:'#bDel'}}]},
+ {name:'Browse',steps:[
+  {h:'Search',t:'Type a riff name or number. Pick one from the list to jump to it.',el:['#q','#strip'],prep:B,done:{ev:'input',on:'#q'}},
+  {h:'Tempo range',t:'Show only riffs within one 10 bpm range.',el:['#tpoBtn','#tpoPop'],prep:B,done:{click:'#tpoBtn'}},
+  {h:'Whose riffs',t:"Show everyone's riffs, or just Jack's or Nic's.",el:['#whoSel'],prep:B,done:{ev:'change',on:'#whoSel'}},
+  {h:'Liked and playlists',t:tt('Show Liked or one of your playlists. ⋯ makes, shares, renames or deletes playlists.','Show Liked or one of your playlists. ⋯ makes, shares, renames or deletes playlists.'),el:['#bhB .lsel'],prep:B,done:{click:'#listMenu',ev:'change',on:'#listSel'}},
+  {h:'Add to the song',t:tt('Drag the riff onto the timeline, or click + to add it at the end.','Tap + to add the riff to the end of the song.'),el:T?['#deck [data-add]']:['#deck .rc','#tlScroll'],prep:B,done:{ok:s=>blocks.length>s.n}}]},
+ {name:'Play and save',steps:[
+  {h:'Play',t:tt('Play and pause (Space). Stop goes back to the start.','Play and pause. Stop goes back to the start.'),el:['#play','#stop'],prep:shut,done:{click:'#play,#stop'}},
+  {h:'Loop',t:'Loop the selected riffs, or the whole song if nothing is selected.',el:['#loopB'],prep:shut,done:{click:'#loopB'}},
+  {h:'Metronome',t:'Click track on or off (C). Right-click it for a count-in.',el:['#clickB'],prep:shut,skipIf:()=>!q('#clickB')?.offsetWidth,done:{click:'#clickB'}},
+  {h:'Undo and redo',t:tt('Undo (Ctrl+Z) and redo (Ctrl+Y) anything.','Undo and redo anything.'),el:['#undoB','#redoB'],prep:shut,done:{click:'#undoB,#redoB'}},
+  {h:'Roll a new song',t:'The big dice rolls a fresh arrangement. Locked riffs stay where they are.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
+  {h:'Songs',t:"Open Songs to see each person's folder, save this track into yours, or share it as a link. The tour puts your track back when it ends, so save after.",el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
+ const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,pi,si})));
+ const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
+ const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+ const popOpen=()=>POPS.map(q).filter(vis);
  const ov=document.createElement('div');ov.id='tour';ov.innerHTML='<svg aria-hidden="true"><path class="dim" fill-rule="evenodd"/><g></g></svg>';
- const cd=document.createElement('div');cd.id='tourCard';cd.setAttribute('role','dialog');cd.setAttribute('aria-modal','true');cd.setAttribute('aria-labelledby','tourH');
- cd.innerHTML='<div class="tst" id="tourN"></div><h2 id="tourH"></h2><p id="tourT"></p><div class="row"><span class="dots">'+S.map(()=>'<i></i>').join('')+'</span><button id="tourSkip">Skip</button><button id="tourBack" hidden>Back</button><button id="tourNext" class="gen">Next</button></div>';
- document.body.append(ov,cd);let i=0,raf=0,last='';
- const draw=()=>{const vw=innerWidth,vh=innerHeight,P=8,rs=S[i].el().filter(e=>e&&e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return{x:Math.max(2,r.left-P),y:Math.max(2,r.top-P),r:Math.min(vw-2,r.right+P),b:Math.min(vh-2,r.bottom+P)}}).filter(r=>r.r>r.x&&r.b>r.y);
-  const k=vw+','+vh+'|'+rs.map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k!==last){last=k;
-   const rr=r=>{const w=r.r-r.x,h=r.b-r.y,c=Math.min(12,w/2,h/2);return`M${r.x+c},${r.y}H${r.r-c}Q${r.r},${r.y} ${r.r},${r.y+c}V${r.b-c}Q${r.r},${r.b} ${r.r-c},${r.b}H${r.x+c}Q${r.x},${r.b} ${r.x},${r.b-c}V${r.y+c}Q${r.x},${r.y} ${r.x+c},${r.y}Z`};
-   ov.querySelector('.dim').setAttribute('d',`M0,0H${vw}V${vh}H0Z`+rs.map(rr).join(''));ov.querySelector('g').innerHTML=rs.map(r=>`<path class="ring" d="${rr(r)}"/>`).join('');
-   const cw=cd.offsetWidth,ch=cd.offsetHeight,m=12,a=rs[0]||{x:vw/2,y:vh/2,r:vw/2,b:vh/2};let top;
-   if(vh-a.b>=ch+m*2)top=a.b+m;else if(a.y>=ch+m*2)top=a.y-ch-m;else top=vh-ch-m;/* no room either side: sit at the bottom, over the less-used end of the area */
-   cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px'}
-  raf=requestAnimationFrame(draw)};
- const show=n=>{i=n;const s=S[i];try{s.prep()}catch(e){}const e0=s.el()[0];if(e0&&!sheet())e0.scrollIntoView({block:'nearest'});
-  $('#tourN').textContent=(i+1)+' of '+S.length;$('#tourH').textContent=s.h;$('#tourT').textContent=s.t;$('#tourBack').hidden=!i;$('#tourNext').textContent=i===S.length-1?'Done':'Next';
-  cd.querySelectorAll('.dots i').forEach((d,j)=>d.classList.toggle('on',j===i));last='';setTimeout(()=>$('#tourNext').focus(),0)};
- const end=()=>{cancelAnimationFrame(raf);ov.remove();cd.remove();document.removeEventListener('keydown',kd,true);
-  sel=was.sel;ms=was.ms;anchor=sel;setTab(was.tab);all();pn.classList.toggle('open',was.open&&sheet());if(wasDlg){dlg.hidden=false;setTimeout(()=>$('#askOk').focus(),0)}};
- const kd=e=>{const k=e.key,f=[...cd.querySelectorAll('button:not([hidden])')];
-  if(k==='Tab'){const j=f.indexOf(document.activeElement);f[(j+(e.shiftKey?-1:1)+f.length)%f.length].focus()}
-  else if(k==='Escape')end();else if(k==='ArrowRight')i<S.length-1?show(i+1):end();else if(k==='ArrowLeft'){if(i)show(i-1)}
-  else if(k==='Enter'||k===' '){if(f.includes(document.activeElement))document.activeElement.click()}
-  e.preventDefault();e.stopPropagation()};
- document.addEventListener('keydown',kd,true);
- $('#tourNext').onclick=()=>i<S.length-1?show(i+1):end();$('#tourBack').onclick=()=>i&&show(i-1);$('#tourSkip').onclick=end;
- show(0);draw()}
-$('#askTour').onclick=tour;
+ const cd=document.createElement('div');cd.id='tourCard';cd.setAttribute('role','dialog');cd.setAttribute('aria-labelledby','tourH');
+ cd.innerHTML='<div class="tst" id="tourN"></div><h2 id="tourH"></h2><p id="tourT"></p><div class="row"><span class="dots" id="tourDots"></span><button id="tourSkip">Skip</button><button id="tourBack">Back</button><button id="tourNext" class="gen">Next</button></div>';
+ document.body.append(ov,cd);let i=-1,raf=0,last='',st=null,hit=false,down=false,adv=0;
+ const pd=()=>{down=true},pu=()=>{down=false};
+ const onAct=e=>{if(!st||cd.contains(e.target))return;const d=st.done;
+  if(e.type==='click'&&d.click&&e.target.closest?.(d.click))hit=true;
+  if(d.ev===e.type&&e.target.closest?.(d.on))hit=true};
+ const isDone=()=>hit||(st.done.ok&&st.done.ok(st.s));
+ /* merge holes that touch or nearly touch, so rings never overlap */
+ const merge=rs=>{let a=rs.slice(),ch=true;while(ch){ch=false;for(let x=0;x<a.length&&!ch;x++)for(let y=x+1;y<a.length;y++){const p=a[x],r=a[y];if(p.x<=r.r+10&&r.x<=p.r+10&&p.y<=r.b+10&&r.y<=p.b+10){a[x]={x:Math.min(p.x,r.x),y:Math.min(p.y,r.y),r:Math.max(p.r,r.r),b:Math.max(p.b,r.b)};a.splice(y,1);ch=true;break}}}return a};
+ const draw=()=>{raf=requestAnimationFrame(draw);if(!st)return;const vw=innerWidth,vh=innerHeight,M=6,pops=popOpen();
+  const box=e=>{const r=e.getBoundingClientRect();return{x:Math.max(2,r.left-M),y:Math.max(2,r.top-M),r:Math.min(vw-2,r.right+M),b:Math.min(vh-2,r.bottom+M)}};
+  const main=merge(st.el.flatMap(s=>qa(s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),rs=merge(main.concat(pops.map(box)));
+  cd.classList.toggle('busy',pops.length>0);
+  if(!adv&&isDone()&&!pops.length&&!down){adv=setTimeout(()=>{adv=0;go(i+1,1)},450);cd.classList.add('did')}
+  const k=vw+','+vh+'|'+rs.map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k===last)return;last=k;
+  const rr=r=>{const w=r.r-r.x,h=r.b-r.y,c=Math.min(10,w/2,h/2);return`M${r.x+c},${r.y}H${r.r-c}Q${r.r},${r.y} ${r.r},${r.y+c}V${r.b-c}Q${r.r},${r.b} ${r.r-c},${r.b}H${r.x+c}Q${r.x},${r.b} ${r.x},${r.b-c}V${r.y+c}Q${r.x},${r.y} ${r.x+c},${r.y}Z`};
+  ov.querySelector('.dim').setAttribute('d',`M0,0H${vw}V${vh}H0Z`+rs.map(rr).join(''));ov.querySelector('g').innerHTML=rs.map(r=>`<path class="ring" d="${rr(r)}"/>`).join('');
+  const cw=cd.offsetWidth,ch=cd.offsetHeight,m=10,a=main.length?main.reduce((u,r)=>({x:Math.min(u.x,r.x),y:Math.min(u.y,r.y),r:Math.max(u.r,r.r),b:Math.max(u.b,r.b)})):{x:vw/2,y:vh/2,r:vw/2,b:vh/2};
+  const below=vh-a.b-m,above=a.y-m;let top;
+  if(below>=ch+m)top=a.b+m;else if(above>=ch+m)top=a.y-ch-m;else top=(a.y+a.b)/2>vh/2?m:vh-ch-m;
+  cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px'};
+ const go=(n,dir)=>{clearTimeout(adv);adv=0;cd.classList.remove('did');
+  while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
+  if(n>=flat.length)return end();if(n<0)n=0;
+  i=n;const s=flat[i];hit=false;st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length}};
+  const e0=s.el.map(q).find(vis);if(e0)e0.scrollIntoView({block:'nearest'});
+  $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=s.t;$('#tourBack').hidden=!i;$('#tourNext').textContent=i===flat.length-1?'Done':'Next';
+  $('#tourDots').innerHTML=P[s.pi].steps.map((_,j)=>`<i class="${j===s.si?'on':j<s.si?'past':''}"></i>`).join('');last=''};
+ const kd=e=>{if(!cd.contains(document.activeElement)&&e.key!=='Escape')return;if(e.key==='Escape'){if(popOpen().length)return;end()}
+  else if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft'){if(i)go(i-1,-1)}else return;e.preventDefault();e.stopPropagation()};
+ const evs=[['click',onAct],['input',onAct],['change',onAct],['pointerdown',pd],['pointerup',pu],['pointercancel',pu],['keydown',kd]];
+ evs.forEach(([t,f])=>document.addEventListener(t,f,true));
+ const end=()=>{cancelAnimationFrame(raf);clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
+  stop();POPS.forEach(s=>{const e=q(s);if(e&&s!=='#tpoPop'&&s!=='#rndPop')e.hidden=true});try{rndShow(false)}catch(e){}try{tpoShow(false)}catch(e){}
+  aud=null;rpl=null;restore(was.snap);undo=undo.slice(0,was.u);redo=was.redo;setTab(was.tab);
+  if($('#q').value!==was.q){$('#q').value=was.q;$('#q').dispatchEvent(new Event('input'))}qShow(false);
+  all();pn.classList.toggle('open',was.open&&isSheet());if(after)after()};
+ $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
+ go(0,1);draw()}
+$('#askTour').onclick=()=>tour(tourAfter);
 /* fresh track: a new running order from the dice, unnamed and not saved as a song until Save */
 function newTrack(){stop();const md=opt.mode;opt.mode='new';loadedId=null;try{randomise()}finally{opt.mode=md}
   songNotes='';$('#songNotes').value='';$('#songName').value='';setSel(null);cursor=0;all();save();renderSongs();fit()}
@@ -2439,7 +2496,7 @@ shStart();
 {const viaLink=/song=RIFF/.test(location.hash),had=real&&blocks.length>0;
  if(!viaLink){
   if(had){const nm=loadedId&&songs[loadedId]?.name||$('#songName').value.trim();
-    choiceBox('Welcome back','Keep working on '+(nm?'"'+nm+'"':'the track you had open')+', or start a new track? (Your saved songs stay in Songs either way.)','Keep going','New track',()=>{},()=>newTrack());$('#askTour').hidden=false}
+    tourAfter=()=>{choiceBox('Welcome back','Keep working on '+(nm?'"'+nm+'"':'the track you had open')+', or start a new track? (Your saved songs stay in Songs either way.)','Keep going','New track',()=>{},()=>newTrack());$('#askTour').hidden=false};tourAfter()}
   else if(real)newTrack();
   else{let done=false;const go=()=>{if(done||![...riffs.values()].some(r=>!r.demo))return;done=true;if(!blocks.some(b=>!riffs.get(b.key)?.demo))newTrack()};
     const _g=gdAdd,_f=addFiles;gdAdd=async function(){const v=await _g.apply(this,arguments);try{go()}catch(e){}return v};addFiles=async function(){const v=await _f.apply(this,arguments);try{go()}catch(e){}return v}}
