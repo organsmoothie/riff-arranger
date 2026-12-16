@@ -1234,10 +1234,7 @@ lane.addEventListener('click',e=>{const el=e.target.closest('.blk');if(!el){setS
   if(e.shiftKey&&anchor!=null&&blocks.some(b=>b.id===anchor)){const a=blocks.findIndex(b=>b.id===anchor),z=blocks.findIndex(b=>b.id===id);ms=new Set(blocks.slice(Math.min(a,z),Math.max(a,z)+1).map(b=>b.id));sel=id}
   else if(e.ctrlKey||e.metaKey){if(ms.has(id)){ms.delete(id);sel=ms.size?[...ms].at(-1):null}else{ms.add(id);sel=id;anchor=id}}
   else setSel(id);
-  if(!playing&&sel!=null)cursor=seenStart(firstSel());all()});
-/* where clicking a riff puts the playhead: its start, or if that is scrolled off to the left, the first grid line in view */
-function seenStart(id){const t=startOf(id),i=blocks.findIndex(b=>b.id===id),L=layout().L[i];if(!L)return t;const vt=($('#tlScroll').getBoundingClientRect().left-inner.getBoundingClientRect().left)/pps;if(t>=vt-1e-6)return t;
-  const g=opt.grid,B=Math.ceil(beatAt(vt).beat/g-1e-6)*g,v=tAtBeat(B);return v<L.t+L.len-1e-6?v:t}
+  if(!playing&&sel!=null)cursor=startOf(firstSel());all()});
 /* right-click menu */
 const ctxEl=$('#ctx');
 function openCtx(x,y,items){
@@ -1257,7 +1254,7 @@ addEventListener('blur',closeCtx);$('#tlScroll').addEventListener('scroll',close
 lane.addEventListener('contextmenu',e=>{
   e.preventDefault();const el=e.target.closest('.blk');
   if(!el){const t=tAt(e),ti=tempoAt(t),it=[];if(ti>=0)it.push(['Add tempo change here…','',()=>tempoFrom(ti)]);if(clip.length)it.push(['Paste at end','Ctrl V',()=>pasteAt(blocks.length,clip)]);if(blocks.length)it.push(['Select all','Ctrl A',()=>{ms=new Set(blocks.map(b=>b.id));sel=blocks.at(-1).id;anchor=blocks[0].id;all()}]);it.push(['Randomise','R',randomise]);openCtx(e.clientX,e.clientY,it);return}
-  const id=+el.dataset.id,phT=phNow(),ci=blocks.findIndex(b=>b.id===id),cL=layout().L[ci],phIn=cL&&phT>cL.t+1e-3&&phT<cL.t+cL.len-1e-3;if(!ms.has(id)){setSel(id);if(!playing)cursor=seenStart(id);all()}
+  const id=+el.dataset.id,phT=phNow(),ci=blocks.findIndex(b=>b.id===id),cL=layout().L[ci],phIn=cL&&phT>cL.t+1e-3&&phT<cL.t+cL.len-1e-3;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
   const sb=selBlocks(),one=sb.length===1,lk=sb.every(b=>b.locked),n=sb.length>1?` ${sb.length} riffs`:'';
   const idx=blocks.map((b,i)=>ms.has(b.id)?i:-1).filter(i=>i>=0);
   const it=[['Play from here','Enter',()=>play(startOf(firstSel()))],null,
@@ -1525,7 +1522,7 @@ $('#sel').addEventListener('contextmenu',e=>{if(!e.target.closest('#tNum'))retur
 $('#sel').addEventListener('keydown',e=>{if(e.target.id!=='tIn')return;if(e.key==='Enter'){e.preventDefault();e.target.blur()}else if(e.key==='Escape'){e.preventDefault();renderSel()}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tempoSel((e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1));$('#tIn')?.focus()}});
 
 $('#lane').addEventListener('click',e=>{const t=e.target.closest('.blk');if(!t||!matchMedia('(max-width:700px)').matches)return;const id=t.dataset.id;
-  setTimeout(()=>{const el=document.querySelector(`#lane .blk[data-id="${id}"]`),sc=$('#tlScroll');if(!el)return;const r=el.getBoundingClientRect(),q=sc.getBoundingClientRect();sc.scrollBy({left:(r.left+r.width/2)-(q.left+q.width/2),behavior:'smooth'})},0)});
+  setTimeout(()=>{const el=document.querySelector(`#lane .blk[data-id="${id}"]`),sc=$('#tlScroll');if(!el)return;const r=el.getBoundingClientRect(),q=sc.getBoundingClientRect();sc.scrollBy({left:r.width>q.width-24?r.left-(q.left+12):(r.left+r.width/2)-(q.left+q.width/2),behavior:'smooth'})},0)});// centre the riff, or if it is wider than the view, pin its start to the left edge
 $('#saveSong').onclick=()=>saveSong();
 const saveAsNew=()=>{if(!blocks.length){toast('Nothing on the timeline to save');return}const cur=loadedId&&songs[loadedId];ask('Save as a new song','Name the new song.',cur?cur.name+' (2)':'Song '+(listSongs().length+1),v=>{v=v.trim().slice(0,60);if(!v)return;loadedId=null;$('#songName').value=v;saveSong()})};
 $('#saveSong').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,[['Save','Ctrl S',saveSong],['Save as a new song…','',saveAsNew]])});
