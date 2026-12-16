@@ -1832,7 +1832,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Try another riff',t:tt('Roll this dice (or press S) to swap the selected riff for a random one. Orig and Last appear so you can A/B, and holding the dice puts the original back.','Tap this dice to swap the selected riff for a random one. Orig and Last appear so you can A/B, and long-pressing the dice puts the original back.'),el:['#bRnd','#sel .rcnt'],prep:R,done:{click:'#bRnd'}},
+  {h:'Find a riff you like',t:tt('Roll the dice (or press S) to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and holding the dice puts the original back. Press Next when you like what you hear.','Tap the dice to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and long-pressing the dice puts the original back. Tap Next when you like what you hear.'),el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none','#bRnd','#bPlay','#sel .rcnt'],prep:R,done:{ok:()=>false}},
   {h:'Pick one yourself',t:tt('⇄ opens Browse so you can choose the replacement. Click ⇄ on the one you want, or ← to go back.','⇄ opens Browse so you can choose the replacement. Tap ⇄ on the one you want, or ← to go back.'),el:['#bSwap'],prep:R,done:{click:'#bSwap'}},
   {h:'Lock',t:tt('Lock keeps a riff in place when you roll the big dice. Repeats, mute, move and remove sit beside it.','Lock keeps a riff in place when you roll the big dice. Repeats, mute, move and remove sit beside it, and ⋯ has the rest.'),el:['#bhR','#more2'],prep:R,done:{click:'#bhR button,#more2'}}]},
  {name:'Browse',steps:[
@@ -1858,7 +1858,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const merge=rs=>{let a=rs.slice(),ch=true;while(ch){ch=false;for(let x=0;x<a.length&&!ch;x++)for(let y=x+1;y<a.length;y++){const p=a[x],r=a[y];if(p.x<=r.r+10&&r.x<=p.r+10&&p.y<=r.b+10&&r.y<=p.b+10){a[x]={x:Math.min(p.x,r.x),y:Math.min(p.y,r.y),r:Math.max(p.r,r.r),b:Math.max(p.b,r.b)};a.splice(y,1);ch=true;break}}}return a};
  const draw=()=>{raf=requestAnimationFrame(draw);if(!st)return;const vw=innerWidth,vh=innerHeight,M=6,pops=popOpen();
   const box=e=>{const r=e.getBoundingClientRect();return{x:Math.max(2,r.left-M),y:Math.max(2,r.top-M),r:Math.min(vw-2,r.right+M),b:Math.min(vh-2,r.bottom+M)}};
-  const main=merge(st.el.flatMap(s=>qa(s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),rs=merge(main.concat(pops.map(box)));
+  const main=merge(st.el.flatMap(s=>qa(typeof s==='function'?s():s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),rs=merge(main.concat(pops.map(box)));
   cd.classList.toggle('busy',pops.length>0);
   if(!adv&&isDone()&&!pops.length&&!down){adv=setTimeout(()=>{adv=0;go(i+1,1)},450);cd.classList.add('did')}
   const k=vw+','+vh+'|'+rs.map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k===last)return;last=k;
@@ -1866,13 +1866,17 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   ov.querySelector('.dim').setAttribute('d',`M0,0H${vw}V${vh}H0Z`+rs.map(rr).join(''));ov.querySelector('g').innerHTML=rs.map(r=>`<path class="ring" d="${rr(r)}"/>`).join('');
   const cw=cd.offsetWidth,ch=cd.offsetHeight,m=10,a=main.length?main.reduce((u,r)=>({x:Math.min(u.x,r.x),y:Math.min(u.y,r.y),r:Math.max(u.r,r.r),b:Math.max(u.b,r.b)})):{x:vw/2,y:vh/2,r:vw/2,b:vh/2};
   const below=vh-a.b-m,above=a.y-m;let top;
-  if(below>=ch+m)top=a.b+m;else if(above>=ch+m)top=a.y-ch-m;else top=(a.y+a.b)/2>vh/2?m:vh-ch-m;
+  if(below>=ch+m)top=a.b+m;else if(above>=ch+m)top=a.y-ch-m;else{/* holes far apart (e.g. a riff on the timeline and a button in the sheet): use the biggest free band between them */
+   const ys=main.map(r=>[r.y,r.b]).sort((p,q)=>p[0]-q[0]);let y0=0,best=null;for(const [t,bm] of ys.concat([[vh,vh]])){if(t-y0>(best?best[1]-best[0]:0))best=[y0,t];y0=Math.max(y0,bm)}
+   top=best&&best[1]-best[0]>=ch+m*2?best[0]+(best[1]-best[0]-ch)/2:(a.y+a.b)/2>vh/2?m:vh-ch-m}
   cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px'};
  const go=(n,dir)=>{clearTimeout(adv);adv=0;cd.classList.remove('did');
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end();if(n<0)n=0;
   i=n;const s=flat[i];hit=false;st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor}};
-  const e0=s.el.map(q).find(vis);if(e0)e0.scrollIntoView({block:'nearest'});
+  const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
+  if(e0&&!isSheet()){const rs=els.map(e=>e.getBoundingClientRect()),t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom)),vh=innerHeight;/* keep every target on screen together when they fit */
+   if(b-t<vh-90){if(t<70||b>vh-10)scrollBy(0,(t+b)/2-vh/2-20)}else e0.scrollIntoView({block:'nearest'})}else if(e0)e0.scrollIntoView({block:'nearest'});
   $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=s.t;$('#tourBack').hidden=!i;$('#tourNext').textContent=i===flat.length-1?'Done':'Next';
   $('#tourDots').innerHTML=P[s.pi].steps.map((_,j)=>`<i class="${j===s.si?'on':j<s.si?'past':''}"></i>`).join('');last=''};
  const kd=e=>{if(!cd.contains(document.activeElement)&&e.key!=='Escape')return;if(e.key==='Escape'){if(popOpen().length)return;end()}
