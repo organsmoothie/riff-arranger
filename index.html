@@ -2353,6 +2353,14 @@ function pfAsk(){
     return}
   if(GD.cfg.pre===true)pfFill();
 }
+// Drive menu: clear downloaded audio (meta and waveforms stay; riffs on the timeline keep theirs)
+function pfClearable(){const used=new Set(blocks.map(b=>riffs.get(b.key)?.lazy).filter(Boolean));return [...gdHave].filter(id=>!used.has('gd:'+id))}
+async function pfClear(){const ids=pfClearable();GD.cfg.pre=false;GD.cfg.ok={};gdSave();let n=0;
+  for(const id of ids){try{const c=await kv('gd:'+id);if(c&&!c.meta)continue;// old entries without meta need their audio to show up
+      if(c&&(c.ab||c.blob||c.a)){delete c.ab;delete c.blob;delete c.a;await kv('gd:'+id,c)}await gdDel0('gda:'+id);gdHave.delete(id);n++}catch(e){}}
+  for(const r of riffs.values())if(r.lazy&&!gdHave.has(r.lazy.slice(3))&&r.buf&&!blocks.some(b=>b.key===r.key)){r.buf=null;r._pl=null;const i=gdRecent.indexOf(r.key);if(i>=0)gdRecent.splice(i,1)}
+  all();toast('Cleared '+n+' riff'+(n===1?'':'s')+' from this device')}
+async function gdDel0(key){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(key);t.oncomplete=t.onerror=ok})}catch(e){}}
 function pfCount(){let n=0,m=0;for(const r of riffs.values())if(r.lazy?.startsWith('gd:')){m++;if(gdHave.has(r.lazy.slice(3)))n++}return [n,m]}
 navigator.connection?.addEventListener?.('change',pfPlan);document.addEventListener('visibilitychange',pfPlan);
 async function gdAdd(items,fresh){
@@ -2481,7 +2489,7 @@ gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   if(GD.cfg.pre!==true&&mi.length)items.push(['Save riffs on this device ('+mi.length+(pfSize(mi)?', '+pfSize(mi):'')+')','',()=>{GD.cfg.pre=true;pfOk(mi);pfFill();toast('Saving riffs in the background')}]);
   else if(GD.cfg.pre===true&&no.length)items.push(['Download '+no.length+' new riff'+(no.length>1?'s':'')+(pfSize(no)?' ('+pfSize(no)+')':''),'',()=>{pfOk(no);pfFill();toast('Downloading in the background')}]);
   if(GD.cfg.pre===true&&mi.length>no.length)items.push(['Pause saving riffs ('+n+'/'+m+' saved)','',()=>{GD.cfg.pre=false;gdSave();toast('Paused. Riffs load when you play them')}]);
-  if(!mi.length)items.push(['All '+m+' riffs saved on this device','',()=>{}])}}items.push(['Add a Drive folder','',gdAddFolder])}
+  if(!mi.length)items.push(['All '+m+' riffs saved on this device','',()=>{}])}const cl=pfClearable();if(cl.length)items.push(['Clear downloaded riffs ('+cl.length+(pfSize(cl)?', '+pfSize(cl):'')+')','',()=>confirmBox('Clear downloaded riffs?',cl.length+' riff'+(cl.length>1?'s':'')+(pfSize(cl)?', '+pfSize(cl):'')+' come off this device. They stay in the Browse list and download again when you play them. Riffs in the current song are kept. Saving all riffs is turned off until you turn it on again.','Clear',pfClear)])}items.push(['Add a Drive folder','',gdAddFolder])}
   if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
   if(gdLive())items.push(null,['Sign out of Google','',gdSignOut]);else if(gdWeb&&GD.cfg.clientId)items.push(null,['Sign in for private folders','',()=>gdToken(true).then(t=>t&&gdSync(true))]);
   if(gdWeb)items.push(null,[GD.cfg.clientId?'Change Google client ID':'Set up Google Drive','',()=>gdSetup(false)]);
