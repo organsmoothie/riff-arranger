@@ -55,7 +55,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 .sg{background:color-mix(in srgb,var(--sc) 78%,#0b0909);border-color:transparent;border-left:3px solid var(--sc);color:#0b0909}
 .sg:hover{background:var(--sc)}
 .sg.on{background:var(--sc);color:#0b0909;box-shadow:inset 0 0 0 2px var(--ink),0 0 12px color-mix(in srgb,var(--sc) 60%,transparent)}
-.sg.drag{opacity:.5}.cutof{opacity:.6;font-weight:400}
+.sg.drag{opacity:.5}.cutof{opacity:.6;font-weight:400}#sel .blen{all:unset;cursor:pointer;font-size:13px;color:var(--mu);align-self:flex-start;padding:4px 0}#sel .blen:hover{color:var(--ink)}
 .sg .sn{opacity:.75;font-weight:500;margin-left:6px}
 #secLane .hint{position:absolute;left:8px;top:5px;font-size:12px;color:var(--mu);pointer-events:none}
 .tempo{position:absolute;top:2px;font-size:13px;font-weight:700;padding-left:5px;border-left:2px solid var(--c);white-space:nowrap;color:var(--c)}
@@ -776,7 +776,7 @@ function renderSel(){
   else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=box(col(bp),`${cwave(r,b).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><em>${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${isCut(b)&&clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</em>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
+  el.innerHTML=box(col(bp),`${cwave(r,b).replace(/pvc/g,'pvs')}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div>${(b.cl||b.off||b.ph||b.reps%1)?`<button id="bLen" class="blen" title="Reset to the riff's full length" aria-label="${rx(clen(b)/4)} bars. Reset to the riff's full length">${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''} <span class="cutof">↺</span></button>`:`<em>${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}</em>`}${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
   $('#noteSlot').appendChild(noteWrap);
 }
 
@@ -1459,6 +1459,7 @@ const selClick=e=>{
   const ps=e.target.closest('[data-pstep]');if(ps)return partRiff(+ps.dataset.pstep);
   const id=e.target.closest('button')?.id;
   if(id==='rDn')reps(-1);
+  if(id==='bLen'){const b=blocks.find(x=>x.id===sel);if(b){push();delete b.cl;delete b.off;delete b.ph;b.reps=Math.max(1,Math.round(b.reps));all();save();toast('Back to the full riff')}return}
   {const mx=e.target.closest('[data-mx]');if(mx)return matchNb(mx.dataset.mx)}
   if(id==='bRep')return pToggle('rep',e.target.closest('button'));
   if(e.target.closest('#tNum'))return pToggle('tpo',e.target.closest('#tNum'));
