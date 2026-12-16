@@ -817,7 +817,7 @@ function renderSel(){
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
   const repsC=v=>`<button id="bRep" class="rp1" aria-haspopup="dialog" aria-label="Repeats ${v}" title="Repeats (+ / −)">${v}</button>`;
-  const hdr=(lk,mu,one,n)=>`${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Move left" title="Move left along the grid, then past the riff before" ${i>0||!one||b?.gap?'':'disabled'}>←</button><button id="bR" aria-label="Move right" title="Move right along the grid, then past the riff after">→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>`;
+  const hdr=(lk,mu,one,n)=>`${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Previous riff" title="Select the previous riff (←)" ${i>0?'':'disabled'}>←</button><button id="bR" aria-label="Next riff" title="Select the next riff (→)" ${i>=0&&i<blocks.length-1?'':'disabled'}>→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>`;
   const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);return `<div class="ra"><button id="bPlay" aria-label="${playing?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one||playing?'':'disabled'}>${I(playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('plus')}</button><button class="dz" id="bRnd" aria-label="Randomise" title="${one?'Swap for a random riff (S)':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Swap with the riff in Browse" title="Swap for the riff showing in Browse" ${bk?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
@@ -1578,7 +1578,7 @@ const selClick=e=>{
   if(id==='bRst')tempoReset();
   if(id==='bDup')dupSel();
   if(id==='bCopy')copySel();
-  if(id==='bL'||id==='bR')nudge(id==='bL'?-1:1);
+  if(id==='bL'||id==='bR')step(id==='bL'?-1:1);
   if(id==='bDel')delSel();
   if(id==='bPlay')playPart();
   if(id==='bRnd'){if(ms.size===1&&!curSec())swap();else rndAt(e.target.closest('button'))}
