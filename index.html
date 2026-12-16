@@ -897,13 +897,14 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].ke
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
 const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps:1,locked:false},p=planPlace([],phNow(),opt.grid,r.bpm,rlen(r));place([b],p,true);setSel(b.id);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save()};
 
+function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
 function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
   if(rpl&&(ms.size!==rpl.length||!rpl.every(id=>ms.has(id))))rpl=null;
-  if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
+  if(sel!=null&&sel!==renderSel.last){setTab('r');songsShut();if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
@@ -1328,6 +1329,7 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  document.addEventListener('gesturestart',e=>e.preventDefault());// iOS: no page pinch-zoom
  /* upright phone with the sheet open: the timeline shrinks into the space above it, without the header and transport */
  const up=matchMedia('(max-width:700px) and (orientation:portrait)'),tli=$('#tlInner');
+ let wasOpen=false;new MutationObserver(()=>{const o=pn.classList.contains('open');if(o&&!wasOpen)songsShut();wasOpen=o}).observe(pn,{attributes:true,attributeFilter:['class']});
  const shr=()=>{const on=up.matches&&pn.classList.contains('open'),was=document.body.classList.contains('shr');document.body.classList.toggle('shr',on);
    if(on){if(!was)scrollTo(0,0);const top=tli.getBoundingClientRect().top+scrollY,h=Math.max(70,innerHeight-pn.offsetHeight-top-6);document.documentElement.style.setProperty('--shrH',h+'px')}
    if(on!==was&&sel!=null)requestAnimationFrame(()=>{const i=blocks.findIndex(b=>b.id===sel),sc=$('#tlScroll'),x=starts[i]?.[0];if(x!=null&&(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-40))sc.scrollLeft=Math.max(0,x-40)})};
@@ -2605,7 +2607,7 @@ function shStart(){if(!SH_URL||!gdWeb)return;try{const b=JSON.parse(localStorage
 /* ---------- start ---------- */
 let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(st&&st.favs&&Array.isArray(st.favs.liked))favs={liked:st.favs.liked.map(String),lists:(st.favs.lists||[]).filter(l=>l&&l.id).map(l=>({id:String(l.id),name:String(l.name||'Playlist'),keys:(l.keys||[]).map(String)}))};
-if(st&&st.opt)Object.assign(opt,st.opt);setTMode(opt.tmode||'move');setTab(opt.tab||'b');$('#tabR').onclick=()=>{setTab('r');save()};$('#tabB').onclick=()=>{setTab('b');save()};opt.countIn=false;opt.ring=false;opt.autoFit=true;
+if(st&&st.opt)Object.assign(opt,st.opt);setTMode(opt.tmode||'move');setTab(opt.tab||'b');$('#tabR').onclick=()=>{setTab('r');songsShut();save()};$('#tabB').onclick=()=>{setTab('b');songsShut();save()};opt.countIn=false;opt.ring=false;opt.autoFit=true;
 if(st&&st.songs)for(const k in st.songs){const v=st.songs[k];songs[Array.isArray(v)?'l'+k:k]=clean(Array.isArray(v)?{name:k,blocks:v,riffs:[]}:v)}
 if(st&&st.bfix&&typeof st.bfix==='object')for(const k in st.bfix){const v=+st.bfix[k];if(v>0&&v<=256)bfix[k]=v}
 if(st&&st.tmfix&&typeof st.tmfix==='object')for(const k in st.tmfix){const v=tmClean(st.tmfix[k]);if(v.length)tmfix[k]=v}
