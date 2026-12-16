@@ -816,6 +816,8 @@ function browse(d){if(!shown.length)return;const i=shown.indexOf(bk);goRiff(show
 function goRiff(k){setTab('b');bk=k;if(pv&&pv.k!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
 let pv=null;
 function renderBin(){
+  {// Browse replaces whatever is selected on the timeline; a new selection opens Browse on that riff
+   const ids=ms.size?blocks.filter(b=>ms.has(b.id)).map(b=>b.id):null,rk=ids?ids.join():'';if(rk!==renderBin.rk){renderBin.rk=rk;if(ids)bk=blocks.find(b=>b.id===ids[0]).key}rpl=ids&&ids.length?ids:null}
   const G=tempoGroups(),gi=new Map();G.forEach(g=>g.keys.forEach(k=>gi.set(k,g)));
   const tb=r=>r.noBpm?'x':String(Math.floor(r.bpm/10)*10);
   {const inL0=listKeys(bf.list),cnt=new Map();let n=0;for(const r of riffs.values()){if(inL0&&!inL0.has(r.key)||!whoOk(r))continue;n++;const k=tb(r);cnt.set(k,(cnt.get(k)||0)+1)}
@@ -835,7 +837,7 @@ function renderBin(){
   const r=bk&&riffs.get(bk),ix=shown.indexOf(bk);
   let h='',hs='';
   const rb=rpl&&rpl.map(id=>blocks.find(x=>x.id===id)).filter(Boolean);if(rpl&&!rb.length)rpl=null;
-  const ban=rpl?`<div class="rplb"><button data-rback aria-label="Back to Riffs" title="Back to Riffs, keep what was there">←</button><span>Replacing <b>${rb.length===1?esc(riffs.get(rb[0].key).label):rb.length+' riffs'}</b>. Pick one and press ⇄</span></div>`:'';
+  const ban=rpl?`<div class="rplb"><button data-rback aria-label="Clear the selection" title="Clear the selection and just browse (Esc)">✕</button><span>Replacing <b>${rb.length===1?esc(riffs.get(rb[0].key).label):rb.length+' riffs'}</b>. Pick one and press ⇄</span></div>`:'';
   if(r){
     const on=pv?.k===r.key||!!playing;
     h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
@@ -900,10 +902,9 @@ const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps
 function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
-function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
+function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
-  if(rpl&&(ms.size!==rpl.length||!rpl.every(id=>ms.has(id))))rpl=null;
   if(sel!=null&&sel!==renderSel.last){setTab('r');songsShut();if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
@@ -1379,7 +1380,7 @@ document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.c
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidden){rndShow(false);e.stopPropagation()}},true);
 
 $('#binList').addEventListener('click',e=>{
-  if(e.target.closest('[data-rback]')){setTab('r');save();return}
+  if(e.target.closest('[data-rback]')){setSel(null);all();return}
   const st=e.target.closest('[data-step]');if(st)return browse(+st.dataset.step);
   const go=e.target.closest('[data-go]');if(go){qShow(false);return goRiff(go.dataset.go)}
   const it=e.target.closest('.rc');if(!it)return;const k=it.dataset.k;
@@ -1392,7 +1393,7 @@ $('#binList').addEventListener('click',e=>{
 $('#binList').addEventListener('dblclick',e=>{const it=e.target.closest('.rc');if(!it||e.target.closest('button'))return;if(pv?.k===it.dataset.k)stopPv();if(rpl)swapIn(it.dataset.k);else addRiff(it.dataset.k)});
 $('#binList').addEventListener('keydown',e=>{
   if(e.target.matches('textarea,input'))return;
-  if(e.key==='Escape'&&rpl){e.preventDefault();e.stopPropagation();setTab('r');return}
+  if(e.key==='Escape'&&rpl){e.preventDefault();e.stopPropagation();setSel(null);all();return}
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();e.stopPropagation();return browse(e.key==='ArrowLeft'?-1:1)}
   const it=e.target.closest('.rc');if(!it||e.target!==it)return;
   if(e.key==='Enter'){e.preventDefault();e.stopPropagation();addRiff(it.dataset.k)}
@@ -1716,7 +1717,7 @@ const selClick=e=>{
   if(id==='tDn10'||id==='tUp10')tempoSel(id==='tUp10'?10:-10);
   if(id==='tReset')tempoReset();
   if(id==='tMatch')tempoMatch();
-  if(id==='bSwap'){if(ms.size){rpl=[...ms];{const b0=selBlocks()[0];if(b0)bk=b0.key}setTab('b');renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}}
+  if(id==='bSwap'){if(ms.size){setTab('b');renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}}
   {const rk=e.target.closest('[data-rk]');if(rk){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;if(audOn(b)&&rk.dataset.rk===aud.o.key)return audBack();return audSet(b,rk.dataset.rk,x=>{delete x.bpm})}}
   if(id==='bRst')tempoReset();
   if(id==='bDup')dupSel();
