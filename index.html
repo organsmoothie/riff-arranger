@@ -1818,8 +1818,8 @@ function choiceBox(title,help,ok,alt,okCb,altCb){confirmBox(title,help,ok,okCb);
    Everything done during the tour is put back at the end (timeline and undo history), so it's a sandbox. */
 let tourAfter=null;
 function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],isSheet=()=>matchMedia(PHONE).matches;
- const was={snap:snap(),u:undo.length,redo:redo.slice(),tab:opt.tab,open:pn.classList.contains('open'),q:$('#q').value};
- dlg.hidden=true;stop();aud=null;rpl=null;
+ const was={snap:snap(),u:undo.length,redo:redo.slice(),tab:opt.tab,open:pn.classList.contains('open'),q:$('#q').value,lid:loadedId,notes:songNotes,name:$('#songName').value};
+ dlg.hidden=true;stop();aud=null;rpl=null;newTrack();/* the tour works on a fresh roll; the user's track comes back at the end */
  const bstr=()=>JSON.stringify(blocks.map(b=>[b.id,b.key,b.reps,b.gap,b.off,b.cl,b.ph])),tstr0=()=>JSON.stringify(blocks.map(b=>b.bpm)),sstr=()=>JSON.stringify(blocks.map(b=>b.sec));
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
@@ -1879,9 +1879,9 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  evs.forEach(([t,f])=>document.addEventListener(t,f,true));
  const end=()=>{cancelAnimationFrame(raf);clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
   stop();POPS.forEach(s=>{const e=q(s);if(e&&s!=='#tpoPop'&&s!=='#rndPop')e.hidden=true});try{rndShow(false)}catch(e){}try{tpoShow(false)}catch(e){}
-  aud=null;rpl=null;restore(was.snap);undo=undo.slice(0,was.u);redo=was.redo;setTab(was.tab);
+  aud=null;rpl=null;restore(was.snap);loadedId=was.lid;songNotes=was.notes;$('#songNotes').value=was.notes;$('#songName').value=was.name;undo=undo.slice(0,was.u);redo=was.redo;setTab(was.tab);
   if($('#q').value!==was.q){$('#q').value=was.q;$('#q').dispatchEvent(new Event('input'))}qShow(false);
-  all();pn.classList.toggle('open',was.open&&isSheet());if(after)after()};
+  all();save();renderSongs();fit();pn.classList.toggle('open',was.open&&isSheet());if(after)after()};
  $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
  go(0,1);draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
