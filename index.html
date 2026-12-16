@@ -348,6 +348,13 @@ button.lcd{cursor:pointer;min-width:64px}
 .heart.on{color:var(--ac);opacity:1;background:none;border:0}.heart.on svg{fill:currentColor}
 .lsel{display:inline-flex;gap:4px;align-items:center}
 #listSel{max-width:180px}
+.lsw{position:relative;display:inline-flex}
+.lsw #listSel{position:absolute;inset:0;width:100%;max-width:none;opacity:0;cursor:pointer}
+#listFace{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;padding:0 10px;background:#0f0c0b;border:1px solid var(--ln);border-radius:8px;color:var(--mu);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+#listFace svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#listFace.on{color:var(--ac)}#listFace.on svg{fill:currentColor}
+#listFace span{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.lsw:hover #listFace{border-color:var(--mu)}.lsw:focus-within #listFace{border-color:var(--or)}
 #whoSel{max-width:90px}
 .tpw{position:relative;display:inline-flex}
 #tpoBtn{gap:8px;padding:0 10px 0 10px;border-left:4px solid var(--c);white-space:nowrap}
@@ -456,7 +463,7 @@ button.lcd{cursor:pointer;min-width:64px}
 </section>
 <main>
   <section id="pane">
-    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select><span class="lsel"><select id="listSel" aria-label="Show riffs from"></select><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
+    <div class="bh"><div class="tabs" role="tablist"><button id="tabR" class="tab" role="tab" aria-controls="selWrap">Riffs</button><button id="tabB" class="tab" role="tab" aria-controls="binList">Browse</button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
     <div id="binList" class="cards"><div id="strip" hidden></div><div id="deck"></div><p class="small" id="binNote"></p></div>
     <div id="selWrap">
     <div id="sel" class="cards"></div>
@@ -754,7 +761,8 @@ function newList(k){ask('New playlist','Name it, like "Breakdowns", "Slow riffs"
 function favMenu(e,k){const it=[[isLiked(k)?'♥ Liked (remove)':'♡ Add to Liked','',()=>toggleLike(k)],null];
   favs.lists.forEach(l=>it.push([(l.keys.includes(k)?'✓ ':'   ')+l.name,'',()=>toggleIn(l,k)]));it.push(['New playlist…','',()=>newList(k)]);openCtx(e.clientX,e.clientY,it)}
 function renderLists(){const el=$('#listSel');if(!el)return;if(bf.list!=='all'&&bf.list!=='liked'&&!favs.lists.some(l=>l.id===bf.list))bf.list='all';
-  el.innerHTML=`<option value="all">All riffs</option><option value="liked">♥ Liked · ${favs.liked.length}</option>`+favs.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} · ${l.keys.length}</option>`).join('');el.value=bf.list}
+  el.innerHTML=`<option value="all">All riffs</option><option value="liked">♥ Liked · ${favs.liked.length}</option>`+favs.lists.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} · ${l.keys.length}</option>`).join('');el.value=bf.list;
+  const f=$('#listFace');if(f){const pl=favs.lists.find(l=>l.id===bf.list);f.className=bf.list==='all'?'':'on';f.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg>'+(pl?'<span>'+esc(pl.name)+'</span>':'')}}
 async function listCode(name,keys){const rs=keys.map(k=>riffs.get(k)).filter(Boolean).map(r=>[r.key,r.file,r.label,r.num,r.bpm,r.bars]);
   const raw=new TextEncoder().encode(JSON.stringify({n:name,r:rs}));return 'RIFFP1-'+b64u(await zip(raw,true))}
 async function shareList(id){const name=id==='liked'?'Liked riffs':favs.lists.find(l=>l.id===id)?.name,keys=[...listKeys(id)];if(!keys.length){toast('That playlist is empty');return}
@@ -1330,7 +1338,7 @@ $('#q').addEventListener('focus',()=>qShow(true));
 $('#q').addEventListener('touchend',e=>{if($('#strip').hidden&&document.activeElement!==$('#q')){e.preventDefault();qShow(true)}});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();goRiff(shown[0]);qShow(false);$('#q').blur()}else if(e.key==='Escape'){qShow(false);$('#q').blur()}});
 document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#q'))qShow(false)});
-$('#listSel').onchange=e=>{bf.list=e.target.value;renderBin()};
+$('#listSel').onchange=e=>{bf.list=e.target.value;renderLists();renderBin()};
 $('#whoSel').value=opt.who||'all';$('#whoSel').onchange=e=>{opt.who=e.target.value;save();renderBin()};
 $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf.list,l=favs.lists.find(x=>x.id===id),it=[['New playlist…','',()=>newList()]];
   if(id==='liked'||l)it.push(['Share '+(l?'"'+l.name+'"':'Liked riffs')+'…','',()=>shareList(id)]);
