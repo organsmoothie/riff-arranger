@@ -1884,7 +1884,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   if(!adv&&isDone()&&!pops.length&&!down){adv=setTimeout(()=>{adv=0;go(i+1,1)},450);cd.classList.add('did')}
   const k=vw+','+vh+'|'+rs.map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k===last)return;last=k;
   const rr=r=>{const w=r.r-r.x,h=r.b-r.y,c=Math.min(10,w/2,h/2);return`M${r.x+c},${r.y}H${r.r-c}Q${r.r},${r.y} ${r.r},${r.y+c}V${r.b-c}Q${r.r},${r.b} ${r.r-c},${r.b}H${r.x+c}Q${r.x},${r.b} ${r.x},${r.b-c}V${r.y+c}Q${r.x},${r.y} ${r.x+c},${r.y}Z`};
-  ov.querySelector('.dim').setAttribute('d',`M0,0H${vw}V${vh}H0Z`+rs.map(rr).join(''));ov.querySelector('g').innerHTML=rs.map(r=>`<path class="ring" d="${rr(r)}"/>`).join('');
+  ov.querySelector('.dim').setAttribute('d',`M0,0H${vw}V${vh}H0Z`+rs.map(rr).join(''));/* no outlines: lit areas just show through the dim */
   const cw=cd.offsetWidth,ch=cd.offsetHeight,m=10,a=main.length?main.reduce((u,r)=>({x:Math.min(u.x,r.x),y:Math.min(u.y,r.y),r:Math.max(u.r,r.r),b:Math.max(u.b,r.b)})):{x:vw/2,y:vh/2,r:vw/2,b:vh/2};
   const below=vh-a.b-m,above=a.y-m;let top;
   if(below>=ch+m)top=a.b+m;else if(above>=ch+m)top=a.y-ch-m;else{/* holes far apart (e.g. a riff on the timeline and a button in the sheet): use the biggest free band between them */
