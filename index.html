@@ -2421,8 +2421,8 @@ async function gdSync(interactive){
     if(todo.length)ix=await gdIndex();
     const one=async()=>{while(i<todo.length&&!authErr){const f=todo[i++],x=ix[f.id];
       if(x&&x.m&&x.m===f.md5Checksum&&x.p){// index has its length and waveform: no download until it's played or used
-        const o=gdSame(f)?await kv('gd:'+f.id).catch(()=>null):null,pk=atob(x.p),c={...(o||{}),name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,meta:{dur:x.d,peaks:[...pk].map(ch=>ch.charCodeAt(0)/255),...(GD.ixv>=2?{pv:2}:{})}};
-        await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:GD.ixv>=2?gdStamp(f):f.md5Checksum||f.modifiedTime,f:f.fo};fresh.push({id:f.id,c});n++;continue}
+        const o=gdSame(f)?await kv('gd:'+f.id).catch(()=>null):null,pk=atob(x.p),c={...(o||{}),name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,meta:{dur:x.d,peaks:[...pk].map(ch=>ch.charCodeAt(0)/255),...(x.s===2?{pv:2}:{})}};
+        await kv('gd:'+f.id,c);GD.cfg.seen[f.id]={s:x.s===2?gdStamp(f):f.md5Checksum||f.modifiedTime,f:f.fo};fresh.push({id:f.id,c});n++;continue}
       if(gdSame(f)){const o=await kv('gd:'+f.id).catch(()=>null);if(o&&(o.ab||o.blob||o.a)){GD.cfg.seen[f.id]={s:gdStamp(f),f:f.fo};fresh.push({id:f.id,c:o});n++;continue}}// unchanged and cached: no download, waveform is redone from the cached audio
       try{const ab=await gdFetchAudio(f.id);
         const c={name:f.name,type:f.mimeType,mod:Date.parse(f.modifiedTime)||0,ab};

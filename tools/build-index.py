@@ -2,7 +2,7 @@
 """Builds riffs-index.json: length and waveform of every riff in the band's Drive folders.
 The app reads it so a first visit doesn't download every recording. Only new or changed files
 (by md5) are downloaded. Needs ffmpeg. Folders and API key are read from index.html."""
-import base64, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
+import time, base64, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 KEY = re.search(r"const GD_API_KEY='([^']+)'", html).group(1)
@@ -57,19 +57,24 @@ def main():
     if os.path.exists(OUT):
         try:
             j = json.load(open(OUT))
-            old = j.get('files', {}) if j.get('v', 1) >= 2 else {}  # v2: waveform from both channels
+            old = j.get('files', {})
         except Exception: pass
     files, new = {}, 0
     for fid in FOLDERS:
         for f in walk(fid):
             o = old.get(f['id'])
-            if o and o.get('m') == f.get('md5Checksum'):
+            same = o and o.get('m') == f.get('md5Checksum')
+            if same and o.get('s') == 2:  # s=2: waveform from both channels
                 files[f['id']] = o; continue
-            try:
-                files[f['id']] = {'n': f['name'], 'm': f.get('md5Checksum'), **analyse(api('files/' + f['id'], {'alt': 'media'}, raw=True))}
-                new += 1
-            except Exception as e:
-                print('skip', f['name'], e, file=sys.stderr)
+            for t in range(3):
+                try:
+                    files[f['id']] = {'n': f['name'], 'm': f.get('md5Checksum'), 's': 2, **analyse(api('files/' + f['id'], {'alt': 'media'}, raw=True))}
+                    new += 1; break
+                except Exception as e:
+                    if t == 2:
+                        print('skip', f['name'], e, file=sys.stderr)
+                        if same: files[f['id']] = o  # keep the old (one-channel) entry; retried next run
+                    else: time.sleep(20 * (t + 1))  # Drive answers 403 when downloads come too fast
     if files == old:
         print('index unchanged'); return
     json.dump({'v': 2, 'files': files}, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)
