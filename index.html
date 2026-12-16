@@ -403,6 +403,7 @@ button.lcd{cursor:pointer;min-width:64px}
 @media (max-width:700px) and (orientation:portrait){.bh #play2.tplay{order:1}.bh .bhc{order:2;flex-basis:100%}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){#pane .bh .tabs{display:flex;align-items:center;min-height:44px}#pane .bh .tab{line-height:44px;position:relative;top:-2px}#pane .bh{row-gap:22px}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0}}
+@media (max-width:700px) and (orientation:portrait){body.shr .top,body.shr .tbar,body.shr .secLane:empty{display:none}body.shr #tlInner{height:var(--shrH,200px)!important}}
 </style></head><body>
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
@@ -829,9 +830,10 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].ke
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 
+const sheet={open(){}};// phones: opens the Riffs / Browse sheet (set up with the events)
 function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
-  if(sel!=null&&sel!==renderSel.last)setTab('r');renderSel.last=sel;
+  if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch')sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
@@ -1248,6 +1250,13 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  let sy=null;pn.addEventListener('pointerdown',e=>{if(mm.matches&&(e.target===pn||(e.target.closest('.bh')&&!e.target.closest('button,input,select,.tab'))))sy=e.clientY});
  addEventListener('pointerup',e=>{if(sy==null)return;const d=e.clientY-sy;sy=null;if(d<-25)pn.classList.add('open');else if(d>25)pn.classList.remove('open');else if(Math.abs(d)<8)pn.classList.toggle('open');buzz(6)});
  document.addEventListener('gesturestart',e=>e.preventDefault());// iOS: no page pinch-zoom
+ /* upright phone with the sheet open: the timeline shrinks into the space above it, without the header and transport */
+ const up=matchMedia('(max-width:700px) and (orientation:portrait)'),tli=$('#tlInner');
+ const shr=()=>{const on=up.matches&&pn.classList.contains('open'),was=document.body.classList.contains('shr');document.body.classList.toggle('shr',on);
+   if(on){if(!was)scrollTo(0,0);const top=tli.getBoundingClientRect().top+scrollY,h=Math.max(70,innerHeight-pn.offsetHeight-top-6);document.documentElement.style.setProperty('--shrH',h+'px')}
+   if(on!==was&&sel!=null)requestAnimationFrame(()=>{const i=blocks.findIndex(b=>b.id===sel),sc=$('#tlScroll'),x=starts[i]?.[0];if(x!=null&&(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-40))sc.scrollLeft=Math.max(0,x-40)})};
+ new MutationObserver(shr).observe(pn,{attributes:true,attributeFilter:['class']});new ResizeObserver(shr).observe(pn);up.addEventListener('change',shr);addEventListener('resize',shr);
+ sheet.open=()=>{if(mm.matches)pn.classList.add('open')};
 }
 function setTMode(m){opt.tmode=m;document.querySelectorAll('#tmode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});inner.classList.toggle('m-cut',m==='cut');inner.classList.toggle('m-sel',m==='sel')}
 $('#tmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const O=['move','cut','sel'];setTMode(b.dataset.m===opt.tmode?O[(O.indexOf(opt.tmode)+1)%3]:b.dataset.m);buzz(6);save()});
