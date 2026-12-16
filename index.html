@@ -1444,7 +1444,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
 {let dg=null,moved=false,eg=null,mq=null,asE=null,asR=0;
  const sc=$('#tlScroll');
  lane.addEventListener('pointerdown',e=>{moved=false;const md=tMode(e);
-   if(((e.altKey&&e.pointerType!=='touch')||md==='cut')&&!e.button){e.preventDefault();if(splitAt(e.clientX,gridOf(e))){moved=true;buzz(14)}if(md!=='cut')cutShow(true,e.shiftKey);return}
+   if(((e.altKey&&e.pointerType!=='touch')||md==='cut')&&!e.button){e.preventDefault();if(splitAt(e.clientX,gridOf(e))){moved=true;buzz(14);if(md==='cut'){setTMode('move');save()}}if(md!=='cut')cutShow(true,e.shiftKey);return}// the cut tool is one-shot: back to Move after a cut
    if(!e.button&&md!=='sel'){const ge=e.target.closest('.eg'),h=ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e);if(h&&h.i>=0){e.preventDefault();eg=edgeGrab(h,e);eg.sl0=sc.scrollLeft;try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');
    if((!el||md==='sel')&&!e.button&&(e.pointerType!=='touch'||md==='sel')){mq={x:e.clientX-inner.getBoundingClientRect().left,cx:e.clientX,y:e.clientY,base:e.shiftKey||e.ctrlKey||e.metaKey||md==='sel'?new Set(ms):new Set(),on:false,pid:e.pointerId};return}
    if(!el||e.button||(e.pointerType==='touch'&&!ms.has(+el.dataset.id)))return;// touch: drag a riff once it is selected
@@ -1526,7 +1526,7 @@ $('#ruler').addEventListener('contextmenu',rulerMenu);
  const edgeX=(h,S)=>tAtBeat(h.m==='L'?S[h.k].s:S[h.k].e)*pps;
  const showE=h=>{L.classList.toggle('rz',!!h&&h.m!=='both');L.classList.toggle('rzb',h?.m==='both');if(!h){edg.style.display='none';return}edg.className=h.m==='both'?'both':'';edg.style.top=L.offsetTop+'px';edg.style.left=edgeX(h,secSpans())+'px';edg.style.display='block'};
  L.addEventListener('pointerdown',e=>{const g=e.target.closest('.sg');if(e.button)return;
-   if(e.altKey||tMode(e)==='cut'){e.preventDefault();e.stopPropagation();const S=secSpans(),B=bAt(e,gridOf(e)),k=S.findIndex(s=>B>s.s+1e-6&&B<s.e-1e-6);if(k>=0)secSplit(k,B);return}
+   if(e.altKey||tMode(e)==='cut'){e.preventDefault();e.stopPropagation();const S=secSpans(),B=bAt(e,gridOf(e)),k=S.findIndex(s=>B>s.s+1e-6&&B<s.e-1e-6);if(k>=0&&secSplit(k,B)&&tMode(e)==='cut'){setTMode('move');save()}return}
    const h=secEdge(e);if(h){e.preventDefault();e.stopPropagation();const S=h.S,s=S[h.k],pv=S[h.k-1];
      if(h.m==='L'&&pv&&pv.open&&Math.abs(pv.e-s.s)<1e-6)pv.b.sl=r4(pv.e-pv.s);// resizing one side keeps the section before as it is
      rz={...h,cx:e.clientX,on:false,sp:S.map(x=>({b:x.b,s:x.s,e:x.e,open:x.open}))};L.setPointerCapture(e.pointerId);return}
