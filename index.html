@@ -71,7 +71,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
 .tl{position:relative;overflow:hidden}
-#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
+#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}#tlScroll.held{overflow:hidden!important;touch-action:none!important}body.tl-held{overflow:hidden;touch-action:none}#tlScroll.held #lane{touch-action:none}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
 #tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
 #tlGrip::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ln);transition:background .15s,width .15s,margin .15s}
 main.up+.tl #tlGrip{top:0;bottom:auto}main.up+.tl #tlGrip::after{bottom:auto;top:3px}main.up+.tl #tlGrip:hover::after,main.up+.tl #tlGrip.on::after{top:0}
@@ -1545,8 +1545,9 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
  const sc=$('#tlScroll');
  /* touch, Move mode: a swipe always scrolls; holding still for a moment picks up the riff (or the selected riff's edge) under the finger */
  let pend=null,held=false;const unpend=()=>{if(pend){clearTimeout(pend.h);pend=null}};
- lane.addEventListener('touchmove',e=>{if(held)e.preventDefault()},{passive:false});
- const pickUp=()=>{const p=pend;pend=null;if(!p)return;held=true;buzz(18);
+ document.addEventListener('touchmove',e=>{if(held&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
+ const lockScroll=on=>{sc.classList.toggle('held',on);document.body.classList.toggle('tl-held',on)};// while a riff is held the timeline only moves by the edge auto-scroll
+ const pickUp=()=>{const p=pend;pend=null;if(!p)return;held=true;lockScroll(true);buzz(18);
    if(p.h2){eg=edgeGrab(p.h2,p.ev);eg.sl0=sc.scrollLeft;try{lane.setPointerCapture(p.pid)}catch(_){}lane.querySelector(`.blk[data-id="${blocks[p.h2.i]?.id}"]`)?.classList.add('held');return}
    const id=p.id;if(!blocks.some(b=>b.id===id))return;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
    const lay=layout().L,grp=ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
@@ -1592,7 +1593,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
  const dgKey=e=>{if(!dg||!dg.on||(e.key!=='Control'&&e.key!=='Meta'))return;e.preventDefault();dg.ctrl=e.type==='keydown';dgUpd()};
  addEventListener('keydown',dgKey,true);addEventListener('keyup',dgKey,true);
  lane.addEventListener('pointerleave',()=>{if(!eg)edgeShow(null)});
- const end=()=>{unpend();if(held){held=false;moved=true;lane.querySelectorAll('.blk.held').forEach(x=>x.classList.remove('held'))}asE=null;tipAt();lane.classList.remove('drg');if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
+ const end=()=>{unpend();if(held){held=false;lockScroll(false);moved=true;lane.querySelectorAll('.blk.held').forEach(x=>x.classList.remove('held'))}asE=null;tipAt();lane.classList.remove('drg');if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
    if(d.ctrl&&d.p){const cp=d.grp.map((b,k)=>{const c={...bdata(b),id:nid++,locked:false};delete c.sx;if(!k)delete c.gap;return c});{// insert the copies; whatever they land on moves forward to sit right after them, keeping the gaps after it
      const L0=layout().L,nx=blocks[d.p.j],nxStart=nx?L0[d.p.j].bt:0;push();blocks.splice(d.p.j,0,...cp);setGap(cp[0],d.p.gap);
      if(nx){const L2=layout().L,e=L2[d.p.j+cp.length-1];setGap(nx,Math.max(0,nxStart-(e.bt+e.beats)))}}ms=new Set(cp.map(b=>b.id));sel=cp.at(-1).id;anchor=cp[0].id;if(!playing)cursor=startOf(cp[0].id);all();save();toast('Duplicated '+cp.length+' riff'+(cp.length>1?'s':''));return}
