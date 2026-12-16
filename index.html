@@ -727,8 +727,8 @@ function moveSection(k,to){
   const at=to>s.z?to-chunk.length:to;rest.splice(at,0,...chunk);blocks=rest;
   ms=new Set(chunk.map(b=>b.id));sel=chunk.at(-1).id;anchor=chunk[0].id;if(!playing)cursor=startOf(chunk[0].id);all();save();
 }
-function tempoGroups(){
-  const list=[...riffs.values()].sort((a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm),G=[];
+function tempoGroups(play){
+  let list=[...riffs.values()];if(play){const a=list.filter(offOk);if(a.length)list=a}list=list.sort((a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm),G=[];
   for(const r of list){const g=G.at(-1);if(g&&!!g.no===!!r.noBpm&&(r.noBpm||r.bpm-g.lo<=6)){g.keys.push(r.key);g.hi=r.bpm}else G.push({lo:r.bpm,hi:r.bpm,no:r.noBpm,keys:[r.key]})}
   G.forEach((g,i)=>{g.id=i;g.name=g.no?'No BPM':g.lo===g.hi?fmt(g.lo)+' bpm':fmt(g.lo)+'–'+fmt(g.hi)+' bpm'});
   return G;
@@ -837,7 +837,7 @@ function renderBin(){
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
     '';
 }
-function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;setTab('b');const k=diceTake('b',pool,browsePick);bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+function rndRiff(){const pool=offPool(shown.filter(k=>k!==bk));if(!pool.length)return;setTab('b');const k=diceTake('b',pool,browsePick);bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
 /* audition: the dice, ‹ › and the recent riffs try riffs in the selected slot. The first try saves the original and is the one undo step;
    holding or right-clicking the dice puts the original back. Selecting something else (or any other edit) keeps the current riff. */
 let aud=null,rpl=null;const recent=new Map();// recent: block id -> riff keys that were in that slot, newest first. rpl: Browse is picking a riff for these block ids
@@ -857,6 +857,9 @@ function partRiff(d){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)retur
   const order=[...riffs.values()].filter(r=>who(r)===w).sort((a,c)=>(a.num??1e9)-(c.num??1e9)||a.label.localeCompare(c.label)||a.bpm-c.bpm).map(r=>r.key);
   if(order.length<2){toast('No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];audSet(b,k,x=>{delete x.bpm})}
 function hasA(r){return !!(r&&(r.buf||r.lazy))}
+// offline: only riffs whose audio is on this device can play, so the dice skip the rest
+function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
+function offPool(keys){const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
 function stopPv(){if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
   const was=pv?.k;stopPv();if(was===k)return;
@@ -1148,7 +1151,7 @@ function randomiseSel(){const sb=selBlocks();if(!sb.length)return;const i0=block
   blocks.splice(i0,i1-i0+1,...out);ms=new Set(out.map(b=>b.id));sel=out.at(-1).id;anchor=out[0].id;prune();all();save()}
 function randomise(scope){
   const keys=[...riffs.keys()];if(!keys.length)return;
-  const G=tempoGroups(),gi=new Map();G.forEach((g,i)=>g.keys.forEach(k=>gi.set(k,i)));
+  const G=tempoGroups(1),gi=new Map();G.forEach((g,i)=>g.keys.forEach(k=>gi.set(k,i)));
   if(!scope)push();
   if(!scope&&opt.mode==='new'&&loadedId){loadedId=null;$('#songName').value='';renderSongs()}
   if(opt.mode==='shuffle'){
@@ -2277,6 +2280,7 @@ async function gdAudio(r){
 }
 function gdNeed(r,quiet){
   if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
+  if(!offOk(r)){if(!quiet&&!gdNeed.off?.has(r.key)){(gdNeed.off||=new Set()).add(r.key);toast(r.label+' isn\'t saved on this device. It loads when you\'re back online')}return Promise.resolve(null)}
   return r._ld||(r._ld=gdAudio(r).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);if(r.pv!==2)gdRepeak(r);all()}return b||null},
     e=>{r._ld=null;if(quiet)return null;toast('Could not load '+r.label+' from Drive ('+(e&&e.why||e&&e.message||'error')+')');return null}));
 }
@@ -2308,7 +2312,7 @@ async function gdKeep(id,c,ab){delete c.blob;delete c.ab;c.a=1;await kv('gda:'+i
 function diceTake(slot,pool,pick){const q=pfQ[slot]||[];while(q.length){const k=q.shift();if(pool.includes(k))return k}return pick(pool)}
 function diceFill(slot,pool,pick,n){const q=pfQ[slot]=(pfQ[slot]||[]).filter(k=>pool.includes(k));
   for(let t=0;q.length<n&&t<20;t++){const left=pool.filter(x=>!q.includes(x));if(!left.length)break;q.push(pick(left))}return q}
-const swapPool=b=>[...riffs.keys()].filter(k=>k!==b.key),swapPrev=b=>{const i=blocks.indexOf(b);return i>0?bpmOf(blocks[i-1].key):(blocks[i+1]?bpmOf(blocks[i+1].key):null)};
+const swapPool=b=>offPool([...riffs.keys()].filter(k=>k!==b.key)),swapPrev=b=>{const i=blocks.indexOf(b);return i>0?bpmOf(blocks[i-1].key):(blocks[i+1]?bpmOf(blocks[i+1].key):null)};
 const swapPick=b=>pool=>pool[wpick(pool,swapPrev(b),bpmOf)],browsePick=pool=>pool[Math.floor(Math.random()*pool.length)];
 function pfPlan(){clearTimeout(pfT);pfT=setTimeout(pfRun,350)}
 function pfRun(){
@@ -2553,16 +2557,29 @@ async function shSync(){
   if(SH.busy){SH.again=true;return}
   SH.busy=true;
   try{
+    if(SH.pend)shClash(await shCall([]));
     const sent=shSnap(),ops=shDiff(SH.base||SH_EMPTY,sent),R=await shCall(ops);
     const late=shDiff(sent,shSnap());
     SH.base=R;try{localStorage.setItem(SH_LS,shJ(R))}catch(e){}
     shUse(shPatch(R,late));
     if(late.length)SH.again=true;
-  }catch(e){if(SH.base===null||SH.warned!==true){SH.warned=true;toast('Could not reach the shared songs. Changes stay on this device for now')}}
+    if(SH.pend){SH.pend=false;localStorage.removeItem(SH_LS+'.pend');if(SH.warned)toast('Back online. Songs you saved offline are shared again')}
+  }catch(e){SH.pend=true;try{localStorage.setItem(SH_LS+'.pend','1')}catch(e2){}
+    if(SH.warned!==true){SH.warned=true;toast(navigator.onLine===false?'Offline. Songs save on this device and share when you\'re back online':'Could not reach the shared songs. Changes stay on this device and share when it connects')}}
   finally{SH.busy=false;if(SH.again){SH.again=false;clearTimeout(SH.t);SH.t=setTimeout(shSync,800)}}
 }
 {const _save=save;save=function(){_save.apply(this,arguments);if(SH_URL&&!shSaving){clearTimeout(SH.t);SH.t=setTimeout(shSync,1200)}}}
-function shStart(){if(!SH_URL||!gdWeb)return;try{const b=JSON.parse(localStorage.getItem(SH_LS));if(b)SH.base=shNorm(b)}catch(e){}gdBtn.addEventListener('click',()=>shSync());shSync()}
+/* After changes made offline: someone may have edited the same song meanwhile. Keep theirs under the song,
+   and yours as "<name> (offline copy)", so nothing is lost either way. */
+function shClash(R){const b0=SH.base||SH_EMPTY,names=[];
+  for(const id of Object.keys(songs)){const mine=songs[id],was=b0.songs[id],now=R.songs[id];
+    if(!was||!now||shJ(mine)===shJ(was)||shJ(now)===shJ(was)||shJ(now)===shJ(mine))continue;
+    const nid='l'+Date.now().toString(36)+names.length;songs[nid]={...JSON.parse(shJ(mine)),name:mine.name+' (offline copy)'};
+    songs[id]=JSON.parse(shJ(now));if(loadedId===id){loadedId=nid;$('#songName').value=songs[nid].name}names.push(mine.name)}
+  SH.base=R;try{localStorage.setItem(SH_LS,shJ(R))}catch(e){}
+  if(names.length){shSaving=true;try{save()}finally{shSaving=false}setTimeout(()=>toast((names.length>1?names.length+' songs were':'"'+names[0]+'" was')+' changed by someone else while you were offline. Your version is kept as an offline copy'),2800)}}
+function shStart(){if(!SH_URL||!gdWeb)return;try{const b=JSON.parse(localStorage.getItem(SH_LS));if(b)SH.base=shNorm(b)}catch(e){}SH.pend=!!localStorage.getItem(SH_LS+'.pend');
+  addEventListener('online',()=>{gdNeed.off?.clear();shSync();try{all()}catch(e){}});gdBtn.addEventListener('click',()=>shSync());shSync()}
 
 /* ---------- start ---------- */
 let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
