@@ -84,6 +84,9 @@ box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 .blk .bw path{stroke:rgba(11,9,9,.55);stroke-width:.9;fill:none;vector-effect:non-scaling-stroke}
 .blk b{display:block;font:600 21px/1.1 Oswald,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk span{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .eg{position:absolute;top:0;width:16px;height:16px;cursor:ew-resize;touch-action:none;z-index:2;opacity:.45;transition:opacity .12s}
+.blk .eg::before{content:'';position:absolute;top:4px;width:6px;height:8px;border:solid #0b0909;border-width:0 2px}.blk .eg.r{right:0}.blk .eg.r::before{right:4px}.blk .eg.l{left:0}.blk .eg.l::before{left:4px}
+.blk:hover .eg,.blk.on .eg{opacity:.8}.blk .eg:hover{opacity:1}
 .blk i{position:absolute;left:0;right:0;bottom:0;padding:3px 10px;font-style:normal;font-size:13px;font-weight:700;background:rgba(11,9,9,.42);color:var(--c);opacity:.8}
 .blk.on{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px #0b0909,0 0 18px rgba(255,74,10,.35)}
 .blk.miss{background:repeating-linear-gradient(45deg,#221a18 0 8px,#130f0e 8px 16px);color:var(--mu)}
@@ -477,7 +480,10 @@ const col=b=>{let i=0;while(i<TC.length-2&&b>TC[i+1][0])i++;const [b0,c0]=TC[i],
 const rlen=r=>r.bars*240/r.bpm;
 const eb=b=>b.bpm||b.src||riffs.get(b.key)?.bpm||120;
 const rsrc=b=>b.src||riffs.get(b.key)?.bpm||120;// a cut clip can carry its own source tempo (b.src)
-const boff=b=>{const RB=rbt(b);return(((b.off||0)%RB)+RB)%RB};
+const boff=b=>{const RB=rbt(b),o=b.off||0;return o>=0&&o<rab(b)-1e-4?o:((o%RB)+RB)%RB};
+/* audio beats: a recording can run past its last whole bar (a tail). A clip that does not wrap can play into it (per = how riff beats wrap for this clip). */
+const rab=b=>{const r=riffs.get(b.key),RB=rbt(b);if(!r||r.tmap)return RB;const d=r.buf?.duration||r.dur;if(!d)return RB;const A=Math.floor(d*rsrc(b)/60*4+1e-3)/4;return A>=RB+1?A:RB};// tails under a beat are just ring-out
+const per=b=>{const A=rab(b);return boff(b)+clen(b)<=A+1e-4?A:rbt(b)};
 const rbt=b=>{const r=riffs.get(b.key);return r?r.bars*4*(b.src?b.src/r.bpm:1):4},clen=b=>b.cl||rbt(b),cph=b=>{const c=clen(b);return(((b.ph||0)%c)+c)%c},nbt=b=>clen(b)*b.reps;
 // tempo changes inside a block, as [beat into the block, bpm]: one entry, or several for a consolidated clip that kept its tempo map (r.tmap, riff beats)
 function tchanges(b){const r=riffs.get(b.key),bp=eb(b);if(!r?.tmap)return [[0,bp]];const f=bp/r.bpm,tm=r.tmap,at=q=>{let v=tm[0][1];for(const [x,t] of tm)if(x<=q+1e-6)v=t;return v},out=[],add=(p,t)=>{t=Math.round(t*f*1000)/1000;if(!out.length||out.at(-1)[1]!==t)out.push([p,t])};
@@ -579,7 +585,7 @@ function renderTL(){
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm,rsrc(b)),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
-    h+=`<div class="blk${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}</div>`;
+    h+=`<div class="blk${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}${w>40?'<div class="eg l" data-eg="L" title="Drag to trim or extend the start"></div><div class="eg r" data-eg="R" title="Drag to trim or extend the end"></div>':''}</div>`;
     for(const [p,t] of tchanges(b)){if(t===tLast)continue;tLast=t;const full=fmt(t)+' bpm',short=fmt(t),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
       tLabs.push({i,x:x+bTime(b,p)*pps,c:col(t),full,short,wf,ws})}
   });
@@ -657,8 +663,8 @@ function clipWave(r,b){
   const pk=peaksL(r);if(!pk)return'';let d='';
   if(r.tmap){const T=blen(b),RL=rlen(r),W=Math.max(1,Math.round(96*T/RL)),RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b);
     for(let i=0;i<W;i++){const p=bBeat(b,(i+.5)/W*T),q=(o0+(h0+p)%CL)%RB,v=pk[Math.max(0,Math.min(95,Math.floor(osec(b,q)/RL*96)))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
-    return `<svg class="bw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`}const RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b),NB=nbt(b),W=Math.max(1,Math.round(96*NB/RB)),reps=W/96;
-  for(let i=0;i<W;i++){const p=(i+.5)*RB/96,q=(o0+(h0+p)%CL)%RB,v=pk[Math.min(95,Math.floor(q*96/RB))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
+    return `<svg class="bw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`}const RB=rbt(b),P=per(b),CL=clen(b),o0=boff(b),h0=cph(b),NB=nbt(b),W=Math.max(1,Math.round(96*NB/RB)),reps=W/96,fp=P>RB?peaks(r):null,D=r.buf?.duration||r.dur;
+  for(let i=0;i<W;i++){const p=(i+.5)*RB/96,q=(o0+(h0+p)%CL)%P,v=q<RB||!fp?pk[Math.min(95,Math.floor(q*96/RB))]:fp[Math.min(159,Math.floor(osec(b,q)/D*160))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
   return `<svg class="bw" viewBox="0 0 ${96*reps} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 }
 function peaks(r){
@@ -666,7 +672,7 @@ function peaks(r){
   for(let i=0;i<n;i++){let m=0;for(let j=i*st;j<(i+1)*st;j+=4){const v=Math.abs(d[j]);if(v>m)m=v}out.push(m);if(m>mx)mx=m}
   return r.peaks=out.map(v=>v/mx);
 }
-function cwave(r,b){const pk=peaks(r);if(!pk||!isCut(b))return wave(r);const RB=rbt(b),CL=clen(b),o0=boff(b),D=r.buf?.duration||r.dur||rlen(r);let d='';
+function cwave(r,b){const pk=peaks(r);if(!pk||!isCut(b))return wave(r);const RB=per(b),CL=clen(b),o0=boff(b),D=r.buf?.duration||r.dur||rlen(r);let d='';
   for(let i=0;i<160;i++){const q=(o0+(i+.5)/160*CL)%RB,v=pk[Math.max(0,Math.min(159,Math.floor(osec(b,q)/D*160)))];const h=Math.max(.4,v*11);d+=`M${i+.5} ${(12-h).toFixed(2)}v${(2*h).toFixed(2)}`}
   return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`}
 function wave(r){
@@ -1080,7 +1086,7 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
   outer:for(let i=0;i<blocks.length;i++){
     const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),beat=60/eb(b),abuf=b.muted?null:b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf;
     if(b.gap&&opt.click&&!noClick){const gb=60/gapTempo(i),g0=L[i].t-b.gap*gb;for(let n=0;n<b.gap-1e-6;n++){const bt=g0+n*gb;if(bt>=to-1e-6)break outer;if(bt>=from-1e-4)tick(bt,n%4===0,b.id,-2)}}
-    const t0=L[i].t,RB=rbt(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
+    const t0=L[i].t,RB=per(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
     for(let k=0;p<NB-1e-6;k++){
       const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),pb=p,tA=bTime(b,p),s0=t0+tA,L=bTime(b,p+len)-tA;p+=len;t=s0+L;
       if(s0>=to-1e-6)break outer;
@@ -1137,7 +1143,7 @@ function replan(){
   const seg=playing.map.find(s=>pos>=s.s0&&pos<s.s0+s.L);
   const nb=seg&&blocks.find(b=>b.id===seg.id&&b.key===seg.key);
   const r=nb&&riffs.get(nb.key);
-  const okSeg=()=>{if(seg.pb==null)return false;const RB=rbt(nb),CL=clen(nb),p=seg.pb,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,lb=Math.min(RB-q,CL-pc,nbt(nb)-p),tA=bTime(nb,p),len=bTime(nb,p+lb)-tA;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6&&Math.abs(tA-seg.rel)<1e-6};
+  const okSeg=()=>{if(seg.pb==null)return false;const RB=per(nb),CL=clen(nb),p=seg.pb,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,lb=Math.min(RB-q,CL-pc,nbt(nb)-p),tA=bTime(nb,p),len=bTime(nb,p+lb)-tA;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6&&Math.abs(tA-seg.rel)<1e-6};
   if(!seg||!nb||seg.rel==null||!okSeg()){const t=Math.min(pos,songLen());play.noCount=true;play(t);return}
   const off=pos-seg.s0,ns0=startOf(nb.id)+seg.rel,next=ns0+seg.L,at=now+(seg.L-off);
   const keep=[];for(const x of playing.srcs){if(x.id===seg.id&&x.k===seg.k)keep.push(x);else{try{x.n.stop()}catch(e){}}}
@@ -1309,17 +1315,17 @@ function place(grp,p,isNew){
 const gridOf=e=>e.shiftKey?.25:opt.grid;
 /* clip edges: drag to trim or extend (the audio loops past its end). At an edge two riffs share, the middle moves the boundary; just left or right of it resizes that riff only. */
 const r4=v=>Math.round(v*1e4)/1e4;
-function setOff(b,v){const RB=rbt(b);v=r4(((v%RB)+RB)%RB);if(v>1e-4&&RB-v>1e-4)b.off=v;else delete b.off}
+function setOff(b,v){const RB=rbt(b);v=r4(v);if(!(v>=0&&v<rab(b)-1e-4))v=r4(((v%RB)+RB)%RB);if(v>1e-4&&RB-v>1e-4)b.off=v;else delete b.off}
 /* clips: a clip plays cl beats of its riff from off, looped reps times, starting ph beats into the loop. clipOf/clipSet keep it in that form. */
-const clipOf=b=>({off:boff(b),cl:clen(b),ph:cph(b),RB:rbt(b),reps:b.reps});
+const clipOf=b=>({off:boff(b),cl:clen(b),ph:cph(b),RB:rbt(b),AB:rab(b),reps:b.reps});
 function clipSet(b,c){setOff(b,c.off);const cl=r4(c.cl);if(Math.abs(cl-c.RB)>1e-4)b.cl=cl;else delete b.cl;const ph=r4(((c.ph%cl)+cl)%cl);if(ph>1e-4&&cl-ph>1e-4)b.ph=ph;else delete b.ph;b.reps=r4(c.reps)}
 // the part of clip o that plays from beat s for len beats, as a clip of its own: one pass (×1) when it is one stretch of the riff
 function subClip(o,s,len){const ps=(((o.ph+s)%o.cl)+o.cl)%o.cl,m=o.cl%o.RB,whole=m<1e-4||o.RB-m<1e-4;
-  if(whole||ps+len<=o.cl+1e-4)return {off:o.off+ps,cl:len,ph:0,RB:o.RB,reps:1};
+  if(whole||ps+len<=o.cl+1e-4)return {off:o.off+ps,cl:len,ph:0,RB:o.RB,AB:o.AB,reps:1};
   return {off:o.off,cl:o.cl,ph:ps,RB:o.RB,reps:len/o.cl}}
 /* a single stretch of the riff (a cut clip played once) grows back into the recording first, and only loops (the whole riff) past its ends */
-const stretch1=o=>o.reps<=1+1e-4&&o.ph<1e-4&&o.off+o.cl<=o.RB+1e-4;
-function resizeEnd(o,NB){if(NB>o.cl+1e-4&&stretch1(o)){if(o.off+NB<=o.RB+1e-4)return {...o,cl:NB,reps:1};return {off:0,cl:o.RB,ph:o.off,RB:o.RB,reps:NB/o.RB}}
+const stretch1=o=>o.reps<=1+1e-4&&o.ph<1e-4&&o.off+o.cl<=(o.AB||o.RB)+1e-4;
+function resizeEnd(o,NB){if(NB>o.cl+1e-4&&stretch1(o)){if(o.off+NB<=(o.AB||o.RB)+1e-4)return {...o,cl:NB,reps:1};return {off:0,cl:o.RB,ph:o.off,RB:o.RB,reps:NB/o.RB}}
   return NB>o.cl+1e-4?{...o,reps:NB/o.cl}:subClip(o,0,NB)}
 function resizeStart(o,D){const NB=o.cl*o.reps-D;if(D<0&&stretch1(o)){if(o.off+D>=-1e-4)return {...o,off:o.off+D,cl:o.cl-D,reps:1};return {off:0,cl:o.RB,ph:(((o.off+D)%o.RB)+o.RB)%o.RB,RB:o.RB,reps:NB/o.RB}}
   if(D<0&&Math.abs(o.reps-1)<1e-4&&o.ph<1e-4)return {...o,off:o.off+D,cl:o.cl-D,reps:1};
@@ -1361,7 +1367,7 @@ addEventListener('blur',()=>cutShow(false));
 const mqEl=document.createElement('div');mqEl.id='mq';inner.appendChild(mqEl);
 let pinchOn=false;
 {let dg=null,moved=false,eg=null,mq=null;
- lane.addEventListener('pointerdown',e=>{moved=false;if(e.altKey&&!e.button&&e.pointerType!=='touch'){e.preventDefault();if(splitAt(e.clientX,gridOf(e)))moved=true;cutShow(true,e.shiftKey);return}if(!e.button){const h=edgeAt(e);if(h){e.preventDefault();eg=edgeGrab(h,e);try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');
+ lane.addEventListener('pointerdown',e=>{moved=false;if(e.altKey&&!e.button&&e.pointerType!=='touch'){e.preventDefault();if(splitAt(e.clientX,gridOf(e)))moved=true;cutShow(true,e.shiftKey);return}if(!e.button){const ge=e.target.closest('.eg'),h=ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e);if(h&&h.i>=0){e.preventDefault();eg=edgeGrab(h,e);try{lane.setPointerCapture(e.pointerId)}catch(_){}return}}const el=e.target.closest('.blk');
    if(!el&&!e.button&&e.pointerType!=='touch'){mq={x:e.clientX,y:e.clientY,base:e.shiftKey||e.ctrlKey||e.metaKey?new Set(ms):new Set(),on:false,pid:e.pointerId};return}
    if(!el||e.button||(e.pointerType==='touch'&&!ms.has(+el.dataset.id)))return;// touch: drag a riff once it is selected
    const id=+el.dataset.id;if(!blocks.some(b=>b.id===id))return;const lay=layout().L;
@@ -1380,7 +1386,7 @@ let pinchOn=false;
      Object.assign(mqEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px',display:'block'});
      const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1)n.add(b.id)});
      ms=n;const ids=[...n];sel=ids.length?ids.at(-1):null;anchor=ids[0]??null;lane.querySelectorAll('.blk').forEach(x=>x.classList.toggle('on',n.has(+x.dataset.id)));
-     const sc=$('#tlScroll'),r=sc.getBoundingClientRect();if(e.clientX>r.right-40)sc.scrollLeft+=12;else if(e.clientX<r.left+40)sc.scrollLeft-=12;return}if(!dg){edgeShow(e.buttons||e.altKey?null:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&Math.abs(dx)<5)return;
+     const sc=$('#tlScroll'),r=sc.getBoundingClientRect();if(e.clientX>r.right-40)sc.scrollLeft+=12;else if(e.clientX<r.left+40)sc.scrollLeft-=12;return}if(!dg){const ge=e.target.closest?.('.eg');edgeShow(e.buttons||e.altKey?null:ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&Math.abs(dx)<5)return;
    if(!dg.on){dg.on=true;try{dg.el.setPointerCapture(dg.pid)}catch(_){}dg.gh=dg.els.filter(o=>o.el).map(o=>{const g=o.el.cloneNode(true);g.classList.remove('on','mv');g.classList.add('ghost');g.removeAttribute('data-id');g.style.display='none';lane.appendChild(g);return g});dg.els.forEach(o=>o.el?.classList.add('mv'))}
    Object.assign(dg,{cx:e.clientX,cy:e.clientY,g:gridOf(e),ctrl:e.ctrlKey||e.metaKey});dgUpd();
    const sc=$('#tlScroll'),r=sc.getBoundingClientRect();if(e.clientX>r.right-40)sc.scrollLeft+=12;else if(e.clientX<r.left+40)sc.scrollLeft-=12});
