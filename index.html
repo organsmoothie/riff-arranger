@@ -56,6 +56,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 .sg:hover{background:var(--sc)}
 .sg.on{background:var(--sc);color:#0b0909;box-shadow:inset 0 0 0 2px var(--ink),0 0 12px color-mix(in srgb,var(--sc) 60%,transparent)}
 .sg.drag{opacity:.5}.cutof{opacity:.6;font-weight:400}#sel .blen,#binList .blen{all:unset;cursor:pointer;font-size:13px;color:var(--mu);align-self:flex-start;padding:4px 0}#sel .blen:hover,#binList .blen:hover{color:var(--ink)}
+#sel .secnm{cursor:pointer;border-bottom:1px dashed color-mix(in srgb,currentColor 35%,transparent)}#sel .secnm:hover{border-bottom-color:currentColor}
 .sg .sn{opacity:.75;font-weight:500;margin-left:6px}
 .sg .slk .ic{width:11px;height:11px;vertical-align:-1px;margin-right:4px;stroke:currentColor;fill:none;stroke-width:2.4}.sg.mut{opacity:.45;filter:saturate(.3)}
 #secLane .hint{position:absolute;left:8px;top:5px;font:inherit;font-size:12px;color:var(--mu);background:none;border:0;padding:0;min-height:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#secLane .hint:hover{color:var(--ink)}@media (hover:none) and (pointer:coarse){#ctx kbd{display:none}#secLane .hint{top:2px;line-height:20px}}
@@ -718,6 +719,9 @@ function renderSecs(){
     return `<div class="sg${cs&&cs.b===s.b?' on':''}${lk?' lk':''}${mu?' mut':''}" data-si="${s.k}" style="--sc:${sc(s.b.sec)};left:${x}px;width:${Math.max(14,w-2)}px" title="${esc(s.b.sec)}${lk?' (locked: stays when you randomise)':''}${mu?' (muted)':''}: click to select, drag to move its riffs, drag an edge to resize, Alt+click to split">${lk?'<span class="slk">'+I('lock')+'</span>':''}${esc(s.b.sec)}${s.b.sn?'<span class="sn">✎</span>':''}</div>`}).join('')
     +(S.length||!blocks.length?'':`<button type="button" class="hint" data-namesec>${tapTxt('Sections: select riffs and press N (or click here) to name one','Sections: select riffs, then tap here to name them')}</button>`);
 }
+/* section menu: right-click a section bar, or ⋯ in Riffs while a section is selected (B = beat clicked, for Split here) */
+function secMenu(k,X,Y,B){const s=secSpans()[k];if(!s)return;const nb=secNb(s),cut=B!=null&&B>s.s+1e-6&&B<s.e-1e-6,PB=r4(beatAt(phNow()).beat),pcut=PB>s.s+1e-3&&PB<s.e-1e-3;
+  openCtx(X,Y,[curSec()?.b!==s.b&&['Select section','',()=>selectSection(k)],['Play section','',()=>play(tAtBeat(s.s))],['Rename section…','N',()=>{selectSection(k);sectionSel()}],['Duplicate section','',()=>{selectSection(k);dupSel()}],...(s.z>s.a?(R=>[['Randomise section…','',()=>{selectSection(k);requestAnimationFrame(()=>{const b=$('#bRnd');if(b)rndAt(b)})}],[R.every(b=>b.locked)?'Unlock section':'Lock section','L',()=>{selectSection(k);lockSel()}],[R.every(b=>b.muted)?'Unmute section':'Mute section','M',()=>{selectSection(k);muteSel()}],null,['Tempo +1','',()=>{selectSection(k);tempoSel(1)}],['Tempo −1','',()=>{selectSection(k);tempoSel(-1)}],R.some(b=>b.bpm)&&['Back to original tempos','',()=>{selectSection(k);tempoReset()}],null,nb.p&&['Move earlier','Alt ←',()=>{selectSection(k);secMove(-1)}],nb.n&&['Move later','Alt →',()=>{selectSection(k);secMove(1)}],nb.p&&['Select previous section','←',()=>selectSection(nb.p.k)],nb.n&&['Select next section','→',()=>selectSection(nb.n.k)]])(blocks.slice(s.a,s.z)):[]),['Set length…','',()=>{const o=secLenOf(k);if(o)ask('Section length','How many bars '+s.b.sec+' lasts. Only the section bar changes; the riffs stay as they are.',rx(o.beats/4),v=>setSecLen(k,parseFloat(v)))}],cut&&['Split here','Alt+click',()=>secSplit(k,B)],pcut&&['Split at playhead','',()=>secSplit(k,PB)],null,['Remove section name only','',()=>{push();secDrop(s.b);all();save()}],s.z>s.a&&['Remove section and its riffs','Delete',()=>{selectSection(k);delSel()}]].filter(x=>x!==false))}
 /* the sections either side of one (only ones that hold riffs) */
 function secNb(cs){const S=secSpans().filter(s=>s.z>s.a),k=S.findIndex(s=>s.b===cs.b);return {p:k>0?S[k-1]:null,n:k>=0&&k<S.length-1?S[k+1]:null}}
 function secStep(d){const cs=curSec();if(!cs)return false;const s=secNb(cs)[d<0?'p':'n'];if(s){selectSection(s.k);const x=tAtBeat(s.s)*pps,sc=$('#tlScroll');if(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-80)sc.scrollLeft=x-40}return true}
@@ -900,7 +904,7 @@ function renderSel(){
   const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);const ad=one&&audOn(b);return `<div class="ra"><button id="bPlay" aria-label="${playing?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one||playing?'':'disabled'}>${I(playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('dup')}</button><button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff. Hold to go back to the original':'Randomise'}" title="${ad?'Try another (S). Undo steps back through the rolls; hold, right-click or Orig goes back to '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff (S). Keep rolling, then hold to go back':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Pick a riff in Browse" title="Pick a replacement in Browse"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}">${cs0?`<button class="nav" data-smove="-1" aria-label="Move section earlier" title="Move this section before the previous one (Alt ←)" ${sn.p?'':'disabled'}>‹</button>`:`<button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button>`}<div class="rc big">${inner}<div id="noteSlot"></div></div>${cs0?`<button class="nav" data-smove="1" aria-label="Move section later" title="Move this section after the next one (Alt →)" ${sn.n?'':'disabled'}>›</button>`:`<button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button>`}</div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
-    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
+    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?`<span id="secName" class="secnm" role="button" tabindex="0" aria-haspopup="dialog" title="Rename this section">${esc(cs.b.sec)}</span>`:sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
   else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
@@ -1459,7 +1463,7 @@ function blkMenu(id,mx,my){{
   it.push(null,['Remove'+n,'Delete',delSel]);
   openCtx(mx,my,it);
 }}
-$('#more2').addEventListener('click',e=>{e.stopPropagation();const id=ms.has(sel)?sel:firstSel();if(id==null){toast('Tap a riff on the timeline first');return}const r=e.currentTarget.getBoundingClientRect();blkMenu(id,r.right,r.bottom+6)});
+$('#more2').addEventListener('click',e=>{e.stopPropagation();{const cs=ms.size>1&&curSec();if(cs){const r=e.currentTarget.getBoundingClientRect();return secMenu(cs.k,r.right,r.bottom+6)}}const id=ms.has(sel)?sel:firstSel();if(id==null){toast('Tap a riff on the timeline first');return}const r=e.currentTarget.getBoundingClientRect();blkMenu(id,r.right,r.bottom+6)});
 $('#binList').addEventListener('contextmenu',e=>{const r=e.target.closest('.rc,[data-go]');if(!r)return;e.preventDefault();const k=r.dataset.k||r.dataset.go,j=lastSelIdx(),it=[];
   if(hasA(riffs.get(k)))it.push([pv?.k===k?'Stop preview':'Preview','',()=>preview(k)]);
   if(j>=0)it.push(['Add after selection','',()=>insert(k,j+1)]);it.push(['Add to end','',()=>insert(k,blocks.length)]);it.push(['Add at start','',()=>insert(k,0)]);
@@ -1673,8 +1677,7 @@ if(TOUCH())$('#tlHelp').textContent="Hold a riff until it lifts, then drag it. T
  const end=e=>{if(!dg)return;const d=dg;dg=null;ins.style.display='none';d.g.classList.remove('drag');
    if(!d.on)return selectSection(d.k);if(d.to!=null)moveSection(d.k,d.to)};
  L.addEventListener('pointerup',end);L.addEventListener('pointercancel',()=>{if(dg){dg.g.classList.remove('drag');dg=null;ins.style.display='none'}});
- L.addEventListener('contextmenu',e=>{const g=e.target.closest('.sg');if(!g)return;e.preventDefault();const k=+g.dataset.si,s=secSpans()[k];if(!s)return;const B=bAt(e,opt.grid),cut=B>s.s+1e-6&&B<s.e-1e-6,PB=r4(beatAt(phNow()).beat),pcut=PB>s.s+1e-3&&PB<s.e-1e-3;
-   openCtx(e.clientX,e.clientY,[['Select section','',()=>selectSection(k)],['Play section','',()=>play(tAtBeat(s.s))],['Rename section…','N',()=>{selectSection(k);sectionSel()}],['Duplicate section','',()=>{selectSection(k);dupSel()}],...(s.z>s.a?(R=>[[R.every(b=>b.locked)?'Unlock section':'Lock section','L',()=>{selectSection(k);lockSel()}],[R.every(b=>b.muted)?'Unmute section':'Mute section','M',()=>{selectSection(k);muteSel()}]])(blocks.slice(s.a,s.z)):[]),['Set length…','',()=>{const o=secLenOf(k);if(o)ask('Section length','How many bars '+s.b.sec+' lasts. Only the section bar changes; the riffs stay as they are.',rx(o.beats/4),v=>setSecLen(k,parseFloat(v)))}],cut&&['Split here','Alt+click',()=>secSplit(k,B)],pcut&&['Split at playhead','',()=>secSplit(k,PB)],null,['Remove section marker','',()=>{push();secDrop(s.b);all();save()}]].filter(x=>x!==false))});
+ L.addEventListener('contextmenu',e=>{const g=e.target.closest('.sg');if(!g)return;e.preventDefault();const k=+g.dataset.si;secMenu(k,e.clientX,e.clientY,bAt(e,opt.grid))});
 }
 $('#ruler').addEventListener('click',e=>{const x=e.clientX-inner.getBoundingClientRect().left,g=gridOf(e);cursor=Math.max(0,tAtBeat(Math.max(0,Math.round(beatAt(Math.max(0,x/pps)).beat/g)*g)));// the playhead snaps to the grid (Shift = 1/16)
   if(playing)play(cursor);else renderTL()});
@@ -1694,7 +1697,7 @@ const selClick=e=>{
   if(e.target.closest('#tNum'))return pToggle('tpo',e.target.closest('#tNum'));
   if(id==='bLock')lockSel();
   if(id==='bMute')muteSel();
-  if(id==='bSec')sectionSel();
+  if(id==='bSec'||e.target.closest('#secName'))sectionSel();
   if(id==='tDn'||id==='tUp')tempoSel((id==='tUp'?1:-1)*(e.shiftKey?5:1));
   if(id==='tDn10'||id==='tUp10')tempoSel(id==='tUp10'?10:-10);
   if(id==='tReset')tempoReset();
