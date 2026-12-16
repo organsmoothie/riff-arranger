@@ -71,7 +71,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
 .tl{position:relative;overflow:hidden}
-#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}#tlScroll.held{overflow:hidden!important;touch-action:none!important}body.tl-held{overflow:hidden;touch-action:none}#tlScroll.held #lane{touch-action:none}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
+#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}#edg.tch{width:8px!important;margin-left:-5px!important;border-radius:4px;background:var(--or);box-shadow:0 0 0 2px #0b0909,0 0 18px 5px var(--or)}#lane.trimming .blk:not(.trim){opacity:.45}#lane.trimming .blk.trim{box-shadow:0 0 0 2px var(--or),0 8px 18px rgba(0,0,0,.6);z-index:5}#tlScroll.held{overflow:hidden!important;touch-action:none!important}body.tl-held{overflow:hidden;touch-action:none}#tlScroll.held #lane{touch-action:none}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
 #tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
 #tlGrip::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ln);transition:background .15s,width .15s,margin .15s}
 main.up+.tl #tlGrip{top:0;bottom:auto}main.up+.tl #tlGrip::after{bottom:auto;top:3px}main.up+.tl #tlGrip:hover::after,main.up+.tl #tlGrip.on::after{top:0}
@@ -1549,8 +1549,10 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
  let pend=null,held=false;const unpend=()=>{if(pend){clearTimeout(pend.h);pend=null}};
  document.addEventListener('touchmove',e=>{if(held&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
  const lockScroll=on=>{sc.classList.toggle('held',on);document.body.classList.toggle('tl-held',on)};// while a riff is held the timeline only moves by the edge auto-scroll
+ /* holding a riff's edge: that riff gets an orange outline, the others dim, and the edge becomes a thick glowing bar that follows the finger */
+ const trimLook=()=>{if(!eg)return;edgeShow(eg);edg.classList.add('tch');lane.classList.add('trimming');const ids=eg.m==='both'?[blocks[eg.i]?.id,blocks[eg.i+1]?.id]:[blocks[eg.i]?.id];lane.querySelectorAll('.blk').forEach(x=>x.classList.toggle('trim',ids.includes(+x.dataset.id)))};
  const pickUp=()=>{const p=pend;pend=null;if(!p)return;held=true;lockScroll(true);buzz(18);
-   if(p.h2){eg=edgeGrab(p.h2,p.ev);eg.sl0=sc.scrollLeft;try{lane.setPointerCapture(p.pid)}catch(_){}lane.querySelector(`.blk[data-id="${blocks[p.h2.i]?.id}"]`)?.classList.add('held');return}
+   if(p.h2){eg=edgeGrab(p.h2,p.ev);eg.sl0=sc.scrollLeft;eg.touch=true;try{lane.setPointerCapture(p.pid)}catch(_){}trimLook();const b=blocks[eg.m==='both'?eg.i+1:eg.i];if(b)tipAt(p.x,p.y,'Trim or loop · '+rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'));return}
    const id=p.id;if(!blocks.some(b=>b.id===id))return;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);sheet.quiet=true;try{all()}finally{sheet.quiet=false}}// picking up a riff doesn't pop the Riffs sheet open
    const lay=layout().L,grp=ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
    const els=grp.map(b=>({el:lane.querySelector(`.blk[data-id="${b.id}"]`),t:lay[blocks.indexOf(b)].t}));
@@ -1576,7 +1578,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    dg.gh.forEach(g=>g.style.display=dg.ctrl?'':'none');dupB.style.display=dg.ctrl?'block':'none';dupB.style.left=dg.cx+'px';dupB.style.top=dg.cy+'px';
    if(dg.p.ripple){ins.style.left=(dg.p.touchNext?dg.p.t+gl:dg.p.t)*pps+'px';ins.style.display='block'}else ins.style.display='none'};
  const egUpd=e=>{edgeMove(eg,{clientX:e.clientX+sc.scrollLeft-eg.sl0,shiftKey:e.shiftKey});const b=blocks[eg.m==='both'?eg.i+1:eg.i];if(!b)return;const k=nbt(b)+'|'+(b.gap||0)+'|'+nbt(blocks[eg.i]);if(eg.lk!==k){if(eg.lk!=null)buzz(4);eg.lk=k}
-   if(eg.on)tipAt(e.clientX,e.clientY,eg.m==='both'?rx(nbt(blocks[eg.i])/4)+' | '+rx(nbt(b)/4)+' bars':rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'))};
+   if(eg.on||eg.touch)tipAt(e.clientX,e.clientY,eg.m==='both'?rx(nbt(blocks[eg.i])/4)+' | '+rx(nbt(b)/4)+' bars':rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'))};
  const mqUpd=e=>{const ir=inner.getBoundingClientRect(),cx=e.clientX-ir.left,x0=Math.min(mq.x,cx),x1=Math.max(mq.x,cx),y0=Math.min(mq.y,e.clientY)-ir.top,y1=Math.max(mq.y,e.clientY)-ir.top;
    Object.assign(mqEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px',display:'block'});
    const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1)n.add(b.id)});
@@ -1587,7 +1589,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(v){const s0=sc.scrollLeft;sc.scrollLeft+=v;if(sc.scrollLeft!==s0){if(dg?.on)dgUpd();else if(eg?.on)egUpd(e);else if(mq?.on)mqUpd(e)}}asR=requestAnimationFrame(asTick)};
  const asGo=e=>{asE=e;if(!asR)asR=requestAnimationFrame(asTick)};
  lane.addEventListener('pointermove',e=>{if(pend&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>12)unpend();if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
-   if(eg){if(!eg.on&&Math.abs(e.clientX-eg.cx)>=3)lane.classList.add('drg');egUpd(e);if(eg.on)asGo(e);return}
+   if(eg){if(!eg.on&&Math.abs(e.clientX-eg.cx)>=3)lane.classList.add('drg');egUpd(e);if(eg.touch)trimLook();if(eg.on)asGo(e);return}
    if(mq){if(!mq.on){if(Math.hypot(e.clientX-mq.cx,e.clientY-mq.y)<5)return;mq.on=true;try{lane.setPointerCapture(mq.pid)}catch(_){}}mqUpd(e);asGo(e);return}
    if(!dg){const ge=e.target.closest?.('.eg');edgeShow(e.buttons||e.altKey?null:ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&!dg.touch&&Math.abs(dx)<5)return;
    if(!dg.on){dg.on=true;try{dg.el.setPointerCapture(dg.pid)}catch(_){}dg.gh=dg.els.filter(o=>o.el).map(o=>{const g=o.el.cloneNode(true);g.classList.remove('on','mv');g.classList.add('ghost');g.removeAttribute('data-id');g.style.display='none';lane.appendChild(g);return g});dg.els.forEach(o=>o.el?.classList.add('mv'))}
@@ -1595,7 +1597,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
  const dgKey=e=>{if(!dg||!dg.on||(e.key!=='Control'&&e.key!=='Meta'))return;e.preventDefault();dg.ctrl=e.type==='keydown';dgUpd()};
  addEventListener('keydown',dgKey,true);addEventListener('keyup',dgKey,true);
  lane.addEventListener('pointerleave',()=>{if(!eg)edgeShow(null)});
- const end=()=>{unpend();if(held){held=false;lockScroll(false);moved=true;lane.querySelectorAll('.blk.held').forEach(x=>x.classList.remove('held'))}asE=null;tipAt();lane.classList.remove('drg');if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
+ const end=()=>{unpend();if(held){held=false;lockScroll(false);moved=true;lane.querySelectorAll('.blk.held,.blk.trim').forEach(x=>x.classList.remove('held','trim'));lane.classList.remove('trimming');edg.classList.remove('tch')}asE=null;tipAt();lane.classList.remove('drg');if(mq){const m=mq;mq=null;mqEl.style.display='none';if(m.on){moved=true;all()}return}if(eg){const g=eg;eg=null;edgeShow(null);if(g.on){moved=true;all();save()}return}if(!dg)return;const d=dg;dg=null;if(!d.on)return;moved=true;ins.style.display='none';dupB.style.display='none';d.els.forEach(o=>o.el?.classList.remove('mv'));
    if(d.ctrl&&d.p){const cp=d.grp.map((b,k)=>{const c={...bdata(b),id:nid++,locked:false};delete c.sx;if(!k)delete c.gap;return c});{// insert the copies; whatever they land on moves forward to sit right after them, keeping the gaps after it
      const L0=layout().L,nx=blocks[d.p.j],nxStart=nx?L0[d.p.j].bt:0;push();blocks.splice(d.p.j,0,...cp);setGap(cp[0],d.p.gap);
      if(nx){const L2=layout().L,e=L2[d.p.j+cp.length-1];setGap(nx,Math.max(0,nxStart-(e.bt+e.beats)))}}ms=new Set(cp.map(b=>b.id));sel=cp.at(-1).id;anchor=cp[0].id;if(!playing)cursor=startOf(cp[0].id);all();save();toast('Duplicated '+cp.length+' riff'+(cp.length>1?'s':''));return}
