@@ -79,6 +79,7 @@ Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, 
 - A section can't be dropped in front of parts that aren't in any section.
 - Older notes that were attached to riffs weren't migrated to part notes.
 
+- Zoom view (`zview`, `zvBrowse`, `zvRiffs`, `zvSync`, `ZV`): the big Browse and Riffs cards show the waveform (hi-res `peaksH` once audio is loaded) with a bar/beat ruler and an orange end handle. Drag the handle or click the ruler to set the length (beat snap, Shift 1/16); Browse sets the riff's bar count (`bfix`), Riffs the clip length (`setLen`). − + (+ zooms on the end), Ctrl+wheel or pinch zoom; drag or sideways wheel scrolls when zoomed (mouse drag of the card to the timeline still works unzoomed). Zoom resets when the riff/clip changes. Typing the bar count still works.
 - Tour (`tour()`, `tourAfter`): ? on the Welcome back prompt. Four parts (Your song, Riffs, Browse, Play and save), each a run of try-it steps (`P[].steps`: `el` targets, `prep`, `done` = click/ev/ok, `skipIf`); doing the action advances, Next/Back/Skip still work. The dim SVG has holes (merged when they touch) over targets and any open prompt or menu (`POPS`), and clicks pass through the holes. It snapshots the timeline, undo stack, song name and notes, works on a `newTrack()` roll, and restores everything at the end (a sandbox). Riffs-tab features aren't repeated in Browse. The user tests it before it auto-shows for new users.
 
 ## Parked (the user wants these later)

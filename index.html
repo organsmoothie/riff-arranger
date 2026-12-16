@@ -136,6 +136,14 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .wf path{stroke:var(--c);stroke-width:.9;fill:none}
 .rc.pv .wf path{opacity:.45}.rc.pv .wf path.hl{stroke:var(--or);opacity:1;stroke-width:1.1}
 .wf rect{fill:#0f0c0b;opacity:.7}
+.zv{position:relative;margin-bottom:4px}.zs{position:relative;overflow:hidden;border-radius:6px;background:#0f0c0b;touch-action:pan-y}.zi{position:relative;width:calc(var(--z,1)*100%)}
+.zv .wf{margin:0;border-radius:0;background:none}.zw path{fill:var(--c);stroke:none}.zw path.dash{fill:none;stroke:var(--mu);stroke-dasharray:3 3}.rc.pv .zw path{opacity:.45}.rc.pv .zw path.hl{fill:var(--or);stroke:none;opacity:1}.zw path.mk{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;opacity:1}.zw rect.zd{fill:#0b0909;opacity:.72}
+.zr{position:relative;height:17px;border-top:1px solid var(--ln);cursor:pointer}.zr i{position:absolute;bottom:0;width:1px;height:4px;background:var(--ln)}.zr i.br{height:9px;background:#5a4c45}.zv.nb .zr i:not(.br){display:none}
+.zr b{position:absolute;top:1px;padding-left:3px;font:500 10px/1 Oswald,sans-serif;color:var(--mu);pointer-events:none}.zr b[hidden]{display:none}
+.ze{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--or);cursor:ew-resize;touch-action:none}.ze::before{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px}.ze i{position:absolute;bottom:0;left:-5px;width:12px;height:12px;background:var(--or);clip-path:polygon(0 100%,50% 0,100% 100%)}
+.zb{position:absolute;bottom:0;height:2px;background:var(--mu);opacity:.6;pointer-events:none}.zb[hidden]{display:none}
+.zc{position:absolute;top:5px;right:5px;display:flex;gap:3px;opacity:0;transition:opacity .15s}.zv:hover .zc,.zc:focus-within{opacity:1}.zc button{min-height:0!important;width:24px;height:22px;padding:0;font:600 15px/1 Inter,sans-serif;color:var(--mu);background:rgba(11,9,9,.75);border:1px solid var(--ln);border-radius:5px}.zc button:hover{color:var(--ink);border-color:var(--mu)}
+@media (hover:none){.zc{opacity:1}.zc button{width:32px;height:28px}.ze::before{left:-16px;right:-16px}.zr{height:22px}}
 .rt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .rt b{font:600 21px/1.1 Oswald,sans-serif;padding-bottom:.1em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rt span{color:var(--c);font-weight:700;font-size:14px;white-space:nowrap}
@@ -781,6 +789,65 @@ function wave(r){
   const d=pk.map((v,i)=>{const h=Math.max(.4,v*11);return`M${i+.5} ${(12-h).toFixed(2)}v${(2*h).toFixed(2)}`}).join('');
   return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/>${pv?.k===r.key?`<clipPath id="pvc"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#pvc)" d="${d}"/>`:''}${tail<.995?`<rect x="${(160*tail).toFixed(2)}" y="0" width="${(160*(1-tail)).toFixed(2)}" height="24"/>`:''}</svg>`;
 }
+/* zoom view: the big Browse and Riffs cards show the recording with a bar ruler under it. Zoom with − + (+ zooms on the end), Ctrl+wheel or pinch;
+   drag the waveform (when zoomed) or wheel sideways to scroll; drag the orange end handle, or click the ruler, to set the length (beat grid, Shift = 1/16) */
+const ZV={b:{id:null,z:1,c:.5},r:{id:null,z:1,c:.5}};let zvEat=false,zvDown=false;
+function peaksH(r){const B=r.buf;if(!B)return null;if(r._ph&&r._phb===B)return r._ph;const C=chans(B),L=B.length,n=Math.max(160,Math.min(6000,Math.round(B.duration*120))),st=L/n,out=new Float32Array(n);let mx=1e-6;
+  for(let i=0;i<n;i++){let m=0;const a=Math.floor(i*st),z=Math.min(L,Math.floor((i+1)*st));for(let j=a;j<z;j+=2)for(const x of C){const v=Math.abs(x[j]);if(v>m)m=v}out[i]=m;if(m>mx)mx=m}
+  for(let i=0;i<n;i++)out[i]/=mx;r._phb=B;return r._ph=out}
+function zview(bx,r,o){const S=ZV[bx];if(S.id!==o.id){S.id=o.id;S.z=1;S.c=.5}S.o=o;
+  const D=r.buf?.duration||r.dur||rlen(r),P=peaksH(r)||peaks(r),V=o.s1-o.s0,N=P?.length||0,X=q=>o.sec(q)/V*100,xe=X(o.end);
+  let svg;if(!N||!(V>0))svg=`<svg class="wf zw" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path class="dash" d="M0 12H160"/></svg>`;
+  else{const W=Math.max(16,Math.min(4000,Math.round(V/D*N))),T=[],B=[];
+    for(let i=0;i<W;i++){const t=o.s0+(i+.5)/W*V,v=t<D?P[Math.min(N-1,Math.floor(t/D*N))]:0,h=Math.max(.25,v*11.5),x=(i+.5).toFixed(1);T.push(`L${x} ${(12-h).toFixed(2)}`);B.push(`L${x} ${(12+h).toFixed(2)}`)}
+    const d='M0 12'+T.join('')+`L${W} 12`+B.reverse().join('')+'Z',ex=(W*xe/100).toFixed(2);
+    svg=`<svg class="wf zw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" data-w="${W}" data-v="${V}" aria-hidden="true"><path d="${d}"/>${o.hl?`<clipPath id="${o.hl}"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#${o.hl})" d="${d}"/>`:''}${(o.marks||[]).map(([s,c])=>`<path class="mk" d="M${(W*s/V).toFixed(2)} 0V24" stroke="${c}"/>`).join('')}<rect class="zd" x="${ex}" y="0" width="${Math.max(0,W-ex)}" height="24"/></svg>`}
+  let tk='';for(let q=0;q<=o.nq+1e-6;q++){const x=X(q);if(x>100.01)break;tk+=q%4?`<i style="left:${x}%"></i>`:`<i class="br" style="left:${x}%"></i><b data-n="${q/4}" style="left:${x}%">${q/4+1}</b>`}
+  const tip=tapTxt('Drag the orange line or click the ruler to set the length (snaps to beats, Shift for 1/16). Ctrl+wheel zooms','Drag the orange line or tap the ruler to set the length. Pinch to zoom, swipe to scroll');
+  return `<div class="zv" data-zv="${bx}" style="--z:${S.z}"><div class="zs"><div class="zi">${svg}<div class="zr" title="${tip}">${tk}</div><div class="ze" style="left:${xe}%" title="${tip}"><i></i></div></div><u class="zb"></u></div><div class="zc"><button data-zo="-1" aria-label="Zoom out" title="Zoom out">−</button><button data-zo="1" aria-label="Zoom in on the end" title="Zoom in on the end">+</button></div></div>`}
+function zvBrowse(r){const D=r.dur||r.buf?.duration||rlen(r),sec=q=>r.tmap?tsec(r.tmap,q):q*60/r.bpm,s1=Math.max(D,rlen(r))+30/r.bpm,beat=s=>r.tmap?tbeat(r.tmap,s):s*r.bpm/60,nq=beat(s1);
+  return zview('b',r,{id:r.key,s0:0,s1,sec,nq,end:r.bars*4,max:Math.max(r.bars*4,Math.floor(beat(D)+.05)),hl:pv?.k===r.key?'pvc':'',lab:'#binList .rc.big [data-bars]',
+    set:q=>{const k=r.key,full=fullBars(r,D);push();if(Math.abs(q/4-full)<1e-6)delete bfix[k];else bfix[k]=r4(q/4);all();save()}})}
+function zvRiffs(r,b){const o0=boff(b),max=rbt(b)-o0,nq=Math.max(max,rab(b)-o0),s0=osec(b,o0),c=tmfix[b.key];
+  return zview('r',r,{id:b.id,s0,s1:osec(b,o0+nq+.5),sec:q=>osec(b,o0+q)-s0,nq,end:clen(b),max,lab:'#bLen',marks:c?.length&&r.tmap&&!isCut(b)?c.map(([q,t])=>[tsec(r.tmap,q)-s0,col(t)]):[],set:q=>setLen(b,q/4)})}
+function zvEl(bx){return document.querySelector(`.zv[data-zv="${bx}"]`)}
+function zvSync(bx){if(!bx){zvSync('b');zvSync('r');return}const el=zvEl(bx),S=ZV[bx];if(!el||!S.o)return;const s=el.querySelector('.zs'),cw=s.clientWidth;if(!cw)return;
+  el.style.setProperty('--z',S.z);const w=cw*S.z;s.scrollLeft=S.c*w-cw/2;const o=S.o,pxB=w*o.sec(4)/(o.s1-o.s0)/4;
+  const st=[1,2,4,8,16,32,64].find(n=>n*4*pxB>=22)||128;el.querySelectorAll('.zr b').forEach(b=>b.hidden=+b.dataset.n%st!==0);el.classList.toggle('nb',pxB<6);zvBar(el,S)}
+function zvBar(el,S){const s=el.querySelector('.zs'),w=s.scrollWidth||1,u=el.querySelector('.zb');u.hidden=S.z<=1.001;u.style.left=s.scrollLeft/w*100+'%';u.style.width=s.clientWidth/w*100+'%';S.c=(s.scrollLeft+s.clientWidth/2)/w}
+function zvZoom(bx,z,fr,px){const el=zvEl(bx),S=ZV[bx];if(!el)return;const s=el.querySelector('.zs'),cw=s.clientWidth;if(!cw)return;
+  const o=S.o,beats=Math.max(4,o.nq),zmax=Math.max(8,beats*400/cw);z=Math.max(1,Math.min(zmax,z));if(fr==null){fr=(s.scrollLeft+cw/2)/(cw*S.z);px=cw/2}
+  S.z=z;const w=cw*z;S.c=(fr*w-px+cw/2)/w;zvSync(bx)}
+function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){const m=(a+z)/2;if(o.sec(m)<s)a=m;else z=m}return (a+z)/2}
+// pointer handling: end handle / ruler set the length; the waveform pans when zoomed (two fingers pinch)
+{let g=null;const pts=new Map();
+ document.addEventListener('pointerdown',e=>{const el=e.target.closest?.('.zv');if(!el||e.button)return;if(e.target.closest('.zc'))return;const bx=el.dataset.zv,S=ZV[bx],s=el.querySelector('.zs');
+   pts.set(e.pointerId,e.clientX);
+   if(e.target.closest('.ze,.zr')){g={t:'end',bx,el,s,q:S.o.end};zvDown=true;e.preventDefault();e.stopPropagation();zvEnd(e);try{el.setPointerCapture(e.pointerId)}catch{}return}
+   if(pts.size===2){const [a,b]=[...pts.values()];zvDown=true;g={t:'pin',bx,el,s,d0:Math.abs(a-b)||1,z0:S.z,mid:(a+b)/2,fr:(s.scrollLeft+(a+b)/2-s.getBoundingClientRect().left)/s.scrollWidth};return}
+   if(S.z<=1.001){g=null;return}
+   zvDown=true;g={t:'pan',bx,el,s,x0:e.clientX,sl:s.scrollLeft,moved:false};try{el.setPointerCapture(e.pointerId)}catch{}},true);
+ const zvEnd=e=>{const o=ZV[g.bx].o,zi=g.el.querySelector('.zi').getBoundingClientRect(),sr=g.s.getBoundingClientRect();
+   if(e.clientX<sr.left+14)g.s.scrollLeft-=12;else if(e.clientX>sr.right-14)g.s.scrollLeft+=12;
+   const fr=Math.max(0,Math.min(1,(e.clientX-zi.left)/zi.width)),gr=e.shiftKey?.25:1;let q=Math.round(zvBeat(o,fr*(o.s1-o.s0))/gr)*gr;q=Math.max(o.min||1,Math.min(o.max,q));g.q=q;
+   const x=o.sec(q)/(o.s1-o.s0)*100;g.el.querySelector('.ze').style.left=x+'%';const d=g.el.querySelector('.zd');if(d){const W=+d.closest('svg').dataset.w;d.setAttribute('x',W*x/100);d.setAttribute('width',Math.max(0,W-W*x/100))}
+   const lb=document.querySelector(o.lab);if(lb)lb.textContent=rx(q/4)+' bar'+(q/4>1?'s':'');zvBar(g.el,ZV[g.bx])};
+ document.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,e.clientX);if(!g)return;
+   if(g.t==='end'){zvEnd(e);return}
+   if(g.t==='pin'){if(pts.size<2)return;const [a,b]=[...pts.values()],sr=g.s.getBoundingClientRect();zvZoom(g.bx,g.z0*Math.abs(a-b)/g.d0,g.fr,(a+b)/2-sr.left);zvEat=true;return}
+   const dx=e.clientX-g.x0;if(!g.moved&&Math.abs(dx)<5)return;g.moved=true;zvEat=true;g.s.scrollLeft=g.sl-dx;zvBar(g.el,ZV[g.bx])},true);
+ const up=e=>{pts.delete(e.pointerId);if(!g)return;const h=g;if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
+   if(h.t==='end'){zvEat=true;const o=ZV[h.bx].o;if(Math.abs(h.q-o.end)>1e-6)o.set(h.q);else zvSync(h.bx)}
+   setTimeout(()=>zvEat=false,0)};
+ document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+ document.addEventListener('click',e=>{const el=e.target.closest?.('.zv');if(!el)return;const zb=e.target.closest('[data-zo]');
+   if(zb){e.stopPropagation();e.preventDefault();const bx=el.dataset.zv,S=ZV[bx];if(+zb.dataset.zo>0){const o=S.o;zvZoom(bx,S.z*2,o.sec(o.end)/(o.s1-o.s0),el.querySelector('.zs').clientWidth/2)}else zvZoom(bx,S.z/2);return}
+   if(zvEat||e.target.closest('.zr,.ze')){zvEat=false;e.stopPropagation();e.preventDefault()}},true);
+ document.addEventListener('dblclick',e=>{if(e.target.closest?.('.zc,.zr,.ze'))e.stopPropagation()},true);
+ document.addEventListener('wheel',e=>{const el=e.target.closest?.('.zv');if(!el)return;const bx=el.dataset.zv,S=ZV[bx],s=el.querySelector('.zs');
+   if(e.ctrlKey||e.metaKey){e.preventDefault();e.stopPropagation();const sr=s.getBoundingClientRect(),px=e.clientX-sr.left;zvZoom(bx,S.z*Math.exp(-e.deltaY*.004),(s.scrollLeft+px)/s.scrollWidth,px);return}
+   if(S.z>1.001&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))){e.preventDefault();e.stopPropagation();s.scrollLeft+=e.deltaX||e.deltaY;zvBar(el,S)}},{capture:true,passive:false});
+ addEventListener('resize',()=>zvSync());}
 const PLAY='<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>',STOP='<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z"/></svg>';
 const bf={q:'',t:'all',g:'all',sort:'tempo',list:'all'};
 /* whose riff: Nic names files "110bpm riff 1", Jack names them "riff 1 64 bpm" */
@@ -841,14 +908,14 @@ function renderBin(){
   if(r){
     const on=pv?.k===r.key||!!playing;
     h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add at the playhead" title="Add at the playhead">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw${rpl?' go':''}" data-swapin aria-label="Swap the selected riff on the timeline for this one" title="${rpl?'Use this riff':ms.size?'Swap the selected riff'+(ms.size>1?'s':'')+' for this riff':'Select a riff on the timeline to swap it for this one'}" ${ms.size?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
+    <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${zvBrowse(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add at the playhead" title="Add at the playhead">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw${rpl?' go':''}" data-swapin aria-label="Swap the selected riff on the timeline for this one" title="${rpl?'Use this riff':ms.size?'Swap the selected riff'+(ms.size>1?'s':'')+' for this riff':'Select a riff on the timeline to swap it for this one'}" ${ms.size?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===bk?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===bk}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
   const hadFocus=$('#binList').contains(document.activeElement)&&!document.activeElement.matches('textarea,input');
   $('#strip').innerHTML=hs;
   $('#deck').innerHTML=h||(riffs.size?'<p class="small">No riffs match.</p>':'<p class="small">No riffs yet. Use Add recordings or drop files anywhere on the page.</p>');
-  if(hadFocus)$('#binList .rc.big')?.focus({preventScroll:true});
+  zvSync('b');if(hadFocus)$('#binList .rc.big')?.focus({preventScroll:true});
   const all=[...riffs.values()],demo=all.some(r=>r.demo),miss=all.some(r=>!hasA(r));
   $('#binNote').textContent=demo?'Demo riffs, synthesised to show how it works. Add your recordings and they replace these.':
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
@@ -888,7 +955,7 @@ function preview(k){
   const c=ac();c.resume();const src=c.createBufferSource();const L=rlen(r);let bf=r.buf;if(L>bf.duration+.005){if(r._pb?.length!==Math.ceil(L*bf.sampleRate)||r._pb.src!==bf){const p=c.createBuffer(bf.numberOfChannels,Math.ceil(L*bf.sampleRate),bf.sampleRate);for(let ch=0;ch<bf.numberOfChannels;ch++)p.copyToChannel(bf.getChannelData(ch),ch);p.src=bf;r._pb=p}bf=r._pb}// pad to the bar so the loop stays in time
   src.buffer=bf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(L,bf.duration);src.connect(c.destination);src.start();
   pv={k,s:src,t0:c.currentTime,len:src.loopEnd,dur:r.buf.duration};renderBin();
-  const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q)q.setAttribute('width',(160*el/pv.dur).toFixed(2));requestAnimationFrame(tick)};requestAnimationFrame(tick);
+  const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q){const g=q.closest('svg');q.setAttribute('width',((+g.dataset.w||160)*el/(+g.dataset.v||pv.dur)).toFixed(2))};requestAnimationFrame(tick)};requestAnimationFrame(tick);
 }
 function barsAsk(k){const r=riffs.get(k);if(!r)return;const d=r.dur||r.buf?.duration,full=d?fullBars(r,d):r.bars;
   ask('Riff length','How many bars '+r.label+' lasts before it loops'+(d?'. The whole recording is '+rx(full)+' bars; leave it empty for that':'')+'. Riffs already on the timeline keep their length.',rx(r.bars),v=>{v=String(v).trim();push();if(!v||(d&&Math.abs(parseFloat(v)-full)<1e-6))delete bfix[k];else{const n=parseFloat(v.replace(',','.'));if(!(n>0&&n<=256)){toast('Length must be more than 0 bars');return}bfix[k]=r4(n)}all();save()})}
@@ -902,7 +969,7 @@ const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps
 function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
-function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
+function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true);zvSync()}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
   if(sel!=null&&sel!==renderSel.last){setTab('r');songsShut();if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
@@ -919,8 +986,8 @@ function renderSel(){
   else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=box(col(bp),`${tmMarks(r,b,cwave(r,b).replace(/pvc/g,'pvs'))}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(clen(b)/4)} bars. Change the length">${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}${recentRow(b)}`)}
-  $('#noteSlot').appendChild(noteWrap);
+  el.innerHTML=box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(clen(b)/4)} bars. Change the length">${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}${recentRow(b)}`)}
+  $('#noteSlot').appendChild(noteWrap);zvSync('r');
 }
 
 function recentRow(b){if(!audOn(b))return '';const og=aud.o.key;
@@ -1400,7 +1467,7 @@ $('#binList').addEventListener('keydown',e=>{
   else if(e.key===' '){e.preventDefault();e.stopPropagation();preview(it.dataset.k)}});
 $('#binList').addEventListener('wheel',e=>{if(!e.target.closest('.rc.big'))return;if(Math.abs(e.deltaX)<20&&!e.shiftKey)return;e.preventDefault();browse((e.deltaX||e.deltaY)>0?1:-1)},{passive:false});
 let dragKey=null;
-$('#binList').addEventListener('dragstart',e=>{const it=e.target.closest('.rc');if(it){dragKey=it.dataset.k;e.dataTransfer.setData('text/plain','riff:'+it.dataset.k)}});
+$('#binList').addEventListener('dragstart',e=>{if(zvDown){e.preventDefault();return}const it=e.target.closest('.rc');if(it){dragKey=it.dataset.k;e.dataTransfer.setData('text/plain','riff:'+it.dataset.k)}});
 $('#binList').addEventListener('dragend',()=>{dragKey=null});
 $('#selNote').addEventListener('input',e=>{const ta=e.target,t=ta._t;if(!t||!(t.kind==='sec'?blocks.some(b=>b.sx?.includes(t.b)):blocks.includes(t.b)))return;const v=ta.value.slice(0,2000);if(t.kind==='sec'){if(v)t.b.sn=v;else delete t.b.sn}else{if(v)t.b.note=v;else delete t.b.note}clearTimeout(ta._h);ta._h=setTimeout(()=>{save();renderTL()},400)});
 $('#selNote').addEventListener('input',e=>grow(e.target));
@@ -2096,7 +2163,7 @@ async function pumpRB(){
  const LPT='.rc,.pip,.song,#ruler,.sg,[data-fav],#bRnd,#saveSong';let synth=false,lastPt='mouse';
  document.addEventListener('contextmenu',e=>{if(synth)return;if(lastPt!=='mouse'&&e.target.closest?.(LPT+',#lane')){if(e.target.closest('#lane')){e.preventDefault();e.stopImmediatePropagation();return}e.preventDefault();e.stopImmediatePropagation();return}lastCtx=Date.now()},true);// the browser's own touch menu waits for the lift too
  const start=e=>{lastPt=e.pointerType;if(e.pointerType==='mouse')return;if(lp){clearTimeout(lp.h);lp=null;return}// a second finger (pinch) is not a long-press
-   const t=e.target.closest(LPT);if(!t)return;
+   const t=e.target.closest(LPT);if(!t||zvDown)return;
    lp={x:e.clientX,y:e.clientY,t:e.target,ready:false,h:setTimeout(()=>{if(!lp)return;if(Date.now()-lastCtx<800){lp=null;return}lp.ready=true;buzz(15);if(lp.t.closest?.('[draggable="true"]')){const q=lp;lp=null;fire(q)}},520)}};// HTML-draggable cards: the browser takes over the hold, so open at once as before
  const move=e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.h);lp=null}};
  const end=e=>{if(!lp)return;clearTimeout(lp.h);const p=lp;lp=null;if(!p.ready||e.type!=='pointerup')return;
@@ -2105,7 +2172,7 @@ async function pumpRB(){
  document.addEventListener('pointerdown',start,true);document.addEventListener('pointermove',move,true);document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
  document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
  let sw=null;
- $('#binList').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.target.closest('.rc.big'))sw={x:e.clientX,y:e.clientY}});
+ $('#binList').addEventListener('pointerdown',e=>{if(zvDown)return;if(e.pointerType!=='mouse'&&e.target.closest('.rc.big'))sw={x:e.clientX,y:e.clientY}});
  $('#binList').addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>50&&Math.abs(dy)<40){swallow=true;setTimeout(()=>swallow=false,350);browse(dx<0?1:-1)}});
 }
 
