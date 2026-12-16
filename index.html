@@ -606,8 +606,8 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 const snap=()=>JSON.stringify({b:blocks,r:[...riffs.values()].map(r=>[r.key,r.bpm,r.bars]),s:[...ms],sel,anchor});
 function push(){aud=null;undo.push(snap());if(undo.length>150)undo.shift();redo=[]}
 function restore(s){const o=JSON.parse(s);blocks=o.b;for(const [k,bpm,bars] of o.r){const r=riffs.get(k);if(r){r.bpm=bpm;r.bars=bars}}blocks=blocks.filter(b=>riffs.has(b.key));if(o.s){ms=new Set(o.s);sel=o.sel;anchor=o.anchor}prune();if(!playing&&ms.size)cursor=startOf(firstSel());all()}
-function doUndo(){if(!undo.length)return;aud=null;redo.push(snap());restore(undo.pop())}
-function doRedo(){if(!redo.length)return;aud=null;undo.push(snap());restore(redo.pop())}
+function doUndo(){if(!undo.length)return;if(aud&&undo.length<=aud.u)aud=null;redo.push(snap());restore(undo.pop())}
+function doRedo(){if(!redo.length)return;undo.push(snap());restore(redo.pop())}
 
 /* ---------- demo riffs (synthesised) ---------- */
 function demoBuf(bpm,bars,seed){
@@ -840,17 +840,17 @@ function renderBin(){
     '';
 }
 function rndRiff(){const pool=offPool(shown.filter(k=>k!==bk));if(!pool.length)return;setTab('b');const k=diceTake('b',pool,browsePick);bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
-/* audition: the dice, ‹ › and the recent riffs try riffs in the selected slot. The first try saves the original and is the one undo step;
-   holding or right-clicking the dice puts the original back. Selecting something else (or any other edit) keeps the current riff. */
+/* audition: the dice, ‹ › and the recent riffs try riffs in the selected slot. The first try saves the original; every roll is its own undo step;
+   holding or right-clicking the dice (or the Orig chip) puts the original back, as one more undo step. Selecting something else (or any other edit) keeps the current riff. */
 let aud=null,rpl=null;const recent=new Map();// recent: block id -> riff keys that were in that slot, newest first. rpl: Browse is picking a riff for these block ids
 const audOn=b=>!!(aud&&b&&aud.id===b.id&&blocks.includes(b));
 function audNote(b,k){const h=(recent.get(b.id)||[]).filter(x=>x!==b.key&&x!==k);h.unshift(b.key);recent.set(b.id,h.slice(0,5))}
 function audSet(b,k,fn){if(!b||!riffs.has(k))return;
-  if(!audOn(b)){push();aud={id:b.id,o:{key:b.key,bpm:b.bpm,cl:b.cl,off:b.off,ph:b.ph,src:b.src},u:undo.length}}
+  const a=audOn(b)?aud:null;push();aud=a||{id:b.id,o:{key:b.key,bpm:b.bpm,cl:b.cl,off:b.off,ph:b.ph,src:b.src},u:undo.length};// every roll is its own undo step; the original stays saved
   if(k!==b.key)audNote(b,k);b.key=k;fn&&fn(b);all();save()}
-function audBack(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;renderSel();return}const o=aud.o;
+function audBack(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;renderSel();return}const o=aud.o;push();// going back is an undo step too, so undo returns to the last roll
   if(b.key!==o.key)audNote(b,o.key);b.key=o.key;for(const f of ['bpm','cl','off','ph','src']){if(o[f]===undefined)delete b[f];else b[f]=o[f]}
-  if(undo.length===aud.u)undo.pop();aud=null;all();save();buzz(15);toast('Back to the original: '+riffs.get(o.key).label)}
+  all();save();buzz(15);toast('Back to the original: '+riffs.get(o.key).label)}
 const freshClip=b=>{delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src};
 /* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
    The two naming styles are two people: "110bpm riff 1" (tempo first) and "riff 1 64 bpm" (riff first). */
@@ -895,7 +895,7 @@ function renderSel(){
   const repsC=v=>`<button id="bRep" class="rp1" aria-haspopup="dialog" aria-label="Repeats ${v}" title="Repeats (+ / −)">${v}</button>`;
   const cs0=ms.size>1?curSec():null,sn=cs0&&secNb(cs0),w=cs0?'section':'riff';
   const hdr=(lk,mu,one,n)=>`${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}${cs0?' section':''}" title="${lk?'Locked: click to unlock':cs0?'Lock this section: its riffs stay put when you randomise':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Previous ${w}" title="Select the previous ${w} (←)" ${(cs0?sn.p:i>0)?'':'disabled'}>←</button><button id="bR" aria-label="Next ${w}" title="Select the next ${w} (→)" ${(cs0?sn.n:i>=0&&i<blocks.length-1)?'':'disabled'}>→</button><button id="bDel" aria-label="Remove${cs0?' section':''}" title="Remove${cs0?' this section and its riffs':''} (Delete)">${I('trash')}</button>`;
-  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);const ad=one&&audOn(b);return `<div class="ra"><button id="bPlay" aria-label="${playing?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one||playing?'':'disabled'}>${I(playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('dup')}</button><button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff. Hold to go back to the original':'Randomise'}" title="${ad?'Try another (S). Hold or right-click to go back to '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff (S). Keep rolling, then hold to go back':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Pick a riff in Browse" title="Pick a replacement in Browse"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
+  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);const ad=one&&audOn(b);return `<div class="ra"><button id="bPlay" aria-label="${playing?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one||playing?'':'disabled'}>${I(playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('dup')}</button><button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff. Hold to go back to the original':'Randomise'}" title="${ad?'Try another (S). Undo steps back through the rolls; hold, right-click or Orig goes back to '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff (S). Keep rolling, then hold to go back':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Pick a riff in Browse" title="Pick a replacement in Browse"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}">${cs0?`<button class="nav" data-smove="-1" aria-label="Move section earlier" title="Move this section before the previous one (Alt ←)" ${sn.p?'':'disabled'}>‹</button>`:`<button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button>`}<div class="rc big">${inner}<div id="noteSlot"></div></div>${cs0?`<button class="nav" data-smove="1" aria-label="Move section later" title="Move this section after the next one (Alt →)" ${sn.n?'':'disabled'}>›</button>`:`<button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button>`}</div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
     el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
@@ -906,9 +906,9 @@ function renderSel(){
   $('#noteSlot').appendChild(noteWrap);
 }
 
-function recentRow(b){if(!audOn(b))return '';const og=aud.o.key,last=(recent.get(b.id)||[]).find(k=>riffs.has(k)&&k!==b.key&&k!==og);
+function recentRow(b){if(!audOn(b))return '';const og=aud.o.key;
   const chip=(k,t,tip)=>{const r=riffs.get(k);return `<button class="pip${k===og?' og':''}" data-rk="${esc(k)}" style="--c:${col(r.bpm)}" title="${tip} ${esc(r.label)}"><i>${t}</i><b>${esc(r.label)}</b><span>${r.noBpm?'?':fmt(r.bpm)}</span></button>`};
-  return `<div class="rcnt" aria-label="Go back to">${og!==b.key?chip(og,'Orig','Put back the original,'):''}${last?chip(last,'Last','Go back to the last roll,'):''}</div>`}
+  return `<div class="rcnt" aria-label="Go back to">${og!==b.key?chip(og,'Orig','Put back the original,'):''}</div>`}
 function noteTarget(){
   const cs=curSec();if(cs&&ms.size>1)return {kind:'sec',b:cs.b,label:'Section · '+cs.b.sec};
   if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b){const r=riffs.get(b.key);return {kind:'part',b,label:`Riff ${blocks.indexOf(b)+1} on the timeline · ${r.label}`+(cs?' (section '+cs.b.sec+')':'')}}}
@@ -1838,7 +1838,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked in. Now press → to move on to the next riff.','Locked in. Now tap → to move on to the next riff.'):ph===1?tt('Keep playing and rolling. Orig puts the original back and Last flips to the roll before, so you can A/B. When you like one, press Lock so the big dice keeps it.','Keep playing and rolling. Orig puts the original back and Last flips to the roll before, so you can A/B. When you like one, tap Lock so the big dice keeps it.'):tt('Press play to hear this riff, then roll the dice (or press S) to try other riffs in this slot.','Tap play to hear this riff, then tap the dice to try other riffs in this slot.')},
+  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked in. Now press → to move on to the next riff.','Locked in. Now tap → to move on to the next riff.'):ph===1?tt('Keep playing and rolling. Undo steps back through your rolls one at a time, and Orig puts the original back. When you like one, press Lock so the big dice keeps it.','Keep playing and rolling. Undo steps back through your rolls one at a time, and Orig puts the original back. When you like one, tap Lock so the big dice keeps it.'):tt('Press play to hear this riff, then roll the dice (or press S) to try other riffs in this slot.','Tap play to hear this riff, then tap the dice to try other riffs in this slot.')},
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel .rcnt':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],prep:R,done:{ok:s=>sel!==s.sel}},
   {h:'Choose one in Browse',t:'This time pick its replacement yourself. ⇄ opens Browse for this riff.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
