@@ -362,13 +362,9 @@ button.lcd{cursor:pointer;min-width:64px}
   #tlInner.m-cut #lane,#tlInner.m-sel #lane,#tlInner.m-cut #secLane{touch-action:none}
   #lane.drg~#edg{width:6px;margin-left:-4px}}
 @media (max-width:700px),(pointer:coarse) and (max-height:520px){
-  body{padding-bottom:calc(var(--tbh,56px) + var(--peek,58px))}
+  body{padding-bottom:calc(var(--tbh,56px) + 8px)}main.up{padding:12px 12px 4px}
   .tbar{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:20;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border-bottom:0;border-top:1px solid #000;box-shadow:0 -2px 0 #0b0909}
   .tbar{gap:4px}.tbar .tg{flex:none;gap:4px}.tbar #tpoNow,.tbar #clickB,.tmode button:not(.on){display:none}.tbar button.ib{width:36px}.tbar #posNow{min-width:0;width:58px;font-size:12px;padding:0 2px}
-  #pane{position:fixed;left:0;right:0;bottom:var(--tbh,56px);z-index:19;max-height:min(64vh,560px);overflow-y:auto;overscroll-behavior:contain;background:#141010;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.55);padding:14px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));transform:translateY(calc(100% - var(--peek,58px)));transition:transform .22s ease}
-  #pane.open{transform:none}
-  #pane::before{content:'';position:absolute;top:5px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#4a3c36}
-  #pane .bh{touch-action:none}
   main{padding-bottom:0}#tlInner{height:clamp(200px,40vh,380px)}
   #askDlg,#codeDlg{z-index:40}#toast{z-index:41}#rndPop{z-index:35}#pPop{z-index:36}#tip{z-index:42}
 }
@@ -378,7 +374,11 @@ button.lcd{cursor:pointer;min-width:64px}
   .tbar{top:0;left:auto;width:calc(104px + env(safe-area-inset-right));display:grid;grid-template-columns:44px 44px;grid-auto-rows:min-content;align-content:start;justify-content:center;overflow-y:auto;overflow-x:hidden;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) 6px 6px;border-top:0;border-left:1px solid #000;box-shadow:-2px 0 0 #0b0909;gap:6px}
   .tbar .tg,.tbar .tmode{display:contents}.tbar .popw{grid-column:span 2;display:flex}.tbar button.ib{width:44px}.tbar .tmode button:not(.on){display:inline-flex}.tbar #clickB{display:inline-flex}.tbar .dim,.tbar #loopL,.tbar .zm,.tbar #keysBtn,.tbar #fit{display:none}
   .tbar #posNow{grid-column:span 2;width:auto;font-size:12px}.tbar #go{width:100%}
-  #pane{bottom:0;right:calc(104px + env(safe-area-inset-right));left:env(safe-area-inset-left)}
+  #pane{position:fixed;left:0;right:calc(104px + env(safe-area-inset-right));bottom:0;z-index:19;max-height:min(64vh,560px);overflow-y:auto;overscroll-behavior:contain;background:#141010;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.55);padding:14px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));transform:translateY(calc(100% - var(--peek,58px)));transition:transform .22s ease}
+  #pane.open{transform:none}
+  #pane::before{content:'';position:absolute;top:5px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#4a3c36}
+  #pane .bh{touch-action:none}
+
   .top .brand,.foot,.tlbar>span:not(.stat){display:none}.top{padding-left:max(12px,env(safe-area-inset-left))}
   #tlInner{height:max(160px,calc(100dvh - var(--peek,58px) - 150px))!important}
 }
@@ -1192,10 +1192,12 @@ function toggle(){
 $('#play').onclick=toggle;
 $('#undoB').onclick=doUndo;$('#redoB').onclick=doRedo;
 /* phones: Riffs / Browse is a sheet over the bottom; tap a tab or the handle (or swipe it) to open or close it */
-const PHONE='(max-width:700px),(pointer:coarse) and (max-height:520px)';
+const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)';// the sheet: phones on their side only
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
- const vars=()=>{const R=document.documentElement.style;R.setProperty('--tbh',(mm.matches&&!ls.matches?tb.offsetHeight:0)+'px');const tt=pn.querySelector('.tabs');R.setProperty('--peek',(mm.matches?tt.offsetTop+tt.offsetHeight+8:0)+'px')};
- const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});ls.addEventListener('change',vars);vars();
+ const pm=matchMedia('(max-width:700px)'),mn=$('main'),tl=document.querySelector('section.tl');
+ const place=()=>{const up=pm.matches&&!ls.matches;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
+ const vars=()=>{place();const R=document.documentElement.style;R.setProperty('--tbh',(pm.matches&&!ls.matches?tb.offsetHeight:0)+'px');const tt=pn.querySelector('.tabs');R.setProperty('--peek',(mm.matches?tt.offsetTop+tt.offsetHeight+8:0)+'px')};
+ const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
  pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
  let sy=null;pn.addEventListener('pointerdown',e=>{if(mm.matches&&(e.target===pn||(e.target.closest('.bh')&&!e.target.closest('button,input,select,.tab'))))sy=e.clientY});
  addEventListener('pointerup',e=>{if(sy==null)return;const d=e.clientY-sy;sy=null;if(d<-25)pn.classList.add('open');else if(d>25)pn.classList.remove('open');else if(Math.abs(d)<8)pn.classList.toggle('open');buzz(6)});
