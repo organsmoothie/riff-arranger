@@ -78,6 +78,8 @@ Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, 
 - A section can't be dropped in front of parts that aren't in any section.
 - Older notes that were attached to riffs weren't migrated to part notes.
 
+- Tour (`tour()`, `tourAfter`): ? on the Welcome back prompt. Four parts (Your song, Riffs, Browse, Play and save), each a run of try-it steps (`P[].steps`: `el` targets, `prep`, `done` = click/ev/ok, `skipIf`); doing the action advances, Next/Back/Skip still work. The dim SVG has holes (merged when they touch) over targets and any open prompt or menu (`POPS`), and clicks pass through the holes. It snapshots the timeline and undo stack and restores them at the end (a sandbox). Riffs-tab features aren't repeated in Browse. The user tests it before it auto-shows for new users.
+
 ## Parked (the user wants these later)
 - **MIDI linking by filename:** export and link a MIDI clip per riff that follows the same naming (`riff 1 64 bpm.mid`), stitched along the timeline.
 - Time signatures other than 4/4.
