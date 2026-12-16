@@ -1852,7 +1852,8 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Play and save',steps:[
   {h:'The big dice',t:tt('Rolls a fresh arrangement of the whole song. Locked riffs stay put.','Rolls a fresh arrangement of the whole song. Locked riffs stay put.'),el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
   {h:'Songs',t:"Open Songs to see each person's folder, save this track into yours, or share it as a link. The tour puts your track back when it ends, so save after.",el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
- const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,pi,si})));
+ const TABS={Riffs:'#tabR',Browse:'#tabB'};/* light the tab name so it's clear which box you're in */
+ const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,pi,si})));
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
  const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
  const popOpen=()=>POPS.map(q).filter(vis);
@@ -1866,8 +1867,8 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   if(d.ev===e.type&&e.target.closest?.(d.on))hit=true};
  const isDone=()=>hit||(st.done.ok&&st.done.ok(st.s));
  /* merge holes that touch or nearly touch, so rings never overlap */
- const merge=rs=>{let a=rs.slice(),ch=true;while(ch){ch=false;for(let x=0;x<a.length&&!ch;x++)for(let y=x+1;y<a.length;y++){const p=a[x],r=a[y];if(p.x<=r.r+10&&r.x<=p.r+10&&p.y<=r.b+10&&r.y<=p.b+10){a[x]={x:Math.min(p.x,r.x),y:Math.min(p.y,r.y),r:Math.max(p.r,r.r),b:Math.max(p.b,r.b)};a.splice(y,1);ch=true;break}}}return a};
- const draw=()=>{raf=requestAnimationFrame(draw);if(!st)return;const vw=innerWidth,vh=innerHeight,M=6,pops=popOpen();
+ const merge=rs=>{let a=rs.slice(),ch=true;while(ch){ch=false;for(let x=0;x<a.length&&!ch;x++)for(let y=x+1;y<a.length;y++){const p=a[x],r=a[y];if(p.x<=r.r+2&&r.x<=p.r+2&&p.y<=r.b+2&&r.y<=p.b+2){a[x]={x:Math.min(p.x,r.x),y:Math.min(p.y,r.y),r:Math.max(p.r,r.r),b:Math.max(p.b,r.b)};a.splice(y,1);ch=true;break}}}return a};
+ const draw=()=>{raf=requestAnimationFrame(draw);if(!st)return;const vw=innerWidth,vh=innerHeight,M=4,pops=popOpen();
   const box=e=>{const r=e.getBoundingClientRect();return{x:Math.max(2,r.left-M),y:Math.max(2,r.top-M),r:Math.min(vw-2,r.right+M),b:Math.min(vh-2,r.bottom+M)}};
   const main=merge(st.el.flatMap(s=>qa(typeof s==='function'?s():s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),rs=merge(main.concat(pops.map(box)));
   cd.classList.toggle('busy',pops.length>0);if(typeof st.t==='function'){const tx=st.t(st.s);if($('#tourT').textContent!==tx){$('#tourT').textContent=tx;last=''}}
