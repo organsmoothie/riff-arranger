@@ -318,7 +318,7 @@ button.lcd{cursor:pointer;min-width:64px}
 .ra .sw.go{border-color:var(--ac);color:var(--ink);background:rgba(200,22,29,.18)}
 .rplb{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:6px 10px 6px 6px;border:1px solid var(--ac);border-radius:8px;font-size:14px;color:var(--mu)}.rplb b{color:var(--ink);font-weight:600}.rplb button{min-height:36px;width:40px;padding:0;flex:none}
 .rcnt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.rcnt>span{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
-.rcnt .pip{min-height:32px;font-size:13px;padding:0 8px 0 6px;border-left-width:3px}.rcnt .pip i{font-style:normal;font-size:11px;color:var(--ac);font-weight:700;text-transform:uppercase}.rcnt .pip.og{border-color:var(--ac);border-left-color:var(--c)}
+.rcnt .pip{min-height:32px;font-size:13px;padding:0 8px 0 6px;border-left-width:3px}.rcnt .pip i{font-style:normal;font-size:11px;color:var(--mu);font-weight:700;text-transform:uppercase}.rcnt .pip.og{border-color:var(--ac);border-left-color:var(--c)}.rcnt .pip.og i{color:var(--ac)}
 .ra .dz svg{width:22px;height:22px}
 .ra svg.ic{fill:none}
 #sel{margin-bottom:16px}
@@ -882,8 +882,9 @@ function renderSel(){
   $('#noteSlot').appendChild(noteWrap);
 }
 
-function recentRow(b){const h=(recent.get(b.id)||[]).filter(k=>riffs.has(k)&&k!==b.key);if(!h.length)return '';const og=audOn(b)?aud.o.key:null;
-  return `<div class="rcnt" aria-label="Riffs tried here"><span>Tried</span>${h.map(k=>{const r=riffs.get(k);return `<button class="pip${k===og?' og':''}" data-rk="${esc(k)}" style="--c:${col(r.bpm)}" title="${k===og?'The original. ':''}Put ${esc(r.label)} back"><b>${esc(r.label)}</b><span>${r.noBpm?'?':fmt(r.bpm)}</span>${k===og?'<i>orig</i>':''}</button>`}).join('')}</div>`}
+function recentRow(b){if(!audOn(b))return '';const og=aud.o.key,last=(recent.get(b.id)||[]).find(k=>riffs.has(k)&&k!==b.key&&k!==og);
+  const chip=(k,t,tip)=>{const r=riffs.get(k);return `<button class="pip${k===og?' og':''}" data-rk="${esc(k)}" style="--c:${col(r.bpm)}" title="${tip} ${esc(r.label)}"><i>${t}</i><b>${esc(r.label)}</b><span>${r.noBpm?'?':fmt(r.bpm)}</span></button>`};
+  return `<div class="rcnt" aria-label="Go back to">${og!==b.key?chip(og,'Orig','Put back the original,'):''}${last?chip(last,'Last','Go back to the last roll,'):''}</div>`}
 function noteTarget(){
   const cs=curSec();if(cs&&ms.size>1)return {kind:'sec',b:cs.b,label:'Section · '+cs.b.sec};
   if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b){const r=riffs.get(b.key);return {kind:'part',b,label:`Riff ${blocks.indexOf(b)+1} on the timeline · ${r.label}`+(cs?' (section '+cs.b.sec+')':'')}}}
