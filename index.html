@@ -876,12 +876,12 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].ke
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 
-const sheet={open(){}};// phones: opens the Riffs / Browse sheet (set up with the events)
+const sheet={open(){},quiet:false};// phones: opens the Riffs / Browse sheet (set up with the events)
 function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
   if(rpl&&(ms.size!==rpl.length||!rpl.every(id=>ms.has(id))))rpl=null;
-  if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch')sheet.open()}renderSel.last=sel;
+  if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch'&&!sheet.quiet)sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
@@ -1549,7 +1549,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
  const lockScroll=on=>{sc.classList.toggle('held',on);document.body.classList.toggle('tl-held',on)};// while a riff is held the timeline only moves by the edge auto-scroll
  const pickUp=()=>{const p=pend;pend=null;if(!p)return;held=true;lockScroll(true);buzz(18);
    if(p.h2){eg=edgeGrab(p.h2,p.ev);eg.sl0=sc.scrollLeft;try{lane.setPointerCapture(p.pid)}catch(_){}lane.querySelector(`.blk[data-id="${blocks[p.h2.i]?.id}"]`)?.classList.add('held');return}
-   const id=p.id;if(!blocks.some(b=>b.id===id))return;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);all()}
+   const id=p.id;if(!blocks.some(b=>b.id===id))return;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);sheet.quiet=true;try{all()}finally{sheet.quiet=false}}// picking up a riff doesn't pop the Riffs sheet open
    const lay=layout().L,grp=ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
    const els=grp.map(b=>({el:lane.querySelector(`.blk[data-id="${b.id}"]`),t:lay[blocks.indexOf(b)].t}));
    dg={grp,els,el:els.find(o=>o.el)?.el,x:p.x,sl0:sc.scrollLeft,t0:els[0].t,on:false,pid:p.pid,p:null,touch:true};
