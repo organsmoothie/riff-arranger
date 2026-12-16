@@ -847,10 +847,12 @@ const audOn=b=>!!(aud&&b&&aud.id===b.id&&blocks.includes(b));
 function audNote(b,k){const h=(recent.get(b.id)||[]).filter(x=>x!==b.key&&x!==k);h.unshift(b.key);recent.set(b.id,h.slice(0,5))}
 function audSet(b,k,fn){if(!b||!riffs.has(k))return;
   const a=audOn(b)?aud:null;push();aud=a||{id:b.id,o:{key:b.key,bpm:b.bpm,cl:b.cl,off:b.off,ph:b.ph,src:b.src},u:undo.length};// every roll is its own undo step; the original stays saved
-  if(k!==b.key)audNote(b,k);b.key=k;fn&&fn(b);all();save()}
+  if(k!==b.key)audNote(b,k);b.key=k;fn&&fn(b);all();save();audJump(b)}
 function audBack(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;renderSel();return}const o=aud.o;push();// going back is an undo step too, so undo returns to the last roll
   if(b.key!==o.key)audNote(b,o.key);b.key=o.key;for(const f of ['bpm','cl','off','ph','src']){if(o[f]===undefined)delete b[f];else b[f]=o[f]}
-  all();save();buzz(15);toast('Back to the original: '+riffs.get(o.key).label)}
+  all();save();audJump(b);buzz(15);toast('Back to the original: '+riffs.get(o.key).label)}
+// while the song plays, a new roll keeps playing from the start of that riff (a part-only play stays part-only)
+function audJump(b){if(!playing||!blocks.includes(b))return;const a=startOf(b.id),part=playing.part;play.noCount=true;if(part)play(a,a+blen(b));else play(a)}
 const freshClip=b=>{delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src};
 /* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
    The two naming styles are two people: "110bpm riff 1" (tempo first) and "riff 1 64 bpm" (riff first). */
