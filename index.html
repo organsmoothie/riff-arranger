@@ -57,7 +57,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 .sg.on{background:var(--sc);color:#0b0909;box-shadow:inset 0 0 0 2px var(--ink),0 0 12px color-mix(in srgb,var(--sc) 60%,transparent)}
 .sg.drag{opacity:.5}.cutof{opacity:.6;font-weight:400}#sel .blen,#binList .blen{all:unset;cursor:pointer;font-size:13px;color:var(--mu);align-self:flex-start;padding:4px 0}#sel .blen:hover,#binList .blen:hover{color:var(--ink)}
 .sg .sn{opacity:.75;font-weight:500;margin-left:6px}
-#secLane .hint{position:absolute;left:8px;top:5px;font-size:12px;color:var(--mu);pointer-events:none}
+#secLane .hint{position:absolute;left:8px;top:5px;font:inherit;font-size:12px;color:var(--mu);background:none;border:0;padding:0;min-height:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#secLane .hint:hover{color:var(--ink)}@media (hover:none) and (pointer:coarse){#ctx kbd{display:none}#secLane .hint{top:2px;line-height:20px}}
 .tempo{position:absolute;top:2px;font-size:13px;font-weight:700;padding-left:5px;border-left:2px solid var(--c);white-space:nowrap;color:var(--c)}
 .bn{position:absolute;top:26px;font-size:13px;color:var(--mu);padding-left:3px;border-left:1px solid #4a4048;height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #lane{position:absolute;top:84px;bottom:0;left:0;right:0}
@@ -460,7 +460,7 @@ button.lcd{cursor:pointer;min-width:64px}
 <section class="tl">
   <div class="tlbar">
     <label class="grid" title="Grid for moving riffs (hold Shift while dragging for 1/16)" data-ic="grid"><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="2">1/2 bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
-    <span>Drag riffs to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
+    <span id="tlHelp">Drag riffs to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
     <span id="total" class="stat"></span>
   </div>
   <div id="tlScroll"><div id="tlInner"><div id="secLane"></div><div id="ruler"></div><div id="lane"></div><div id="empty">Drag riffs here, or roll the dice</div><div id="ph"></div><div id="ins"></div></div></div>
@@ -545,6 +545,7 @@ const col=b=>{let i=0;while(i<TC.length-2&&b>TC[i+1][0])i++;const [b0,c0]=TC[i],
 function tsec(tm,q){let s=0;for(let i=0;i<tm.length;i++){const a=tm[i][0],z=i+1<tm.length?tm[i+1][0]:Infinity;if(q<=a)break;s+=(Math.min(q,z)-a)*60/tm[i][1]}return s}
 function tbeat(tm,s){let acc=0;for(let i=0;i<tm.length;i++){const a=tm[i][0],z=i+1<tm.length?tm[i+1][0]:Infinity,d=(z-a)*60/tm[i][1];if(s<=acc+d+1e-9||i===tm.length-1)return a+(s-acc)*tm[i][1]/60;acc+=d}return 0}
 const rlen=r=>r.tmap?tsec(r.tmap,r.bars*4):r.bars*240/r.bpm;
+const TOUCH=()=>matchMedia('(hover:none) and (pointer:coarse)').matches,tapTxt=(d,t)=>TOUCH()?t:d;// phones/tablets: no keyboard, no right-click
 const eb=b=>b.bpm||b.src||riffs.get(b.key)?.bpm||120;
 const rsrc=b=>b.src||riffs.get(b.key)?.bpm||120;// a cut clip can carry its own source tempo (b.src)
 const boff=b=>{const RB=rbt(b),o=b.off||0;return o>=0&&o<rab(b)-1e-4?o:((o%RB)+RB)%RB};
@@ -703,7 +704,7 @@ function renderSecs(){
   const S=secSpans(),cs=curSec(),sc=secColours();
   $('#secLane').innerHTML=S.map(s=>{const x=tAtBeat(s.s)*pps,w=tAtBeat(s.e)*pps-x;
     return `<div class="sg${cs&&cs.b===s.b?' on':''}" data-si="${s.k}" style="--sc:${sc(s.b.sec)};left:${x}px;width:${Math.max(14,w-2)}px" title="${esc(s.b.sec)}: click to select, drag to move its riffs, drag an edge to resize, Alt+click to split">${esc(s.b.sec)}${s.b.sn?'<span class="sn">✎</span>':''}</div>`}).join('')
-    +(S.length||!blocks.length?'':'<span class="hint">Sections: select riffs and press N to name one</span>');
+    +(S.length||!blocks.length?'':`<button type="button" class="hint" data-namesec>${tapTxt('Sections: select riffs and press N (or click here) to name one','Sections: select riffs, then tap here to name them')}</button>`);
 }
 function moveSection(k,to){
   const S=secSpans(),s=S[k];if(!s||s.z<=s.a)return;
@@ -772,7 +773,7 @@ async function listCode(name,keys){const rs=keys.map(k=>riffs.get(k)).filter(Boo
   const raw=new TextEncoder().encode(JSON.stringify({n:name,r:rs}));return 'RIFFP1-'+b64u(await zip(raw,true))}
 async function shareList(id){const name=id==='liked'?'Liked riffs':favs.lists.find(l=>l.id===id)?.name,keys=[...listKeys(id)];if(!keys.length){toast('That playlist is empty');return}
   const code=await listCode(name,keys),out=hosted?location.origin+location.pathname+'#list='+code:code;try{await navigator.clipboard.writeText(out)}catch(e){}
-  openCode('out',out);$('#codeTitle').textContent='Share playlist';$('#codeHelp').textContent='Copied. Send it to the band: opening the link (or pasting the code with Ctrl+V) adds "'+name+'" to their playlists. Audio is not included, so they need the same riff files.'}
+  openCode('out',out);$('#codeTitle').textContent='Share playlist';$('#codeHelp').textContent='Copied. Send it to the band: opening the link (or pasting the code '+tapTxt('with Ctrl+V','into Import')+') adds "'+name+'" to their playlists. Audio is not included, so they need the same riff files.'}
 async function importList(t){
   const m=t.replace(/\s+/g,'').match(/RIFFP1-([A-Za-z0-9_-]+)/);const o=JSON.parse(new TextDecoder().decode(await zip(unb64u(m[1]),false)));
   const keys=[];for(const a of (o.r||[])){const key=String(a[0]||'');if(!key)continue;keys.push(key);if(!riffs.has(key))riffs.set(key,{key,file:String(a[1]||key),label:String(a[2]||key),num:a[3]==null?null:+a[3],bpm:+a[4]||120,bars:Math.max(1,+a[5]||1),noBpm:false,buf:null})}
@@ -994,7 +995,7 @@ async function readCode(t){
 function openCode(mode,text){
   const d=$('#codeDlg');d.hidden=false;d.dataset.mode=mode;
   $('#codeTitle').textContent=mode==='out'?(hosted?'Share link':'Share code'):'Import';
-  $('#codeHelp').textContent=mode==='out'?(hosted?'Copied. Send this link to the band: opening it loads the song (order, repeats, locks, tempos, sections and notes). ':'Copied. Send this to the band; they press Import (or just Ctrl+V on the page) and it opens as a new song. ')+' Audio is not included, so everyone needs the same riff files.':'Paste a song code from a bandmate. You can also press Ctrl+V anywhere on the page.';
+  $('#codeHelp').textContent=mode==='out'?(hosted?'Copied. Send this link to the band: opening it loads the song (order, repeats, locks, tempos, sections and notes). ':'Copied. Send this to the band; they press Import'+tapTxt(' (or just Ctrl+V on the page)','')+' and it opens as a new song. ')+' Audio is not included, so everyone needs the same riff files.':'Paste a song code from a bandmate.'+tapTxt(' You can also press Ctrl+V anywhere on the page.','');
   $('#codeTxt').value=text||'';$('#codeTxt').readOnly=mode==='out';$('#codeGo').parentNode.style.display=mode==='out'?'none':'';
   setTimeout(()=>{$('#codeTxt').focus();if(mode==='out')$('#codeTxt').select()},0);
 }
@@ -1416,6 +1417,7 @@ lane.addEventListener('contextmenu',e=>{
   const it=[['Play from here','Enter',()=>play(startOf(firstSel()))],null,
     ['Copy'+n,'Ctrl C',copySel],['Cut'+n,'Ctrl X',()=>{copySel();delSel()}]];
   if(clip.length)it.push(['Paste after','Ctrl V',paste]);
+  {const cx=e.clientX,c=cutAt(cx,opt.grid);if(c.ok&&c.i===ci)it.push(['Split here','Alt+click',()=>splitAt(cx,opt.grid)])}
   if(phIn)it.push(['Split at playhead','',()=>{if(!playing)cursor=phT;splitAt(inner.getBoundingClientRect().left+phT*pps,1/256)}]);
   it.push(['Duplicate'+n,'Ctrl D',dupSel],['Consolidate'+(n?'':' (bake trims)'),'Ctrl J',consolidate],null,['More repeats','+',()=>reps(1)]);
   if(sb.some(b=>b.reps>1))it.push(['Fewer repeats','−',()=>reps(-1)]);
@@ -1591,6 +1593,8 @@ function rulerMenu(e){
   it.push(['Play from here','',()=>play(Math.min(t,songLen()))]);openCtx(e.clientX,e.clientY,it);
 }
 $('#ruler').addEventListener('contextmenu',rulerMenu);
+$('#secLane').addEventListener('click',e=>{if(!e.target.closest('[data-namesec]'))return;if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click here','Tap a riff on the timeline first, then tap here'))});
+if(TOUCH())$('#tlHelp').textContent="Drag riffs to move them. Drag a section's edge to resize it. Long-press a riff, the ruler or a tempo for more options.";
 {const L=$('#secLane');let dg=null,rz=null;
  const bounds=k=>{const S=secSpans(),B=new Set(S.map(s=>s.a));B.add(blocks.length);B.add(0);return [...B]};
  const bx=i=>i<starts.length?starts[i][0]:(starts.length?starts.at(-1)[0]+starts.at(-1)[1]:0);
@@ -1940,7 +1944,7 @@ async function pumpRB(){
  document.addEventListener('selectstart',e=>{if(Date.now()-lpAt<1500||e.target.closest?.('#ctx')||e.target.parentElement?.closest('#ctx'))e.preventDefault()},true);
  document.addEventListener('contextmenu',()=>{lastCtx=Date.now()},true);
  const start=e=>{if(e.pointerType==='mouse')return;if(lp){clearTimeout(lp.h);lp=null;return}// a second finger (pinch) is not a long-press
-   const t=e.target.closest('.blk,.rc,.pip,#lane,.song');if(!t)return;
+   const t=e.target.closest('.blk,.rc,.pip,#lane,.song,#ruler,.sg,[data-fav],#bRnd,#saveSong');if(!t)return;
    lp={x:e.clientX,y:e.clientY,t:e.target,h:setTimeout(()=>{if(Date.now()-lastCtx<800){lp=null;return}swallow=true;lpAt=Date.now();buzz(15);e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y}));getSelection().removeAllRanges();lp=null},520)}};
  const move=e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.h);lp=null}};
  const end=()=>{if(lp){clearTimeout(lp.h);lp=null}};
