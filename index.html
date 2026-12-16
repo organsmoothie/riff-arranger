@@ -739,8 +739,8 @@ function wave(r){
 }
 const PLAY='<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg>',STOP='<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z"/></svg>';
 const bf={q:'',t:'all',g:'all',sort:'tempo',list:'all'};
-/* whose riff: Jack names files "110bpm riff 1", Nic names them "riff 1 64 bpm" */
-const whoOf=r=>/^\s*\d+(?:\.\d+)?(?:\s*-\s*\d+)?\s*bpm/i.test(r.file||'')?'Jack':'Nic';
+/* whose riff: Nic names files "110bpm riff 1", Jack names them "riff 1 64 bpm" */
+const whoOf=r=>/^\s*\d+(?:\.\d+)?(?:\s*-\s*\d+)?\s*bpm/i.test(r.file||'')?'Nic':'Jack';
 const whoOk=r=>!opt.who||opt.who==='all'||whoOf(r)===opt.who;
 /* favourites: one Liked bank plus your own playlists (shareable) */
 const isLiked=k=>favs.liked.includes(k);
