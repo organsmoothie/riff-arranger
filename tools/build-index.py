@@ -39,21 +39,25 @@ def analyse(data):
         t.write(data); name = t.name
     try:
         sr = 48000
-        pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', name, '-af', 'pan=mono|c0=c0', '-ar', str(sr), '-f', 'f32le', '-'],
+        pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', name, '-ac', '2', '-ar', str(sr), '-f', 'f32le', '-'],
                              check=True, capture_output=True).stdout
     finally:
         os.unlink(name)
     import array
     d = array.array('f'); d.frombytes(pcm)
-    n, st = 160, max(1, len(d) // 160)
-    pk = [max((abs(d[j]) for j in range(i * st, min(len(d), (i + 1) * st), 4)), default=0) for i in range(n)]
+    frames = len(d) // 2
+    a = [max(abs(d[k]), abs(d[k + 1])) for k in range(0, frames * 2, 8)]  # louder of L/R, every 4th frame
+    n, st = 160, max(1, len(a) // 160)
+    pk = [max(a[i * st:(i + 1) * st], default=0) for i in range(n)]
     mx = max(pk) or 1e-6
-    return {'d': round(len(d) / sr, 3), 'p': base64.b64encode(bytes(min(255, round(v / mx * 255)) for v in pk)).decode()}
+    return {'d': round(frames / sr, 3), 'p': base64.b64encode(bytes(min(255, round(v / mx * 255)) for v in pk)).decode()}
 
 def main():
     old = {}
     if os.path.exists(OUT):
-        try: old = json.load(open(OUT)).get('files', {})
+        try:
+            j = json.load(open(OUT))
+            old = j.get('files', {}) if j.get('v', 1) >= 2 else {}  # v2: waveform from both channels
         except Exception: pass
     files, new = {}, 0
     for fid in FOLDERS:
@@ -68,7 +72,7 @@ def main():
                 print('skip', f['name'], e, file=sys.stderr)
     if files == old:
         print('index unchanged'); return
-    json.dump({'v': 1, 'files': files}, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)
+    json.dump({'v': 2, 'files': files}, open(OUT, 'w'), separators=(',', ':'), sort_keys=True)
     print(f'{len(files)} riffs, {new} analysed')
 
 main()
