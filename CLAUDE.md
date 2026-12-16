@@ -68,6 +68,7 @@ Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, 
 
 ## Open calls (made by Claude; the user may change them)
 - Saving over the song you currently have loaded doesn't prompt.
+- Browse + (`addRiff`, also Enter and double-click) places the riff at the playhead via `planPlace`/`place` (grid snap, pushes later riffs), then moves the playhead to its end so repeated adds line up. Riffs-box duplicate uses the `dup` icon.
 - The transport dice (`#go`) always opens the Randomise prompt for the whole timeline (locked riffs stay), whatever is selected.
 - Audition (`aud`, `audSet`, `audBack`): with one riff selected, the Riffs dice (also S), the ‹ › arrows and the "Tried" chips try riffs in that slot. The first try `push()`es once and saves the original; the dice turns red (`.dz.aud`). Hold (450 ms mouse, long-press touch) or right-click the dice puts the original back and drops that undo step. Any other `push()`, undo, redo or selection change ends it (keeps the current riff). `recent` (block id → last 5 keys, memory only) feeds two chips under the card while auditioning (`recentRow`): Orig and Last (the previous roll; tapping it swaps, so it A/Bs).
 - ⇄ in Riffs no longer swaps directly: it opens Browse in pick mode (`rpl` = block ids) with a "Replacing <riff name>" banner (← or Esc goes back); ⇄ or double-click in Browse drops the riff in and returns to Riffs. ⇄ in Browse without pick mode still swaps; the part resets to the new riff's recorded tempo and the old riff goes into the browser.
