@@ -314,6 +314,11 @@ button.lcd{cursor:pointer;min-width:64px}
 .sg .h.l{left:-2px}.sg .h.r{right:-2px}
 .sg .h:hover{background:rgba(255,74,10,.5)}
 .ra .dz{flex:0 0 56px}
+.ra .dz.aud{background:var(--ac);border-color:var(--ac);color:var(--ink);box-shadow:0 0 0 3px rgba(200,22,29,.25)}.ra .dz.aud:hover{background:#e01d25}
+.ra .sw.go{border-color:var(--ac);color:var(--ink);background:rgba(200,22,29,.18)}
+.rplb{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:6px 10px 6px 6px;border:1px solid var(--ac);border-radius:8px;font-size:14px;color:var(--mu)}.rplb b{color:var(--ink);font-weight:600}.rplb button{min-height:36px;width:40px;padding:0;flex:none}
+.rcnt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.rcnt>span{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
+.rcnt .pip{min-height:32px;font-size:13px;padding:0 8px 0 6px;border-left-width:3px}.rcnt .pip i{font-style:normal;font-size:11px;color:var(--ac);font-weight:700;text-transform:uppercase}.rcnt .pip.og{border-color:var(--ac);border-left-color:var(--c)}
 .ra .dz svg{width:22px;height:22px}
 .ra svg.ic{fill:none}
 #sel{margin-bottom:16px}
@@ -589,10 +594,10 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 
 /* ---------- undo ---------- */
 const snap=()=>JSON.stringify({b:blocks,r:[...riffs.values()].map(r=>[r.key,r.bpm,r.bars]),s:[...ms],sel,anchor});
-function push(){undo.push(snap());if(undo.length>150)undo.shift();redo=[]}
+function push(){aud=null;undo.push(snap());if(undo.length>150)undo.shift();redo=[]}
 function restore(s){const o=JSON.parse(s);blocks=o.b;for(const [k,bpm,bars] of o.r){const r=riffs.get(k);if(r){r.bpm=bpm;r.bars=bars}}blocks=blocks.filter(b=>riffs.has(b.key));if(o.s){ms=new Set(o.s);sel=o.sel;anchor=o.anchor}prune();if(!playing&&ms.size)cursor=startOf(firstSel());all()}
-function doUndo(){if(!undo.length)return;redo.push(snap());restore(undo.pop())}
-function doRedo(){if(!redo.length)return;undo.push(snap());restore(redo.pop())}
+function doUndo(){if(!undo.length)return;aud=null;redo.push(snap());restore(undo.pop())}
+function doRedo(){if(!redo.length)return;aud=null;undo.push(snap());restore(redo.pop())}
 
 /* ---------- demo riffs (synthesised) ---------- */
 function demoBuf(bpm,bars,seed){
@@ -797,10 +802,12 @@ function renderBin(){
   if(!shown.includes(bk))bk=shown[0]??null;
   const r=bk&&riffs.get(bk),ix=shown.indexOf(bk);
   let h='',hs='';
+  const rb=rpl&&rpl.map(id=>blocks.find(x=>x.id===id)).filter(Boolean);if(rpl&&!rb.length)rpl=null;
+  const ban=rpl?`<div class="rplb"><button data-rback aria-label="Back to Riffs" title="Back to Riffs, keep what was there">←</button><span>Replacing <b>${rb.length===1?'riff '+(blocks.indexOf(rb[0])+1)+' · '+esc(riffs.get(rb[0].key).label):rb.length+' riffs'}</b>. Pick one and press ⇄</span></div>`:'';
   if(r){
     const on=pv?.k===r.key||!!playing;
-    h=`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw" data-swapin aria-label="Swap the selected riff on the timeline for this one" title="${ms.size?'Swap the selected riff'+(ms.size>1?'s':'')+' for this riff':'Select a riff on the timeline to swap it for this one'}" ${ms.size?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
+    h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
+    <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${wave(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add to timeline" title="Add to timeline">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button><button class="sw${rpl?' go':''}" data-swapin aria-label="Swap the selected riff on the timeline for this one" title="${rpl?'Use this riff':ms.size?'Swap the selected riff'+(ms.size>1?'s':'')+' for this riff':'Select a riff on the timeline to swap it for this one'}" ${ms.size?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===bk?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===bk}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
@@ -814,12 +821,24 @@ function renderBin(){
     '';
 }
 function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;setTab('b');const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+/* audition: the dice, ‹ › and the recent riffs try riffs in the selected slot. The first try saves the original and is the one undo step;
+   holding or right-clicking the dice puts the original back. Selecting something else (or any other edit) keeps the current riff. */
+let aud=null,rpl=null;const recent=new Map();// recent: block id -> riff keys that were in that slot, newest first. rpl: Browse is picking a riff for these block ids
+const audOn=b=>!!(aud&&b&&aud.id===b.id&&blocks.includes(b));
+function audNote(b,k){const h=(recent.get(b.id)||[]).filter(x=>x!==b.key&&x!==k);h.unshift(b.key);recent.set(b.id,h.slice(0,5))}
+function audSet(b,k,fn){if(!b||!riffs.has(k))return;
+  if(!audOn(b)){push();aud={id:b.id,o:{key:b.key,bpm:b.bpm,cl:b.cl,off:b.off,ph:b.ph,src:b.src},u:undo.length}}
+  if(k!==b.key)audNote(b,k);b.key=k;fn&&fn(b);all();save()}
+function audBack(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;renderSel();return}const o=aud.o;
+  if(b.key!==o.key)audNote(b,o.key);b.key=o.key;for(const f of ['bpm','cl','off','ph','src']){if(o[f]===undefined)delete b[f];else b[f]=o[f]}
+  if(undo.length===aud.u)undo.pop();aud=null;all();save();buzz(15);toast('Back to the original: '+riffs.get(o.key).label)}
+const freshClip=b=>{delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src};
 /* Part box arrows: swap the selected part to the previous/next riff NUMBER by the same bandmate.
    The two naming styles are two people: "110bpm riff 1" (tempo first) and "riff 1 64 bpm" (riff first). */
 const who=r=>/^\s*\d+(?:\.\d+)?\s*bpm/i.test(r.file||r.key)?'bpmFirst':'riffFirst';
 function partRiff(d){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;const me=riffs.get(b.key),w=who(me);
   const order=[...riffs.values()].filter(r=>who(r)===w).sort((a,c)=>(a.num??1e9)-(c.num??1e9)||a.label.localeCompare(c.label)||a.bpm-c.bpm).map(r=>r.key);
-  if(order.length<2){toast('No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];push();b.key=k;delete b.bpm;all();save()}
+  if(order.length<2){toast('No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];audSet(b,k,x=>{delete x.bpm})}
 function hasA(r){return !!(r&&(r.buf||r.lazy))}
 function stopPv(){if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
@@ -834,30 +853,36 @@ function preview(k){
 }
 function barsAsk(k){const r=riffs.get(k);if(!r)return;const d=r.dur||r.buf?.duration,full=d?fullBars(r,d):r.bars;
   ask('Riff length','How many bars '+r.label+' lasts before it loops'+(d?'. The whole recording is '+rx(full)+' bars; leave it empty for that':'')+'. Riffs already on the timeline keep their length.',rx(r.bars),v=>{v=String(v).trim();push();if(!v||(d&&Math.abs(parseFloat(v)-full)<1e-6))delete bfix[k];else{const n=parseFloat(v.replace(',','.'));if(!(n>0&&n<=256)){toast('Length must be more than 0 bars');return}bfix[k]=r4(n)}all();save()})}
-function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].key;push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});if(pv)stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
+function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].key,back=!!rpl;rpl=null;
+  if(ms.size===1){const b=selBlocks()[0];if(pv)stopPv();audSet(b,k,freshClip);if(back)setTab('r');else bk=old;const r=riffs.get(k);toast('Swapped in '+r.label+(audOn(b)?'. Hold the dice to go back':''));return}
+  push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});if(pv)stopPv();if(back)setTab('r');else bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 const addRiff=k=>{const j=lastSelIdx();insert(k,j<0?blocks.length:j+1)};
 
 const sheet={open(){}};// phones: opens the Riffs / Browse sheet (set up with the events)
-function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
+function setTab(t){if(t!=='r'&&t!=='b')t='r';if(t==='r'&&rpl){rpl=null;opt.tab=t;renderBin()}opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true)}
 function renderSel(){
+  if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
+  if(rpl&&(ms.size!==rpl.length||!rpl.every(id=>ms.has(id))))rpl=null;
   if(sel!=null&&sel!==renderSel.last){setTab('r');if(lastPT==='touch')sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
   const b=blocks.find(b=>b.id===sel),el=$('#sel'),i=blocks.findIndex(x=>x.id===sel);
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
   const repsC=v=>`<button id="bRep" class="rp1" aria-haspopup="dialog" aria-label="Repeats ${v}" title="Repeats (+ / −)">${v}</button>`;
   const hdr=(lk,mu,one,n)=>`${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}" title="${lk?'Locked: click to unlock':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Previous riff" title="Select the previous riff (←)" ${i>0?'':'disabled'}>←</button><button id="bR" aria-label="Next riff" title="Select the next riff (→)" ${i>=0&&i<blocks.length-1?'':'disabled'}>→</button><button id="bDel" aria-label="Remove" title="Remove (Delete)">${I('trash')}</button>`;
-  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);return `<div class="ra"><button id="bPlay" aria-label="${playing?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one||playing?'':'disabled'}>${I(playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('plus')}</button><button class="dz" id="bRnd" aria-label="Randomise" title="${one?'Swap for a random riff (S)':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Swap with the riff in Browse" title="Swap for the riff showing in Browse" ${bk?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
+  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);const ad=one&&audOn(b);return `<div class="ra"><button id="bPlay" aria-label="${playing?'Stop':'Play this riff'}" title="Play just ${one?'this riff':'these riffs'}, from ${one?'its':'their'} place in the song" ${one||playing?'':'disabled'}>${I(playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('plus')}</button><button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff. Hold to go back to the original':'Randomise'}" title="${ad?'Try another (S). Hold or right-click to go back to '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff (S). Keep rolling, then hold to go back':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Pick a riff in Browse" title="Pick a replacement in Browse"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}"><button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button><div class="rc big">${inner}<div id="noteSlot"></div></div><button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button></div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
     el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?esc(cs.b.sec):sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
   else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=box(col(bp),`${tmMarks(r,b,cwave(r,b).replace(/pvc/g,'pvs'))}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(clen(b)/4)} bars. Change the length">${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
+  el.innerHTML=box(col(bp),`${tmMarks(r,b,cwave(r,b).replace(/pvc/g,'pvs'))}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(clen(b)/4)} bars. Change the length">${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}${recentRow(b)}`)}
   $('#noteSlot').appendChild(noteWrap);
 }
 
+function recentRow(b){const h=(recent.get(b.id)||[]).filter(k=>riffs.has(k)&&k!==b.key);if(!h.length)return '';const og=audOn(b)?aud.o.key:null;
+  return `<div class="rcnt" aria-label="Riffs tried here"><span>Tried</span>${h.map(k=>{const r=riffs.get(k);return `<button class="pip${k===og?' og':''}" data-rk="${esc(k)}" style="--c:${col(r.bpm)}" title="${k===og?'The original. ':''}Put ${esc(r.label)} back"><b>${esc(r.label)}</b><span>${r.noBpm?'?':fmt(r.bpm)}</span>${k===og?'<i>orig</i>':''}</button>`}).join('')}</div>`}
 function noteTarget(){
   const cs=curSec();if(cs&&ms.size>1)return {kind:'sec',b:cs.b,label:'Section · '+cs.b.sec};
   if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b){const r=riffs.get(b.key);return {kind:'part',b,label:`Riff ${blocks.indexOf(b)+1} on the timeline · ${r.label}`+(cs?' (section '+cs.b.sec+')':'')}}}
@@ -1152,7 +1177,7 @@ function swap(){
   const i=blocks.findIndex(b=>b.id===sel);if(i<0)return;const b=blocks[i];
   const pool=[...riffs.keys()].filter(k=>k!==b.key);if(!pool.length){toast('Add another riff to swap with');return}
   const prev=i?bpmOf(blocks[i-1].key):(blocks[i+1]?bpmOf(blocks[i+1].key):null);
-  edit(x=>{x.key=pool[wpick(pool,prev,bpmOf)]});
+  audSet(b,pool[wpick(pool,prev,bpmOf)]);
 }
 
 /* ---------- playback ---------- */
@@ -1309,6 +1334,7 @@ document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.c
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidden){rndShow(false);e.stopPropagation()}},true);
 
 $('#binList').addEventListener('click',e=>{
+  if(e.target.closest('[data-rback]')){setTab('r');save();return}
   const st=e.target.closest('[data-step]');if(st)return browse(+st.dataset.step);
   const go=e.target.closest('[data-go]');if(go){qShow(false);return goRiff(go.dataset.go)}
   const it=e.target.closest('.rc');if(!it)return;const k=it.dataset.k;
@@ -1318,9 +1344,10 @@ $('#binList').addEventListener('click',e=>{
   if(e.target.closest('[data-bars]'))return barsAsk(k);
   if(playing&&e.target.closest('[data-pv]')){stop();return}
   if(e.detail>1)return;preview(k)});
-$('#binList').addEventListener('dblclick',e=>{const it=e.target.closest('.rc');if(!it||e.target.closest('button'))return;if(pv?.k===it.dataset.k)stopPv();addRiff(it.dataset.k)});
+$('#binList').addEventListener('dblclick',e=>{const it=e.target.closest('.rc');if(!it||e.target.closest('button'))return;if(pv?.k===it.dataset.k)stopPv();if(rpl)swapIn(it.dataset.k);else addRiff(it.dataset.k)});
 $('#binList').addEventListener('keydown',e=>{
   if(e.target.matches('textarea,input'))return;
+  if(e.key==='Escape'&&rpl){e.preventDefault();e.stopPropagation();setTab('r');return}
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();e.stopPropagation();return browse(e.key==='ArrowLeft'?-1:1)}
   const it=e.target.closest('.rc');if(!it||e.target!==it)return;
   if(e.key==='Enter'){e.preventDefault();e.stopPropagation();addRiff(it.dataset.k)}
@@ -1622,7 +1649,8 @@ const selClick=e=>{
   if(id==='tDn10'||id==='tUp10')tempoSel(id==='tUp10'?10:-10);
   if(id==='tReset')tempoReset();
   if(id==='tMatch')tempoMatch();
-  if(id==='bSwap'){if(bk)swapIn(bk);else swap()}
+  if(id==='bSwap'){if(ms.size){rpl=[...ms];{const b0=selBlocks()[0];if(b0)bk=b0.key}setTab('b');renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}}
+  {const rk=e.target.closest('[data-rk]');if(rk){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;if(audOn(b)&&rk.dataset.rk===aud.o.key)return audBack();return audSet(b,rk.dataset.rk,x=>{delete x.bpm})}}
   if(id==='bRst')tempoReset();
   if(id==='bDup')dupSel();
   if(id==='bCopy')copySel();
@@ -1631,7 +1659,13 @@ const selClick=e=>{
   if(id==='bPlay')playPart();
   if(id==='bRnd'){if(ms.size===1&&!curSec())swap();else rndAt(e.target.closest('button'))}
 };
-$('#sel').addEventListener('click',selClick);$('#bhR').addEventListener('click',selClick);
+$('#sel').addEventListener('click',selClick);
+/* hold (or right-click) the Riffs dice: back to the riff that was there before rolling */
+{let h=null,eat=false;
+ $('#sel').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button||!e.target.closest('#bRnd')||!aud)return;h=setTimeout(()=>{h=null;eat=true;audBack()},450)});
+ const off=()=>{if(h){clearTimeout(h);h=null}};$('#sel').addEventListener('pointerup',off);$('#sel').addEventListener('pointerleave',off);
+ $('#sel').addEventListener('click',e=>{if(eat){eat=false;e.stopPropagation();e.preventDefault()}},true);
+ $('#sel').addEventListener('contextmenu',e=>{if(!e.target.closest('#bRnd'))return;e.preventDefault();if(aud&&ms.size===1&&sel===aud.id)audBack();else toast(ms.size===1?'Roll the dice first, then hold it to go back':'Hold the dice after rolling one riff to go back')})}$('#bhR').addEventListener('click',selClick);
 const pPop=document.createElement('div');pPop.id='pPop';pPop.hidden=true;pPop.setAttribute('role','dialog');document.body.appendChild(pPop);
 function matchNb(a){const sb=selBlocks();if(!sb.length)return;const o=a==='mprev'?blocks[blocks.indexOf(sb[0])-1]:blocks[blocks.indexOf(sb.at(-1))+1];if(!o)return;const t=eb(o);push();sb.forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()}
 /* tempo changes inside one recording (e.g. a riff that slows from 90 to 80) */
