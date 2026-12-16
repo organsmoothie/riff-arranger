@@ -1886,7 +1886,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  go(0,1);draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
 /* fresh track: a new running order from the dice, unnamed and not saved as a song until Save */
-function newTrack(){stop();const md=opt.mode;opt.mode='new';loadedId=null;try{randomise()}finally{opt.mode=md}
+function newTrack(){stop();const md=opt.mode,pre=snap();opt.mode='new';loadedId=null;blocks=[];try{randomise()}finally{opt.mode=md}if(undo.length)undo[undo.length-1]=pre
   songNotes='';$('#songNotes').value='';$('#songName').value='';setSel(null);cursor=0;all();save();renderSongs();fit()}
 $('#askOk').onclick=()=>{const d=$('#askDlg');d.hidden=true;d._cb&&d._cb($('#askIn').value)};
 $('#askIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#askOk').click()}});
