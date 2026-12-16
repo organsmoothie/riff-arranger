@@ -837,7 +837,7 @@ function renderBin(){
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
     '';
 }
-function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;setTab('b');const k=pool[Math.floor(Math.random()*pool.length)];bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+function rndRiff(){const pool=shown.filter(k=>k!==bk);if(!pool.length)return;setTab('b');const k=diceTake('b',pool,browsePick);bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
 /* audition: the dice, ‹ › and the recent riffs try riffs in the selected slot. The first try saves the original and is the one undo step;
    holding or right-clicking the dice puts the original back. Selecting something else (or any other edit) keeps the current riff. */
 let aud=null,rpl=null;const recent=new Map();// recent: block id -> riff keys that were in that slot, newest first. rpl: Browse is picking a riff for these block ids
@@ -1197,9 +1197,8 @@ function randomise(scope){
 function tempoChanges(){let c=0;for(let i=1;i<blocks.length;i++)if(eb(blocks[i])!==eb(blocks[i-1]))c++;return c}
 function swap(){
   const i=blocks.findIndex(b=>b.id===sel);if(i<0)return;const b=blocks[i];
-  const pool=[...riffs.keys()].filter(k=>k!==b.key);if(!pool.length){toast('Add another riff to swap with');return}
-  const prev=i?bpmOf(blocks[i-1].key):(blocks[i+1]?bpmOf(blocks[i+1].key):null);
-  audSet(b,pool[wpick(pool,prev,bpmOf)]);
+  const pool=swapPool(b);if(!pool.length){toast('Add another riff to swap with');return}
+  audSet(b,diceTake(b.id,pool,swapPick(b)));// the next pick was chosen (and loaded) ahead, see pfRun
 }
 
 /* ---------- playback ---------- */
@@ -2243,7 +2242,7 @@ async function gdList(fid,depth=0,out=[]){
   return out;
 }
 const gdStamp=f=>'2:'+(f.md5Checksum||f.modifiedTime),gdSame=f=>{const s=GD.cfg.seen[f.id]?.s;return s===gdStamp(f)||s===(f.md5Checksum||f.modifiedTime)};// '2:' = waveforms read from both channels: re-checks every riff once
-async function gdDel(key){try{const d=await idb();d.transaction('kv','readwrite').objectStore('kv').delete(key)}catch(e){}}
+async function gdDel(key){try{const d=await idb(),st=d.transaction('kv','readwrite').objectStore('kv');st.delete(key);if(key.startsWith('gd:'))st.delete('gda:'+key.slice(3))}catch(e){}}
 /* Drive riffs are lazy: the mp3 stays in IndexedDB, length and waveform are kept as meta, and audio is
    decoded only for riffs on the timeline or being previewed (the last GD_KEEP others stay decoded). */
 const GD_KEEP=24,gdRecent=[];
@@ -2268,17 +2267,17 @@ async function gdFetchAudio(id){
 async function gdAudio(r){
   if(r.lazy.startsWith('cn:')){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){if(r.rec)return consRebuild(r);throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
   const id=r.lazy.slice(3);let c=null;try{c=await kv(r.lazy)}catch(e){}
-  let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)}catch(e){ab=null}
+  let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)||(c?.a?await kv('gda:'+id):null)}catch(e){ab=null}
   if(ab){try{return await gdDecode(ab.slice(0))}catch(e){}}
   gdShow('Loading '+r.label+'…');
   try{ab=await gdFetchAudio(id)}finally{gdShow()}
-  if(c){try{delete c.blob;c.ab=ab;await kv(r.lazy,c)}catch(e){}}
+  if(c){try{await gdKeep(id,c,ab)}catch(e){}}
   try{return await gdDecode(ab.slice(0))}catch(e){throw Object.assign(new Error('decode'),{why:'could not decode'})}
 }
-function gdNeed(r){
+function gdNeed(r,quiet){
   if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
   return r._ld||(r._ld=gdAudio(r).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);if(r.pv!==2)gdRepeak(r);all()}return b||null},
-    e=>{r._ld=null;toast('Could not load '+r.label+' from Drive ('+(e&&e.why||e&&e.message||'error')+')');return null}));
+    e=>{r._ld=null;if(quiet)return null;toast('Could not load '+r.label+' from Drive ('+(e&&e.why||e&&e.message||'error')+')');return null}));
 }
 async function gdRepeak(r){// old one-channel waveform: redo it from the audio and keep it
   r.peaks=null;r._pl=null;peaks(r);r.pv=2;try{const c=await kv(r.lazy);if(c){c.meta={...c.meta,peaks:r.peaks,pv:2};await kv(r.lazy,c)}}catch(e){}}
@@ -2289,13 +2288,57 @@ function gdTrim(){
   let extra=gdRecent.filter(k=>!used.has(k));
   while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
 }
-{const _all=all;all=function(){_all.apply(this,arguments);try{gdTrim()}catch(e){}}}
+{const _all=all;all=function(){_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
+/* Preloading. Downloaded audio is kept in IndexedDB for good (meta in gd:<id>, audio in gda:<id>, so opening the app
+   doesn't read every recording), and decoding a cached riff takes a blink. So:
+   - the dice pick their next riffs ahead (pfQ) and those load, decoded, before you press it (Riffs dice: also time-stretched);
+   - Browse loads the riffs either side of the open card;
+   - on Wi-Fi or a desktop (netTier 2) it also saves every band riff to this device, one at a time, while the app is open.
+   Mobile data or Data Saver (netTier 0): nothing loads until it's played. iPhones can't tell Wi-Fi from mobile data,
+   so they get tier 1: dice picks and one riff either side, no full download. */
+const gdHave=new Set(),pfQ={},pfF={on:false,bad:new Set(),n:0};let pfT=0;
+function netTier(){const c=navigator.connection;
+  if(c){if(c.saveData||c.type==='cellular'||/2g/.test(c.effectiveType||''))return 0;if(c.type==='wifi'||c.type==='ethernet')return 2}
+  return TOUCH()?1:2}
+async function gdKeep(id,c,ab){delete c.blob;delete c.ab;c.a=1;await kv('gda:'+id,ab);await kv('gd:'+id,c);gdHave.add(id)}
+// next dice picks for a slot ('b' = Browse dice, else a block id): diceTake uses one, diceFill tops the list up
+function diceTake(slot,pool,pick){const q=pfQ[slot]||[];while(q.length){const k=q.shift();if(pool.includes(k))return k}return pick(pool)}
+function diceFill(slot,pool,pick,n){const q=pfQ[slot]=(pfQ[slot]||[]).filter(k=>pool.includes(k));
+  for(let t=0;q.length<n&&t<20;t++){const left=pool.filter(x=>!q.includes(x));if(!left.length)break;q.push(pick(left))}return q}
+const swapPool=b=>[...riffs.keys()].filter(k=>k!==b.key),swapPrev=b=>{const i=blocks.indexOf(b);return i>0?bpmOf(blocks[i-1].key):(blocks[i+1]?bpmOf(blocks[i+1].key):null)};
+const swapPick=b=>pool=>pool[wpick(pool,swapPrev(b),bpmOf)],browsePick=pool=>pool[Math.floor(Math.random()*pool.length)];
+function pfPlan(){clearTimeout(pfT);pfT=setTimeout(pfRun,350)}
+function pfRun(){
+  const t=netTier();if(!t||document.hidden)return;
+  const want=[],lazy=k=>{const r=riffs.get(k);if(r?.lazy&&!r.buf&&!want.includes(r))want.push(r)};
+  const b=ms.size===1&&blocks.find(x=>x.id===sel);
+  if(b){const q=diceFill(b.id,swapPool(b),swapPick(b),t>1?2:1);q.forEach(lazy);
+    const r=riffs.get(q[0]);if(r?.buf&&b.bpm&&!RB.busy&&!RB.queue.length)stretched(r,b.bpm,rsrc({...b,key:q[0]}))}
+  const bp=shown.filter(k=>k!==bk);if(bp.length)diceFill('b',bp,browsePick,t>1?2:1).forEach(lazy);
+  const i=shown.indexOf(bk),w=t>1?3:1;if(i>=0)for(let d=1;d<=w;d++){lazy(shown[i+d]);lazy(shown[i-d])}
+  want.slice(0,8).forEach(r=>gdNeed(r,true));
+  if(t>1&&opt.pre!==false)pfFill();
+}
+async function pfFill(){
+  if(pfF.on)return;pfF.on=true;let fails=0;
+  try{while(fails<3&&netTier()>1&&opt.pre!==false&&!document.hidden&&!GD.busy){
+    const est=await navigator.storage?.estimate?.().catch(()=>null);if(est?.quota&&est.usage>est.quota*.8)break;// leave room on the device
+    let r=null;for(const k of [...shown,...riffs.keys()]){const x=riffs.get(k);if(x?.lazy?.startsWith('gd:')&&!gdHave.has(x.lazy.slice(3))&&!pfF.bad.has(k)&&!x._ld){r=x;break}}
+    if(!r)break;const id=r.lazy.slice(3);
+    try{const c=await kv(r.lazy);if(!c){pfF.bad.add(r.key);continue}
+      if(c.ab||c.blob||c.a){gdHave.add(id);continue}
+      await gdKeep(id,c,await gdFetchAudio(id));pfF.n++;fails=0}
+    catch(e){pfF.bad.add(r.key);fails++}
+  }}finally{pfF.on=false}
+}
+function pfCount(){let n=0,m=0;for(const r of riffs.values())if(r.lazy?.startsWith('gd:')){m++;if(gdHave.has(r.lazy.slice(3)))n++}return [n,m]}
+navigator.connection?.addEventListener?.('change',pfPlan);document.addEventListener('visibilitychange',pfPlan);
 async function gdAdd(items,fresh){
   if(!items.length)return;
   if([...riffs.values()].some(r=>r.demo)){blocks=blocks.filter(b=>!riffs.get(b.key)?.demo);for(const [k,r] of [...riffs])if(r.demo)riffs.delete(k);undo=[];redo=[];setSel(null)}
   let bad=0,added=0;const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);
   for(const {id,c} of items){
-    const p=parse(c.name),old=riffs.get(p.key);
+    const p=parse(c.name),old=riffs.get(p.key);if(c.ab||c.blob||c.a)gdHave.add(id);
     try{
       let buf=null;
       if(!c.meta||(c.blob||c.ab)&&(fresh&&!c.meta.pv||c.meta.pv!==2)){buf=await gdDecode(c.ab?c.ab.slice(0):c.blob);c.meta={dur:buf.duration,peaks:peaks({buf}),pv:2};await kv('gd:'+id,c);for(const k of [...RB.cache.keys()])if(k.startsWith(p.key+'@'))RB.cache.delete(k)}
@@ -2411,7 +2454,7 @@ gdBtn.onclick=e=>{const r=gdBtn.getBoundingClientRect();gdBtn.dispatchEvent(new 
 };
 gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   const f=GD.cfg.folders,items=[];
-  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);items.push(['Add a Drive folder','',gdAddFolder])}
+  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);{const [n,m]=pfCount();if(m&&netTier()>1)items.push(opt.pre===false?['Save riffs to this device on Wi-Fi ('+n+'/'+m+')','',()=>{opt.pre=true;save();pfPlan();toast('Saving riffs in the background')}]:n<m?['Pause saving riffs ('+n+'/'+m+' saved)','',()=>{opt.pre=false;save();toast('Paused. Riffs load when you play them')}]:['All '+m+' riffs saved on this device','',()=>{}])}items.push(['Add a Drive folder','',gdAddFolder])}
   if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
   if(gdLive())items.push(null,['Sign out of Google','',gdSignOut]);else if(gdWeb&&GD.cfg.clientId)items.push(null,['Sign in for private folders','',()=>gdToken(true).then(t=>t&&gdSync(true))]);
   if(gdWeb)items.push(null,[GD.cfg.clientId?'Change Google client ID':'Set up Google Drive','',()=>gdSetup(false)]);
