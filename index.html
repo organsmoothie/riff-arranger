@@ -1333,9 +1333,9 @@ const rndShow=o=>{const p=$('#rndPop');if(!o||!p._at){p.style.cssText='';p._at=n
 // the dice in the Riffs box opens the same prompt, beside it, when a section or several riffs are selected
 function rndAt(btn){const p=$('#rndPop');if(!p.hidden&&p._at===btn){rndShow(false);return}p._at=btn;rLen=selBlocks().length;renderOpts();p.hidden=false;const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
   Object.assign(p.style,{position:'fixed',right:'auto',left:Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px',top:(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px'});rndShow(true)}
-$('#go').onclick=e=>{e.stopPropagation();$('#rndPop')._at=null;if(ms.size===1&&!curSec()&&$('#rndPop').hidden){swap();return}rndShow($('#rndPop').hidden)};
+$('#go').onclick=e=>{e.stopPropagation();$('#rndPop')._at=null;rndShow($('#rndPop').hidden)};
 $('#roll').onclick=()=>{if($('#rndPop')._at)randomiseSel();else randomise()};
-document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=ms.size===1&&!curSec()?'Swap the selected riff for a random one (S)':(g._t||'Randomise (R)')}},true);
+document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=g._t||'Randomise (R)'}},true);
 function tlH(){$('#tlInner').style.height=opt.tlH?opt.tlH+'px':''}
 {const g=$('#tlGrip');let y0,h0;g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);y0=e.clientY;h0=$('#tlInner').offsetHeight;g.classList.add('on');document.body.classList.add('rsz')});g.addEventListener('pointermove',e=>{if(y0==null)return;opt.tlH=Math.round(Math.max(150,Math.min(innerHeight*.85,h0+(g.offsetTop<20?y0-e.clientY:e.clientY-y0))));tlH()});/* upright phones: the grip is on top, drag up to grow */const up=()=>{if(y0==null)return;y0=null;g.classList.remove('on');document.body.classList.remove('rsz');save()};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('dblclick',()=>{delete opt.tlH;tlH();save()})}
 const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songBar').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
