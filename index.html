@@ -1827,18 +1827,19 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
  const R=()=>{needSel();if(opt.tab!=='r')setTab('r');if(isSheet())pn.classList.add('open')},B=()=>{if(opt.tab!=='b')setTab('b');if(isSheet())pn.classList.add('open')};
- const tt=tapTxt;
+ const tt=tapTxt;const PK=()=>{needSel();if(!rpl){setTab('r');all();q('#bSwap')?.click()}B()};/* Browse in pick mode for the selected riff */
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Click a riff to select it. Right-click it for split, duplicate, tempo and more.','Tap a riff to select it. Hold it to drag it, and ⋯ in the Riffs box has split, duplicate, tempo and more.'),el:['#tlScroll'],prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
   {h:'Find a riff you like',t:tt('Roll the dice (or press S) to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and holding the dice puts the original back. Press Next when you like what you hear.','Tap the dice to try other riffs in this slot, and play to hear each one in place. Orig and Last let you A/B, and long-pressing the dice puts the original back. Tap Next when you like what you hear.'),el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none','#bRnd','#bPlay','#sel .rcnt'],prep:R,done:{ok:()=>false}},
-  {h:'Pick one yourself',t:tt('⇄ opens Browse so you can choose the replacement. Click ⇄ on the one you want, or ← to go back.','⇄ opens Browse so you can choose the replacement. Tap ⇄ on the one you want, or ← to go back.'),el:['#bSwap'],prep:R,done:{click:'#bSwap'}},
-  {h:'Lock',t:tt('Lock keeps a riff in place when you roll the big dice. Repeats, mute, move and remove sit beside it.','Lock keeps a riff in place when you roll the big dice. Repeats, mute, move and remove sit beside it, and ⋯ has the rest.'),el:['#bhR','#more2'],prep:R,done:{click:'#bhR button,#more2'}}]},
+  {h:'Lock it',t:tt('Happy with it? Lock it so the big dice keeps it. Repeats, mute, move and remove sit beside the lock.','Happy with it? Lock it so the big dice keeps it. Repeats, mute, move and remove sit beside the lock, and ⋯ has the rest.'),el:['#bLock',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bLock'}},
+  {h:'Next riff',t:tt('Press → (or the arrow key) to move on to the next riff in the song.','Tap → to move on to the next riff in the song.'),el:['#bR',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{ok:s=>sel!==s.sel}},
+  {h:'Choose one in Browse',t:'This time pick its replacement yourself. ⇄ opens Browse for this riff.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
-  {h:'Find riffs',t:'Search by name or number, show one tempo range or one player, or just Liked and your playlists.',el:['#bhB'],prep:B,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
-  {h:'Like and add',t:tt('The heart adds a riff to Liked (right-click it for playlists). Drag a riff onto the timeline, or click + to add it to the end.','The heart adds a riff to Liked (long-press it for playlists). Tap + to add a riff to the end of the song.'),el:T?['#deck [data-fav]','#deck [data-add]']:['#deck .rc','#tlScroll'],prep:B,done:{ok:s=>blocks.length>s.n}}]},
+  {h:'Find riffs',t:"You're choosing for the riff you just selected. Search by name or number, or show one tempo range, one player, or Liked and your playlists.",el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
+  {h:'Drop it in',t:tt('Step through riffs with ‹ ›, and heart the ones you like to find them later. When you hear the one, click its ⇄ (or double-click it) to drop it into the song. Away from the tour, + adds a riff at the playhead.','Step through riffs with ‹ › or a swipe, and heart the ones you like to find them later. When you hear the one, tap its ⇄ to drop it into the song. Away from the tour, + adds a riff at the playhead.'),el:['#deck .rc','#deck .nav',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:PK,done:{click:'#binList [data-swapin]'}}]},
  {name:'Play and save',steps:[
   {h:'The big dice',t:tt('Rolls a fresh arrangement of the whole song. Locked riffs stay put.','Rolls a fresh arrangement of the whole song. Locked riffs stay put.'),el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
   {h:'Songs',t:"Open Songs to see each person's folder, save this track into yours, or share it as a link. The tour puts your track back when it ends, so save after.",el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
@@ -1874,7 +1875,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const go=(n,dir)=>{clearTimeout(adv);adv=0;cd.classList.remove('did');
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end();if(n<0)n=0;
-  i=n;const s=flat[i];hit=false;st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor}};
+  i=n;const s=flat[i];hit=false;st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor,sel}};
   const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
   if(e0&&!isSheet()){const rs=els.map(e=>e.getBoundingClientRect()),t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom)),vh=innerHeight;/* keep every target on screen together when they fit */
    if(b-t<vh-90){if(t<70||b>vh-10)scrollBy(0,(t+b)/2-vh/2-20)}else e0.scrollIntoView({block:'nearest'})}else if(e0)e0.scrollIntoView({block:'nearest'});
@@ -2227,7 +2228,7 @@ async function gdApi(path,blob){
   if(!r.ok)throw Object.assign(new Error('drive '+r.status),{code:r.status});
   return blob?r.blob():r.json();
 }
-const gdQ=q=>'files?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,modifiedTime,md5Checksum,shortcutDetails,resourceKey)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true';
+const gdQ=q=>'files?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,mimeType,modifiedTime,md5Checksum,size,shortcutDetails,resourceKey)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true';
 async function gdList(fid,depth=0,out=[]){
   let pt='';
   do{const j=await gdApi(gdQ(`'${fid}' in parents and trashed=false`)+(pt?'&pageToken='+encodeURIComponent(pt):''));
@@ -2235,7 +2236,7 @@ async function gdList(fid,depth=0,out=[]){
       if(f.resourceKey)GD.rk[f.id]=f.resourceKey;
       if(f.mimeType===GD_SC&&f.shortcutDetails){const sd=f.shortcutDetails;
         if(sd.targetMimeType===GD_DIR){if(depth<3)await gdList(sd.targetId,depth+1,out);continue}
-        try{f=await gdApi('files/'+sd.targetId+'?fields=id,name,mimeType,modifiedTime,md5Checksum&supportsAllDrives=true')}catch(e){if(e.code===401)throw e;continue}}
+        try{f=await gdApi('files/'+sd.targetId+'?fields=id,name,mimeType,modifiedTime,md5Checksum,size&supportsAllDrives=true')}catch(e){if(e.code===401)throw e;continue}}
       if(f.mimeType===GD_DIR){if(depth<3)await gdList(f.id,depth+1,out)}
       else if(/^audio\//.test(f.mimeType)||GD_AUD.test(f.name))out.push(f)}
     pt=j.nextPageToken}while(pt);
@@ -2293,7 +2294,9 @@ function gdTrim(){
    doesn't read every recording), and decoding a cached riff takes a blink. So:
    - the dice pick their next riffs ahead (pfQ) and those load, decoded, before you press it (Riffs dice: also time-stretched);
    - Browse loads the riffs either side of the open card;
-   - on Wi-Fi or a desktop (netTier 2) it also saves every band riff to this device, one at a time, while the app is open.
+   - on Wi-Fi or a desktop (netTier 2) it offers to save every band riff to this device (pfAsk, with the size from Drive),
+     then saves them one at a time while the app is open. GD.cfg.pre: undefined = not asked, false = no, true = yes;
+     GD.cfg.ok[id] = the file version (seen[id].s) the user agreed to, so new or changed riffs on Drive are asked about again.
    Mobile data or Data Saver (netTier 0): nothing loads until it's played. iPhones can't tell Wi-Fi from mobile data,
    so they get tier 1: dice picks and one riff either side, no full download. */
 const gdHave=new Set(),pfQ={},pfF={on:false,bad:new Set(),n:0};let pfT=0;
@@ -2317,13 +2320,13 @@ function pfRun(){
   const bp=shown.filter(k=>k!==bk);if(bp.length)diceFill('b',bp,browsePick,t>1?2:1).forEach(lazy);
   const i=shown.indexOf(bk),w=t>1?3:1;if(i>=0)for(let d=1;d<=w;d++){lazy(shown[i+d]);lazy(shown[i-d])}
   want.slice(0,8).forEach(r=>gdNeed(r,true));
-  if(t>1&&opt.pre!==false)pfFill();
+  if(t>1)pfAsk();else if(GD.cfg.pre===true)pfFill();// iPhone: only after a manual yes from the Drive menu
 }
 async function pfFill(){
   if(pfF.on)return;pfF.on=true;let fails=0;
-  try{while(fails<3&&netTier()>1&&opt.pre!==false&&!document.hidden&&!GD.busy){
+  try{while(fails<3&&netTier()>0&&GD.cfg.pre===true&&!document.hidden&&!GD.busy){
     const est=await navigator.storage?.estimate?.().catch(()=>null);if(est?.quota&&est.usage>est.quota*.8)break;// leave room on the device
-    let r=null;for(const k of [...shown,...riffs.keys()]){const x=riffs.get(k);if(x?.lazy?.startsWith('gd:')&&!gdHave.has(x.lazy.slice(3))&&!pfF.bad.has(k)&&!x._ld){r=x;break}}
+    let r=null;for(const k of [...shown,...riffs.keys()]){const x=riffs.get(k);if(x?.lazy?.startsWith('gd:')&&!gdHave.has(x.lazy.slice(3))&&pfOkd(x.lazy.slice(3))&&!pfF.bad.has(k)&&!x._ld){r=x;break}}
     if(!r)break;const id=r.lazy.slice(3);
     try{const c=await kv(r.lazy);if(!c){pfF.bad.add(r.key);continue}
       if(c.ab||c.blob||c.a){gdHave.add(id);continue}
@@ -2331,6 +2334,34 @@ async function pfFill(){
     catch(e){pfF.bad.add(r.key);fails++}
   }}finally{pfF.on=false}
 }
+const pfOkd=id=>GD.cfg.ok?.[id]!=null&&GD.cfg.ok[id]===GD.cfg.seen[id]?.s;
+function pfMissing(){const o=[];for(const r of riffs.values())if(r.lazy?.startsWith('gd:')&&!gdHave.has(r.lazy.slice(3)))o.push(r.lazy.slice(3));return o}
+function pfOk(ids){GD.cfg.ok=GD.cfg.ok||{};for(const id of ids)GD.cfg.ok[id]=GD.cfg.seen[id]?.s;gdSave()}
+function pfSize(ids){const z=GD.cfg.sz||{},k=ids.filter(id=>z[id]);if(!k.length)return '';const t=k.reduce((a,id)=>a+z[id],0),b=t/k.length*ids.length;
+  return 'about '+(b<1e9?Math.max(1,Math.round(b/1e6))+' MB':(b/1e9).toFixed(1)+' GB')}
+let pfAsked=false;
+function pfAsk(){
+  if(GD.cfg.pre===false)return;
+  const neu=pfMissing().filter(id=>!pfOkd(id));
+  if(neu.length&&!pfAsked&&GD.synced&&!GD.busy&&$('#askDlg').hidden&&!$('#tour')){pfAsked=true;// at most once each time the app opens
+    const first=GD.cfg.pre!==true,n=neu.length,sz=pfSize(neu),pl=n===1?'':'s';
+    choiceBox(first?'Save riffs on this device?':'New riffs on Drive',
+      first?n+' riff'+pl+(sz?', '+sz:'')+'. Saved riffs start instantly, even offline. Downloads only on Wi-Fi, in the background, and you can pause from the Drive menu.'
+           :n+' new or changed riff'+pl+(sz?', '+sz:'')+'. Download them so they start instantly?',
+      first?'Save them':'Download','Not now',
+      ()=>{GD.cfg.pre=true;pfOk(neu);pfFill()},
+      ()=>{if(first){GD.cfg.pre=false;gdSave();toast('Riffs load when you play them. Drive menu can save them later')}});
+    return}
+  if(GD.cfg.pre===true)pfFill();
+}
+// Drive menu: clear downloaded audio (meta and waveforms stay; riffs on the timeline keep theirs)
+function pfClearable(){const used=new Set(blocks.map(b=>riffs.get(b.key)?.lazy).filter(Boolean));return [...gdHave].filter(id=>!used.has('gd:'+id))}
+async function pfClear(){const ids=pfClearable();GD.cfg.pre=false;GD.cfg.ok={};gdSave();let n=0;
+  for(const id of ids){try{const c=await kv('gd:'+id);if(c&&!c.meta)continue;// old entries without meta need their audio to show up
+      if(c&&(c.ab||c.blob||c.a)){delete c.ab;delete c.blob;delete c.a;await kv('gd:'+id,c)}await gdDel0('gda:'+id);gdHave.delete(id);n++}catch(e){}}
+  for(const r of riffs.values())if(r.lazy&&!gdHave.has(r.lazy.slice(3))&&r.buf&&!blocks.some(b=>b.key===r.key)){r.buf=null;r._pl=null;const i=gdRecent.indexOf(r.key);if(i>=0)gdRecent.splice(i,1)}
+  all();toast('Cleared '+n+' riff'+(n===1?'':'s')+' from this device')}
+async function gdDel0(key){try{const d=await idb();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(key);t.oncomplete=t.onerror=ok})}catch(e){}}
 function pfCount(){let n=0,m=0;for(const r of riffs.values())if(r.lazy?.startsWith('gd:')){m++;if(gdHave.has(r.lazy.slice(3)))n++}return [n,m]}
 navigator.connection?.addEventListener?.('change',pfPlan);document.addEventListener('visibilitychange',pfPlan);
 async function gdAdd(items,fresh){
@@ -2377,6 +2408,7 @@ async function gdSync(interactive){
       try{for(const f of await gdList(fo.id))found[f.id]={...f,fo:fo.id}}
       catch(e){if(e.code===401)throw e;if(interactive)toast('Could not read the Drive folder "'+fo.name+'"'+(gdLive()?'':'. If it is private, right-click Drive and sign in'));keep()}
     }
+    GD.cfg.sz=GD.cfg.sz||{};for(const f of Object.values(found))if(f&&f.size)GD.cfg.sz[f.id]=+f.size;// for the save-riffs prompt
     const todo=Object.values(found).filter(f=>f&&GD.cfg.seen[f.id]?.s!==gdStamp(f));
     let n=0,i=0,authErr=null,ix={};
     if(todo.length)ix=await gdIndex();
@@ -2399,7 +2431,7 @@ async function gdSync(interactive){
   }catch(e){
     if(e.code===401){if(interactive)toast('Google sign-in ran out. Click Drive to sign in again')}
     else if(interactive)toast('Could not reach Google Drive')
-  }finally{GD.busy=false;gdShow()}
+  }finally{GD.busy=false;GD.synced=true;gdShow();pfPlan()}
 }
 function gdAsk(title,help,cb){
   const inp=$('#askIn');inp.maxLength=600;
@@ -2454,7 +2486,11 @@ gdBtn.onclick=e=>{const r=gdBtn.getBoundingClientRect();gdBtn.dispatchEvent(new 
 };
 gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   const f=GD.cfg.folders,items=[];
-  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);{const [n,m]=pfCount();if(m&&netTier()>1)items.push(opt.pre===false?['Save riffs to this device on Wi-Fi ('+n+'/'+m+')','',()=>{opt.pre=true;save();pfPlan();toast('Saving riffs in the background')}]:n<m?['Pause saving riffs ('+n+'/'+m+' saved)','',()=>{opt.pre=false;save();toast('Paused. Riffs load when you play them')}]:['All '+m+' riffs saved on this device','',()=>{}])}items.push(['Add a Drive folder','',gdAddFolder])}
+  if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);{const [n,m]=pfCount(),mi=pfMissing(),no=mi.filter(id=>!pfOkd(id));if(m&&netTier()>0){const wf=netTier()<2?' on Wi-Fi':'';
+  if(GD.cfg.pre!==true&&mi.length)items.push(['Save riffs on this device'+wf+' ('+mi.length+(pfSize(mi)?', '+pfSize(mi):'')+')','',()=>{GD.cfg.pre=true;pfOk(mi);pfFill();toast('Saving riffs in the background')}]);
+  else if(GD.cfg.pre===true&&no.length)items.push(['Download '+no.length+' new riff'+(no.length>1?'s':'')+wf+(pfSize(no)?' ('+pfSize(no)+')':''),'',()=>{pfOk(no);pfFill();toast('Downloading in the background')}]);
+  if(GD.cfg.pre===true&&mi.length>no.length)items.push(['Pause saving riffs ('+n+'/'+m+' saved)','',()=>{GD.cfg.pre=false;gdSave();toast('Paused. Riffs load when you play them')}]);
+  if(!mi.length)items.push(['All '+m+' riffs saved on this device','',()=>{}])}const cl=pfClearable();if(cl.length)items.push(['Clear downloaded riffs ('+cl.length+(pfSize(cl)?', '+pfSize(cl):'')+')','',()=>confirmBox('Clear downloaded riffs?',cl.length+' riff'+(cl.length>1?'s':'')+(pfSize(cl)?', '+pfSize(cl):'')+' come off this device. They stay in the Browse list and download again when you play them. Riffs in the current song are kept. Saving all riffs is turned off until you turn it on again.','Clear',pfClear)])}items.push(['Add a Drive folder','',gdAddFolder])}
   if(f.length){items.push(null);for(const fo of f)items.push(['Unlink "'+fo.name+'"','',()=>gdRemove(fo)])}
   if(gdLive())items.push(null,['Sign out of Google','',gdSignOut]);else if(gdWeb&&GD.cfg.clientId)items.push(null,['Sign in for private folders','',()=>gdToken(true).then(t=>t&&gdSync(true))]);
   if(gdWeb)items.push(null,[GD.cfg.clientId?'Change Google client ID':'Set up Google Drive','',()=>gdSetup(false)]);
