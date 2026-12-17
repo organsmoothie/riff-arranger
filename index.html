@@ -2142,8 +2142,10 @@ let tourAfter=null;
 function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],isSheet=()=>matchMedia(PHONE).matches;
  const was={snap:snap(),u:undo.length,redo:redo.slice(),tab:opt.tab,open:pn.classList.contains('open'),q:$('#q').value,lid:loadedId,notes:songNotes,name:$('#songName').value};
  dlg.hidden=true;stop();audRevert();rpl=null;try{localStorage.setItem('riffArranger.toured','1')}catch(e){}qShow(false);opt.flt=false;newTrack();
- {/* the first riff is always Riff 1 from Jack's riffs, played as recorded, so every tour starts the same */const j=[...riffs.values()].filter(r=>r.num===1&&!/^(cn|co|ed):/.test(r.key)&&hasA(r)),r=j.find(r=>whoOf(r)==='Jack'&&!r.demo)||j.find(r=>whoOf(r)==='Jack')||j[0],b=blocks[0];
-  if(r&&b){b.key=r.key;b.reps=1;['cl','off','ph','bpm','src','sec','sn','sx','gap','locked','muted'].forEach(k=>delete b[k]);blocks=[b];cursor=0;all()}}/* only Riff 1 until you add riffs; the big dice fills the rest *//* the tour works on a fresh roll; the user's track comes back at the end */
+ {/* the first riff is always Riff 1 from Jack's riffs, played as recorded, so every tour starts the same */const all0=[...riffs.values()].filter(r=>!/^(cn|co|ed):/.test(r.key)).sort((x,y)=>(x.demo?1:0)-(y.demo?1:0)||(hasA(x)?0:1)-(hasA(y)?0:1)||(x.num||999)-(y.num||999)||x.key.localeCompare(y.key)),
+   r=all0.find(r=>r.num===1&&whoOf(r)==='Jack')||all0.find(r=>r.num===1)||all0[0];
+  /* always exactly one riff: Jack's Riff 1 if it's there, else the nearest thing (any Riff 1, then the lowest-numbered riff), whatever the dice rolled */
+  blocks=r?[{id:nid++,key:r.key,reps:1,locked:false}]:[];cursor=0;setSel(null);all()}/* only Riff 1 until you add riffs; the big dice fills the rest *//* the tour works on a fresh roll; the user's track comes back at the end */
  const bstr=()=>JSON.stringify(blocks.map(b=>[b.id,b.key,b.reps,b.gap,b.off,b.cl,b.ph])),tstr0=()=>JSON.stringify(blocks.map(b=>b.bpm)),sstr=()=>JSON.stringify(blocks.map(b=>b.sec));
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
@@ -2268,7 +2270,7 @@ function tipOnce(k,sel,txt){let seen={};try{seen=JSON.parse(localStorage.getItem
 /* opening view: nothing selected, the magnifier lit and the riff list showing */
 function openBrowse(){if($('#tour'))return;setSel(null);opt.flt=true;setTab();all();if(matchMedia(PHONE).matches)$('#pane').classList.add('open');requestAnimationFrame(()=>qShow(true))}
 /* fresh track: a new running order from the dice, unnamed and not saved as a song until Save */
-function newTrack(){stop();const md=opt.mode,pre=snap();opt.mode='new';loadedId=null;blocks=[];try{randomise()}finally{opt.mode=md}if(undo.length)undo[undo.length-1]=pre
+function newTrack(){if($('#tour'))return;/* never re-roll under a running tour (e.g. Drive riffs arriving) */stop();const md=opt.mode,pre=snap();opt.mode='new';loadedId=null;blocks=[];try{randomise()}finally{opt.mode=md}if(undo.length)undo[undo.length-1]=pre
   songNotes='';$('#songNotes').value='';$('#songName').value='';setSel(null);cursor=0;all();save();renderSongs();fit()}
 $('#askOk').onclick=()=>{const d=$('#askDlg');d.hidden=true;d._cb&&d._cb($('#askIn').value)};
 $('#askIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#askOk').click()}});
