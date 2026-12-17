@@ -2207,13 +2207,11 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Roll',steps:[
   {h:'Roll for a riff',t:s=>{dph(s);return aud?'Press ✕ or ✓ when ready.':tt('Not sure about it? Play it, then roll the dice (S).','Not sure about it? Play it, then roll the dice.')},
    el:[blk,'#bPlay','#bRnd',()=>aud?'#tryUse,#tryX':'#none'],at:'right',prep:RL,done:{ok:s=>{dph(s);return !!s.used}}}]},
- {name:'Keep',steps:[
-  {h:'Keep it',t:'Heart riffs you like. Lock the one to keep.',el:[blk,'#sel [data-fav]','#bLock'],at:'right',prep:RL,done:{ok:lk}}]},
  {name:'Build a song',steps:[
   {h:'The big dice',t:'Fills out the rest of the song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
   {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
- const LOOP=new Set(['Shape','Roll','Keep']);/* parts on one riff: it slides left and play loops it */
- const TABS={Shape:'#tabR',Roll:'#tabR',Keep:'#tabR'};/* light the tab name so it's clear which box you're in */
+ const LOOP=new Set(['Shape','Roll']);/* parts on one riff: it slides left and play loops it */
+ const TABS={Shape:'#tabR',Roll:'#tabR'};/* light the tab name so it's clear which box you're in */
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:s.box||(TABS[p.name]?'#pane':null),pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
  const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
