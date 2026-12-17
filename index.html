@@ -2245,7 +2245,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end(true);if(n<0)n=0;if(!isSheet())scrollTo({top:0});/* computer: keep the timeline in view */
   i=n;const s=flat[i];hit=false;tourLoop=LOOP.has(P[s.pi].name);
-  {/* Shape part: the zoom holds still (the riff takes about a third of the timeline), so ×2 length and ×2 tempo show on the timeline */const K=P[s.pi].name==='Shape'?(isSheet()?.27:.33):0;if(fitPps.k!==K){fitPps.k=K;opt.autoFit=true;fit()}if(K)opt.autoFit=false}{const b=sb0();st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor,sel,nb:b?nbt(b):0,bp:b?eb(b):0}}}
+  {/* Shape part: the zoom holds still (the riff takes half the timeline), so ×2 length and ×2 tempo show on the timeline */const K=P[s.pi].name==='Shape'?.5:0;/* half: doubled it fills the timeline, + column included */if(fitPps.k!==K){fitPps.k=K;opt.autoFit=true;fit()}if(K)opt.autoFit=false}{const b=sb0();st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor,sel,nb:b?nbt(b):0,bp:b?eb(b):0}}}
   const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
   if(e0&&isSheet())e0.scrollIntoView({block:'nearest'});
   $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=typeof s.t==='function'?s.t(st.s):s.t;$('#tourBack').style.visibility=i?'':'hidden';$('#tourNext').setAttribute('aria-label',i===flat.length-1?'Done':'Next');last=''};
