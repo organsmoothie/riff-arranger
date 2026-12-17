@@ -813,7 +813,7 @@ function moveSection(k,to){{const sp=secSpans()[k];if(sp&&lkAny(blocks.slice(sp.
   ms=new Set(chunk.map(b=>b.id));sel=chunk.at(-1).id;anchor=chunk[0].id;if(!playing)cursor=startOf(chunk[0].id);all();save();
 }
 function tempoGroups(play){
-  let list=[...riffs.values()];if(play){list=list.filter(r=>!isCn(r.key));const a=list.filter(offOk);if(a.length)list=a}list=list.sort((a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm),G=[];
+  let list=[...riffs.values()];if(play){list=list.filter(r=>diceOk(r.key));const a=list.filter(offOk);if(a.length)list=a}list=list.sort((a,b)=>(a.noBpm-b.noBpm)||a.bpm-b.bpm),G=[];
   for(const r of list){const g=G.at(-1);if(g&&!!g.no===!!r.noBpm&&(r.noBpm||r.bpm-g.lo<=6)){g.keys.push(r.key);g.hi=r.bpm}else G.push({lo:r.bpm,hi:r.bpm,no:r.noBpm,keys:[r.key]})}
   G.forEach((g,i)=>{g.id=i;g.name=g.no?'No BPM':g.lo===g.hi?fmt(g.lo)+' bpm':fmt(g.lo)+'–'+fmt(g.hi)+' bpm'});
   return G;
@@ -1136,7 +1136,7 @@ function putRiff(k,t,grid){const r=riffs.get(k);if(!r)return null;const g=k.star
   place(grp,planPlace([],t,grid,r.bpm,rlen(r)),true);setSel(grp[0].id);if(grp.length>1){ms=new Set(grp.map(b=>b.id));sel=grp.at(-1).id;anchor=grp[0].id}return grp}
 // offline: only riffs whose audio is on this device can play, so the dice skip the rest
 function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
-function offPool(keys){keys=(n=>n.length?n:keys)(keys.filter(k=>!isCn(k)));const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
+function offPool(keys){keys=(n=>n.length?n:keys)(keys.filter(diceOk));const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
 function stopPv(){pvWant=null;if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
   const was=pv?.k??pvWant;stopPv();if(was===k)return;
@@ -1447,7 +1447,7 @@ function defSecs(){if(!blocks.length)return;const S=secSpans(),{L,endBeat}=layou
   if(S.length===1&&S[0].s<1e-6&&S[0].b.sec==='Intro'&&S[0].b.sl===16){if(endBeat>16+1e-6)secPut({sec:'Verse'},16,L);return}// a roll kept the Intro (on a locked riff) but lost the Verse
   if(S.length)return;if(endBeat>16+1e-6){secPut({sec:'Intro',sl:16},0,L);secPut({sec:'Verse'},16,L)}else secPut({sec:'Intro'},0,L)}
 function randomise(scope){
-  const keys=[...riffs.keys()].filter(k=>!isCn(k));if(!keys.length)return;
+  const keys=[...riffs.keys()].filter(diceOk);if(!keys.length)return;
   const G=tempoGroups(1),gi=new Map();G.forEach((g,i)=>g.keys.forEach(k=>gi.set(k,i)));
   if(!scope){push();autoZoom.hard=1}
   if(!scope&&opt.mode==='new'&&loadedId){loadedId=null;$('#songName').value='';renderSongs()}
@@ -2755,13 +2755,15 @@ function gdTrim(){
    uses them, so they stop showing up blank in Browse and in the dice. Only this app's own data; recordings are never touched. */
 /* old consolidated riffs (cn:, made before riffs kept their recipe) whose audio isn't on this device can't play
    anywhere: drop them from the library, Liked and playlists, unless the timeline uses them */
+/* the dice and Randomise: no saved collections (co:), and a consolidated riff (cn:) only once it can play here */
+const cnOk=new Set();function diceOk(k){if(k.startsWith('co:'))return false;if(!k.startsWith('cn:'))return true;const r=riffs.get(k);return !!(r&&(r.rec||r.buf||cnOk.has(k)))}
 function cnPurge(used){if(cnPurge.t)return;cnPurge.t=1;const ks=[...riffs].filter(([k,r])=>k.startsWith('cn:')&&!r.rec&&!r.buf&&!used.has(k)).map(([k])=>k);
-  (async()=>{let n=0;for(const k of ks){let c=null;try{c=await kv(k)}catch(e){}if(c?.ab||!riffs.has(k)||blocks.some(b=>b.key===k))continue;
+  (async()=>{let n=0;for(const k of ks){let c=null;try{c=await kv(k)}catch(e){}if(c?.ab){cnOk.add(k);continue}if(!riffs.has(k)||blocks.some(b=>b.key===k))continue;
     riffs.delete(k);favs.liked=favs.liked.filter(x=>x!==k);for(const l of favs.lists)l.keys=l.keys.filter(x=>x!==k);n++}
     if(n){save();try{favChanged()}catch(e){}all()}})()}
 function ghostPurge(){if(!GD.synced||GD.busy)return;const used=new Set(blocks.map(b=>b.key));if(aud)used.add(aud.o.key);let n=0;
-  for(const [k,r] of riffs)if(!r.buf&&!r.lazy&&!r.demo&&!used.has(k)){riffs.delete(k);n++}cnPurge(used);if(n){save();if(!ghostPurge.t){ghostPurge.t=1;toast('Removed '+n+' riff'+(n>1?'s':'')+' with no audio from the library')}}}
-{const _all=all;all=function(){try{edSync()}catch(e){}try{ghostPurge()}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
+  for(const [k,r] of riffs)if(!r.buf&&!r.lazy&&!r.demo&&!used.has(k)){riffs.delete(k);n++}if(n){save();if(!ghostPurge.t){ghostPurge.t=1;toast('Removed '+n+' riff'+(n>1?'s':'')+' with no audio from the library')}}}
+{const _all=all;all=function(){try{edSync()}catch(e){}try{ghostPurge()}catch(e){}try{cnPurge(new Set(blocks.map(b=>b.key)))}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
 /* Preloading. Downloaded audio is kept in IndexedDB for good (meta in gd:<id>, audio in gda:<id>, so opening the app
    doesn't read every recording), and decoding a cached riff takes a blink. So:
    - the dice pick their next riffs ahead (pfQ) and those load, decoded, before you press it (Riffs dice: also time-stretched);
