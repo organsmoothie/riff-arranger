@@ -1625,7 +1625,7 @@ $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#dirIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#zoom').oninput=e=>{const sc=$('#tlScroll'),t=(sc.scrollLeft+sc.clientWidth/2)/pps;zoomTo(+e.target.value,sc.getBoundingClientRect().left+sc.clientWidth/2,t)};// keeps the middle of the view still
 /* the timeline fits the song by default and keeps fitting as it changes, until you zoom by hand; Fit turns it back on */
-const fitPps=()=>{const tot=songLen();return tot?Math.min(160,Math.max(1,($('#tlScroll').clientWidth-(matchMedia(PHONE).matches?40:100))/tot)):pps};// long songs on a phone go below the old floor of 6 so the whole song still fits
+const fitPps=()=>{const tot=songLen(),ph=matchMedia(PHONE).matches;return tot?Math.min(160,Math.max(1,($('#tlScroll').clientWidth-(ph?40:100))*($('#tour')&&!ph?.5:1)/tot)):pps};/* during the tour on a computer the song fits the left half, so the tour box sits to the right of the riffs */// long songs on a phone go below the old floor of 6 so the whole song still fits
 function autoZoom(){$('#fit').classList.toggle('on',opt.autoFit!==false);if(opt.autoFit===false)return;const np=fitPps();if(Math.abs(np-pps)>1e-6){pps=np;$('#zoom').value=pps;$('#tlScroll').scrollLeft=0}}
 function zoomRiff(id){const i=blocks.findIndex(b=>b.id===id),L=layout().L[i];if(!L)return;const sc=$('#tlScroll');
   pps=Math.min(160,Math.max(6,(sc.clientWidth-60)/L.len));opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();
@@ -2218,12 +2218,13 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    if(best&&best[1]-best[0]>=ch+m*2)top=best[0]+(best[1]-best[0]-ch)/2;else{/* nowhere clear: top or bottom, whichever hides less of the lit areas */
     const cov=y=>main.reduce((n,r)=>n+Math.max(0,Math.min(r.b,y+ch)-Math.max(r.y,y))*Math.max(0,Math.min(r.r,Math.min(Math.max(m,a.x),vw-cw-m)+cw)-Math.max(r.x,Math.min(Math.max(m,a.x),vw-cw-m))),0);
     top=cov(m)<=cov(vh-ch-m)?m:vh-ch-m}}
-  cd.style.top=Math.round(top)+'px';cd.style.left=(tlPos?tlPos[0]:Math.round(Math.min(Math.max(m,a.x),vw-cw-m)))+'px';
+  {/* computer: the box sits on the timeline just right of the riffs (the song fits the left half during the tour) */const bs=qa('#lane .blk').filter(vis);if(!isSheet()&&tr&&bs.length){const rx=Math.max(...bs.map(e=>e.getBoundingClientRect().right))+m+28,t0=Math.max(m,tr.top+4);if(rx+Math.min(cw,300)<=vw-m&&t0+ch<=vh-m)tlPos=[Math.round(Math.min(rx,vw-cw-m)),Math.round(t0)]}}
+  cd.style.top=Math.round(tlPos?tlPos[1]:top)+'px';cd.style.left=(tlPos?tlPos[0]:Math.round(Math.min(Math.max(m,a.x),vw-cw-m)))+'px';
   /* 'right': sit beside the first lit thing (the selected riff), so the Riffs box below stays in view */
   cd.style.width='';if(st.at==='right'&&main.length){const es=st.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=es.find(e=>e.matches('.blk'))||es[0];if(e0){const r=e0.getBoundingClientRect(),l=r.right+m+4,w=Math.min(340,vw-l-m);if(w>=190){cd.style.width=w+'px';cd.style.left=Math.round(l)+'px';const h2=cd.offsetHeight,lim=main.filter(h=>h.y>r.top+4&&h.r>l&&h.x<l+w).reduce((v,h)=>Math.min(v,h.y-m),vh-m);cd.style.top=Math.round(Math.max(m,Math.min(r.top,lim-h2)))+'px'}}}};
  const go=(n,dir)=>{clearTimeout(adv);adv=0;
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
-  if(n>=flat.length)return end(true);if(n<0)n=0;
+  if(n>=flat.length)return end(true);if(n<0)n=0;if(!isSheet())requestAnimationFrame(()=>scrollTo({top:0}));/* computer: keep the timeline in view */
   i=n;const s=flat[i];hit=false;tourLoop=LOOP.has(P[s.pi].name);{const b=sb0();st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor,sel,nb:b?nbt(b):0,bp:b?eb(b):0}}}
   const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
   if(e0&&!isSheet()){const rs=els.map(e=>e.getBoundingClientRect()),t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom)),vh=innerHeight;/* keep every target on screen together when they fit */
@@ -2239,7 +2240,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   if($('#q').value!==was.q){$('#q').value=was.q;$('#q').dispatchEvent(new Event('input'))}qShow(false);
   all();save();renderSongs();fit();pn.classList.toggle('open',keep===true?pn.classList.contains('open'):was.open&&isSheet());openBrowse();if(after&&keep!==true)after()};
  $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
- go(0,1);draw()}
+ go(0,1);opt.autoFit=true;fit();draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
 /* one-off tips: shown once per device, next to the thing they're about, the first time you meet it (not during the tour). Any tap closes them */
 function tipOnce(k,sel,txt){let seen={};try{seen=JSON.parse(localStorage.getItem('riffArranger.tips'))||{}}catch(e){}if(seen[k]||$('#tour'))return;
