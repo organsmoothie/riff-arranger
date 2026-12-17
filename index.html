@@ -463,7 +463,7 @@ body.mvh .top{display:none}
 body.mvh .tlbar{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 10px}body.mvh .tlbar::-webkit-scrollbar{display:none}
 body.mvh .tlbar>span.sgw{display:flex;flex:none;min-width:0;order:0}body.mvh .tlbar .sbt{padding:0 6px 0 2px;min-height:36px;height:36px;font-size:14px;gap:6px;margin:0}body.mvh .tlbar .sbt #songCount{display:none}
 body.mvh .tlbar>span.popw{order:1;margin-left:0}
-body.mvh .tlbar>span.popw{flex:none}body.mvh .tlbar label.grid{order:2;margin-left:auto;gap:0;flex:none;position:relative;width:34px;height:36px;justify-content:center;border:1px solid var(--ln);border-radius:8px;color:var(--ink)}body.mvh .tlbar label.grid .ic{display:block;width:18px;height:18px}body.mvh .tlbar #gridSel{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}/* phones: the grid is an icon; tapping it opens the phone's own list of grid sizes */
+body.mvh .tlbar>span.popw{flex:none}body.mvh .tlbar>.loads{margin-left:auto}body.mvh section.tl>label.grid{position:absolute;right:12px;top:var(--gTop,78px);z-index:6;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;background:var(--bg);border:1px solid var(--ln);border-radius:6px;color:var(--ink);font:600 12px Inter,system-ui,sans-serif;box-shadow:-12px 0 10px var(--bg)}body.mvh section.tl>label.grid .ic{display:block;width:13px;height:13px}body.mvh section.tl>label.grid #gridSel{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}#gridFace{display:none}body.mvh #gridFace{display:inline}/* phones: the grid snap is pinned at the right end of the tempo row, over any bpm text; tapping it opens the phone's list of grid sizes */
 body.mvh .tlbar>.loads{order:3;display:flex;flex:none;width:auto;gap:4px}body.mvh .tlbar>.loads>*{min-height:36px;height:36px;width:34px;padding:0;flex:none}body.mvh .tlbar #gdName{display:none}
 body.mvh .tlbar>span.sbc{order:4;display:flex;flex:none;gap:4px;margin:0}body.mvh .tlbar>span.sbc>button{min-height:36px;height:36px;width:34px;padding:0}
 @media (max-width:380px){body.mvh .tlbar>.loads>*,body.mvh .tlbar>span.sbc>button{width:31px}body.mvh .tlbar{gap:3px;padding:6px 8px}body.mvh .tlbar .sbt{font-size:12px;gap:4px}body.mvh .tlbar #go{width:44px}}/* the smallest phones scroll the row sideways */
@@ -514,7 +514,7 @@ body.mvh .tlbar>span.sbc{order:4;display:flex;flex:none;gap:4px;margin:0}body.mv
 </div>
 <section class="tl">
   <div class="tlbar">
-    <label class="grid" title="Grid for moving riffs (hold Shift while dragging for 1/16)" data-ic="grid"><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="2">1/2 bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
+    <label class="grid" title="Grid for moving riffs (hold Shift while dragging for 1/16)" data-ic="grid"><span id="gridFace" aria-hidden="true"></span><select id="gridSel" aria-label="Grid"><option value="4">Bar</option><option value="2">1/2 bar</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option></select></label>
     <span id="tlHelp">Drag riffs to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
     <span id="total" class="stat"></span>
   </div>
@@ -1144,7 +1144,7 @@ function renderOpts(){
   $('#oReps').parentNode.style.display=opt.mode==='new'?'':'none';$('#go').removeAttribute('data-tip');
   $('#lenOut').textContent=rLen??opt.len;
   $('#oSmooth').checked=opt.smooth;$('#oReps').checked=opt.reps;$('#oOnce').checked=opt.once;
-  $('#clickB').classList.toggle('on',opt.click);$('#loopB').classList.toggle('on',opt.loop);['clickB','loopB'].forEach(i=>$('#'+i).setAttribute('aria-pressed',$('#'+i).classList.contains('on')));$('#gridSel').value=String(opt.grid);
+  $('#clickB').classList.toggle('on',opt.click);$('#loopB').classList.toggle('on',opt.loop);['clickB','loopB'].forEach(i=>$('#'+i).setAttribute('aria-pressed',$('#'+i).classList.contains('on')));$('#gridSel').value=String(opt.grid);gFace();
   const locked=blocks.filter(b=>b.locked).length;
   $('#go').title=$('#go')._t='Randomise (R). '+(opt.mode==='new'?'Builds a new running order from all riffs.':'Reorders the riffs already on the timeline.')+(opt.smooth?' Group tempos keeps riffs of the same or close tempo together in sections, so tempo changes are rare.':'')+(locked?` ${locked} locked riff${locked>1?'s stay':' stays'} in place.`:' Lock a riff to keep it in place.');
   const songNames=Object.keys(songs);
@@ -1528,6 +1528,7 @@ $('#play').onclick=toggle;$('#play2').onclick=toggle;
 $('#undoB').onclick=$('#undo2').onclick=doUndo;$('#redoB').onclick=$('#redo2').onclick=doRedo;
 /* phones: Riffs / Browse is a sheet over the bottom; tap a tab or the handle (or swipe it) to open or close it */
 /* phones: the edit tool (Move/Cut/Select) sits first in the Riffs button row, where the repeat button was; with nothing selected (or in Browse) it goes back to the tab row */
+function gFace(){const s=$('#gridSel'),f=$('#gridFace');if(s&&f)f.textContent=(s.options[s.selectedIndex]?.text||'').replace(' bar','')}
 function tmDock(){const tm=tmDock.el||=$('#tmode'),bh=$('#pane .bh');if(!tm||!bh||!matchMedia(PHONE).matches)return;if(tm.parentNode!==bh||tm.nextSibling!==$('#undo2'))bh.insertBefore(tm,$('#undo2'))}// phones: the edit tool sits next to undo
 const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px)';// the sheet layout
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
@@ -1535,7 +1536,9 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  const place=()=>{const up=false;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
  const tlb=document.querySelector('.tlbar'),pw=$('#go').closest('.popw'),pwHome=pw.parentNode,tm=$('#tmode'),tmHome=tm.parentNode,tmNext=tm.nextSibling;
  const sgw=$('#songTog').closest('.sgw'),sbc=$('.top .sbc'),lds=$('.top .loads'),sbh=sgw.parentNode,top=lds.parentNode,sb=$('#songBar'),sbNext=sb.nextElementSibling;
- const moveHdr=on=>{document.body.classList.toggle('mvh',on);if(on){if(sgw.parentNode!==tlb){tlb.prepend(sgw);tlb.append(lds,sbc);tlb.after(sb)}}else if(sgw.parentNode!==sbh){sbh.prepend(sgw);sbh.append(sbc);top.append(lds);sbNext.before(sb)}};// phones: Songs, the dice and the header buttons share one row, the song list opens under it
+ const grd=tlb.querySelector('label.grid'),grdNext=grd.nextSibling,tlS=tlb.parentNode;
+ const gTop=()=>{if(!document.body.classList.contains('mvh'))return;const t=$('#ruler').getBoundingClientRect().top-tlS.getBoundingClientRect().top;tlS.style.setProperty('--gTop',Math.round(t+1)+'px')};new ResizeObserver(gTop).observe($('#tlScroll'));addEventListener('resize',gTop);
+ const moveHdr=on=>{document.body.classList.toggle('mvh',on);if(on){if(sgw.parentNode!==tlb){tlb.prepend(sgw);tlb.append(lds,sbc);tlb.after(sb);tlS.append(grd)}gTop()}else if(sgw.parentNode!==sbh){sbh.prepend(sgw);sbh.append(sbc);top.append(lds);sbNext.before(sb);tlb.insertBefore(grd,grdNext)}};// phones: Songs, the dice and the header buttons share one row, the song list opens under it
  const moveBits=()=>{moveHdr(mm.matches);if(mm.matches){if(pw.parentNode!==tlb)sgw.after(pw);tmDock()}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
  const vars=()=>{place();moveBits();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px')};// same space below the tab row as above it, clear of the phone's home bar
  const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
@@ -1559,7 +1562,7 @@ $('#stop').onclick=()=>{stop();cursor=0;renderTL();lcd(0);$('#tlScroll').scrollL
 $('#clickB').onclick=()=>{opt.click=!opt.click;save();all()};
 $('#loopB').onclick=()=>{opt.loop=!opt.loop;save();all()};
 
-$('#gridSel').onchange=e=>{opt.grid=+e.target.value;save()};
+$('#gridSel').onchange=e=>{opt.grid=+e.target.value;gFace();save()};
 $('#tpoNow').onclick=()=>{if(!blocks.length)return;const p=beatAt(playing?curPos():cursor);tempoFrom(p.i<0?blocks.length-1:p.i)};
 $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#dirIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
