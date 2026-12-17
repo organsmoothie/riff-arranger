@@ -21,6 +21,7 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 - Menus only show items that can apply.
 - The dice (Randomise, `#go.gen`) is the only filled button.
 - Prefer live feedback over confirm steps. Overwriting a different saved song is the one exception.
+- Lit buttons and focus rings use blood red (`--ac` border, bone icon, `#2a0f10` fill), not orange; orange is only for playheads, handles, sections and loop. The search button `#fltB` (magnifier) is lit only while its row is open; a red dot means a filter is still on.
 - Palette: `--bg #0b0909`, `--p #161211`, `--ln #342a26`, `--ink #ece3d2` (bone), `--mu #a39689`, `--ac #c8161d` (blood red), `--or #ff4a0a` (playheads, sections, loop), `--tan #a8977a`.
 - Fonts: Pirata One (wordmark), Oswald (headings), Inter (text).
 - Band artwork is embedded as base64: the sigil (a CSS mask in `--sig`, also used for the icons) and the doberman cut-out in the footer.

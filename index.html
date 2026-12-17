@@ -37,8 +37,8 @@ h3{font-size:26px}
 button,.btn{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--ln);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--mu)}
 button:disabled{opacity:.4;cursor:default}
-:focus-visible{outline:2px solid var(--or);outline-offset:2px}
-.btn:focus-within{outline:2px solid var(--or);outline-offset:2px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn:focus-within{outline:2px solid var(--ac);outline-offset:2px}
 button.on{border-color:var(--tan);background:#2a1e1a}
 .gen{background:var(--ac);border-color:var(--ac);color:var(--ink);font:600 19px Oswald,sans-serif;width:100%;margin-top:6px}
 .gen:hover{background:#e01d25;border-color:#e01d25}
@@ -102,7 +102,7 @@ box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:24px max(16px,3vw) 40px;max-width:980px}
 .tabs{display:flex;gap:18px;margin-right:auto}.bh .tab,.bh .tab.on,.bh .tab:hover{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:700 24px/1.2 Oswald,sans-serif;color:var(--mu);opacity:.55;letter-spacing:.01em}.bh .tab:not(.on):hover{opacity:.85}.bh .tab.on{color:var(--ink);opacity:1;cursor:default}
 .bhc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bhc[hidden]{display:none}#bhR .tmode{order:0;margin:0;flex:1 1 0;display:inline-flex}#bhR .tmode button{width:100%;height:auto;min-height:40px}
-#bhR button{min-height:40px;width:44px;padding:0}#bhR .rp1{width:auto;min-width:52px;padding:0 10px;font-weight:700;font-variant-numeric:tabular-nums}#bhR button.on{color:var(--or);border-color:var(--or)}
+#bhR button{min-height:40px;width:44px;padding:0}#bhR .rp1{width:auto;min-width:52px;padding:0 10px;font-weight:700;font-variant-numeric:tabular-nums}#bhR button.on{color:var(--ink);border-color:var(--ac);background:#2a0f10}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.loads{margin-left:0}}
 .grp{grid-column:1/-1;margin:8px 0 0;font:700 15px Oswald,sans-serif;color:var(--c);display:flex;gap:8px;align-items:center}
 .grp::after{content:"";flex:1;height:1px;background:var(--ln)}
@@ -302,8 +302,8 @@ button.ib,.btn.ib{width:44px;padding:0}
 .tbar button{padding:0 10px}
 .tbar button.ib{width:36px;padding:0}
 .tbar button:hover{border-color:var(--mu)}
-.tbar button.on{color:var(--or);border-color:var(--or);background:#2a160c}
-.tbar #play.on{color:var(--or)}
+.tbar button.on{color:var(--ink);border-color:var(--ac);background:#2a0f10}
+.tbar #play.on{color:var(--ink)}
 .tbar .ic{width:16px;height:16px}
 .lcd{display:inline-flex;align-items:center;justify-content:center;padding:0 10px;font:600 13px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;cursor:default}
 button.lcd{cursor:pointer;min-width:64px}
@@ -341,7 +341,7 @@ button.lcd{cursor:pointer;min-width:64px}
 .ra .dz{flex:0 0 56px}
 .ra .dz.aud{background:var(--ac);border-color:var(--ac);color:var(--ink);box-shadow:0 0 0 3px rgba(200,22,29,.25)}.ra .dz.aud:hover{background:#e01d25}
 .ra .sw.go{border-color:var(--ac);color:var(--ink);background:rgba(200,22,29,.18)}
-.bh #bhB{flex-basis:100%;order:9}#fltB{width:40px;min-height:40px;padding:0;margin-left:6px;align-self:center}#fltB.act,#fltB[aria-expanded=true]{color:var(--or);border-color:var(--or)}#pane .bh .tab.on{cursor:default}
+.bh #bhB{flex-basis:100%;order:9}#fltB{width:40px;min-height:40px;padding:0;margin-left:6px;align-self:center}#fltB{position:relative}#fltB[aria-expanded=true]{color:var(--ink);border-color:var(--ac);background:#2a0f10}#fltB.act:not([aria-expanded=true])::after{content:'';position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--ac)}/* lit only while the search row is open; a small red dot = a filter is still on */#pane .bh .tab.on{cursor:default}
 .blk.trial{outline:2px dashed var(--or);outline-offset:-2px}
 .trybar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:5px 5px 5px 12px;border:1px dashed var(--or);border-radius:8px;font-size:14px;color:var(--mu)}.trybar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trybar b{color:var(--ink);font-weight:600}.trybar button{min-height:38px;margin:0;flex:none}#tryX{width:40px;padding:0}#tryUse{padding:0 16px;border-color:var(--ac);color:var(--ink);font-weight:700;display:inline-flex;gap:6px;align-items:center}#tryUse .ic{width:18px;height:18px}
 .rplb{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:6px 10px 6px 6px;border:1px solid var(--ac);border-radius:8px;font-size:14px;color:var(--mu)}.rplb b{color:var(--ink);font-weight:600}.rplb button{min-height:36px;width:40px;padding:0;flex:none}
@@ -387,8 +387,8 @@ button.lcd{cursor:pointer;min-width:64px}
 #listFace svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 #listFace.on{color:var(--ac)}#listFace.on svg{fill:currentColor}
 #listFace span{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
-.lsw:hover #listFace{border-color:var(--mu)}.lsw:focus-within #listFace{border-color:var(--or)}
-#whoSel{max-width:90px}.wsw #whoSel{position:absolute;inset:0;width:100%;max-width:none;opacity:0;cursor:pointer}#whoFace{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;background:#0f0c0b;border:1px solid var(--ln);border-radius:8px;color:var(--ink);white-space:nowrap}#whoFace svg{width:22px;height:22px;fill:none;stroke:var(--mu);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.wsw:hover #whoFace{border-color:var(--mu)}.wsw:focus-within #whoFace{border-color:var(--or)}/* player filter: a people icon for everyone, else the name */
+.lsw:hover #listFace{border-color:var(--mu)}.lsw:focus-within #listFace{border-color:var(--ac)}
+#whoSel{max-width:90px}.wsw #whoSel{position:absolute;inset:0;width:100%;max-width:none;opacity:0;cursor:pointer}#whoFace{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;background:#0f0c0b;border:1px solid var(--ln);border-radius:8px;color:var(--ink);white-space:nowrap}#whoFace svg{width:22px;height:22px;fill:none;stroke:var(--mu);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.wsw:hover #whoFace{border-color:var(--mu)}.wsw:focus-within #whoFace{border-color:var(--ac)}/* player filter: a people icon for everyone, else the name */
 .tpw{position:relative;display:inline-flex}
 #tpoBtn{gap:8px;padding:0 10px 0 10px;border-left:4px solid var(--c);white-space:nowrap}
 #tpoBtn b{font-weight:600;display:inline-flex;align-items:center}#tpoBtn .ic{width:20px;height:20px}#tpoBtn span{color:var(--c);font-size:13px;font-weight:600}
@@ -439,7 +439,7 @@ button.lcd{cursor:pointer;min-width:64px}
   #tlInner{height:max(200px,calc(100dvh - var(--peek,58px) - 200px))!important}
 }
 .bh button.tplay{display:none}.bh #more2.off{display:none!important}
-@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh button.tplay{display:inline-flex;order:9;flex:none;width:44px;height:40px}.bh #undo2.tplay{margin-left:auto}.bh .tplay.on{color:var(--or);border-color:var(--or)}}
+@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){.bh button.tplay{display:inline-flex;order:9;flex:none;width:44px;height:40px}.bh #undo2.tplay{margin-left:auto}.bh .tplay.on{color:var(--ink);border-color:var(--ac);background:#2a0f10}}
 @media (max-width:700px) and (orientation:portrait){.bh button.tplay{order:1}.bh .bhc{order:2;flex-basis:100%}.bh #bhR{justify-content:space-between;flex-wrap:nowrap;gap:8px}.bh #bhR>button{flex:1 1 0;min-width:0;padding:0}}/* edge to edge, in line with the side arrows and the play button */
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){#pane .bh .tabs{display:flex;align-items:center;min-height:44px}#pane .bh .tab{line-height:44px;position:relative;top:-2px}#pane .bh{row-gap:22px}}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0;flex-wrap:nowrap}.bh .bhc>*{min-width:0;flex-shrink:1}.bh #undo2.tplay,.bh #redo2.tplay{display:none}.bh #play2.tplay{margin-left:auto}}/* landscape: undo and redo are already in the side strip */
@@ -523,7 +523,7 @@ body.mvh .tlbar>span.sbc{order:4;display:flex;flex:none;gap:4px;margin:0}body.mv
 </section>
 <main>
   <section id="pane">
-    <div class="bh"><div class="tabs"><button id="tabR" class="tab on">Browse</button><button id="fltB" class="ib" data-ic="filter" aria-label="Search and filter riffs" aria-expanded="false" title="Search and filter riffs. The filters also narrow what the dice picks from"></button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><button id="more2" class="ib tplay" data-ic="more" aria-label="More options for this riff" aria-haspopup="menu" title="More: split, duplicate, tempo…"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsw wsw" title="Show riffs by who wrote them"><span id="whoFace" aria-hidden="true"></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select></span><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
+    <div class="bh"><div class="tabs"><button id="tabR" class="tab on">Browse</button><button id="fltB" class="ib" data-ic="zoom" aria-label="Search and filter riffs" aria-expanded="false" title="Search and filter riffs. The filters also narrow what the dice picks from"></button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><button id="more2" class="ib tplay" data-ic="more" aria-label="More options for this riff" aria-haspopup="menu" title="More: split, duplicate, tempo…"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsw wsw" title="Show riffs by who wrote them"><span id="whoFace" aria-hidden="true"></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select></span><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
     <div id="pbody"><div id="strip" hidden></div><div id="binList" class="cards"><div id="deck"></div><p class="small" id="binNote"></p></div>
     <div id="selWrap">
     <div id="sel" class="cards"></div>
