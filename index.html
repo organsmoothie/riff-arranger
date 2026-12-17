@@ -2193,7 +2193,9 @@ function choiceBox(title,help,ok,alt,okCb,altCb){confirmBox(title,help,ok,okCb);
    Wording follows the device. The dim layer has holes over the target and any open prompt or menu, and clicks go through the holes.
    Everything done during the tour is put back at the end (timeline and undo history), so it's a sandbox. */
 let tourAfter=null;
-function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],isSheet=()=>matchMedia(PHONE).matches;
+function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&navigator.onLine!==false?pfMissing().filter(id=>GD.cfg.pre!==true||!pfOkd(id)):[];/* ask once before step one to save every riff, unless they're all on the device */
+ if(ids.length){tour.dl=1;pfAsked=true;const n=ids.length,sz=pfSize(ids);let w=0,gone=0;const on=()=>{if(gone)return;gone=1;clearInterval(w);tour(after)};
+  setTimeout(()=>{choiceBox('Download all the riffs first?',n+' riff'+(n===1?'':'s')+(sz?', '+sz:'')+' still to download. Then every riff starts instantly, even offline. It runs in the background while you do the tour.','Download all','Not now',()=>{GD.cfg.pre=true;pfOk(ids);pfFill();on()},on);w=setInterval(()=>{if($('#askDlg').hidden)on()},300)},0);return}tour.dl=0}const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],isSheet=()=>matchMedia(PHONE).matches;
  const was={snap:snap(),u:undo.length,redo:redo.slice(),tab:opt.tab,open:pn.classList.contains('open'),q:$('#q').value,lid:loadedId,notes:songNotes,name:$('#songName').value};
  dlg.hidden=true;stop();audRevert();rpl=null;try{localStorage.setItem('riffArranger.toured','1')}catch(e){}qShow(false);opt.flt=false;newTrack();
  {/* the first riff is always Riff 1 from Jack's riffs, played as recorded, so every tour starts the same */const all0=[...riffs.values()].filter(r=>!/^(cn|co|ed):/.test(r.key)).sort((x,y)=>(x.demo?1:0)-(y.demo?1:0)||(hasA(x)?0:1)-(hasA(y)?0:1)||(x.num||999)-(y.num||999)||x.key.localeCompare(y.key)),
