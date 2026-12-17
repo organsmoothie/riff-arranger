@@ -2156,7 +2156,8 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Add',steps:[
   {h:'Add a riff',t:tt('Click + after the last riff.','Tap + after the last riff.'),el:['#addEnd'],prep:()=>{shut();if(sel!=null){setSel(null);all()}const sc=q('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})},done:{click:'#addEnd'}},
   {h:'Browse',t:tt('Flip with ‹ › or roll the dice, then press + to add it.','Flip with ‹ › or roll the dice, then tap + to add it.'),el:['#tabR','#binList .nav','#binList [data-rnd]','#binList [data-add]'],box:'#pane',prep:()=>{if(cursor<songLen()-1e-3||sel!=null)addEndOpen();else{setTab();if(isSheet())pn.classList.add('open')}},done:{ok:s=>blocks.length>s.n}}]},
- {name:'Songs',steps:[
+ {name:'Build a song',steps:[
+  {h:'The big dice',t:'Rolls a new song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
   {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
  const TABS={Shape:'#tabR',Roll:'#tabR',Keep:'#tabR'};/* light the tab name so it's clear which box you're in */
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:s.box||(TABS[p.name]?'#pane':null),pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
