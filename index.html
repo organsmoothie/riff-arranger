@@ -805,7 +805,7 @@ function zvSvg(r,o,st){const D=r.buf?.duration||r.dur||rlen(r),P=peaksH(r)||peak
     for(let k=0;k<2;k++){const hh=k===c?h:0;T[k].push(`L${xs} ${(12-hh).toFixed(2)}`);B[k].push(`L${xs} ${(12+hh).toFixed(2)}`)}}
   const dd=k=>'M0 12'+T[k].join('')+`L${W} 12`+B[k].reverse().join('')+'Z',d=dd(0),ex=xe.toFixed(2);
   return `<svg class="wf zw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" data-w="${W}" data-v="${V}" aria-hidden="true"><path d="${d}"/>${lp?`<path class="lp" d="${dd(1)}"/>`:''}${o.hl?`<clipPath id="${o.hl}"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#${o.hl})" d="${d}"/>`:''}${(o.marks||[]).map(([q,c])=>`<path class="mk" d="M${(W*q/V).toFixed(2)} 0V24" stroke="${c}"/>`).join('')}<rect class="zd" x="${ex}" y="0" width="${Math.max(0,W-ex)}" height="24"/></svg>`}
-function zview(bx,r,o){const S=ZV[bx];if(S.id!==o.id){S.id=o.id;S.z=1;S.c=.5}S.o=o;S.r=r;
+function zview(bx,r,o){const S=ZV[bx];if(S.id!==o.id||(o.fit&&Math.abs((S.e??-1)-o.end)>1e-6)){S.id=o.id;S.e=o.end;const V0=o.s1-o.s0,f=o.fit?Math.min(1,o.end*1.03/V0):1;S.z=1/f;S.c=f/2}/* fitted: the clip (with its loops) fills the view, end line at the right; the room past it is scrolled off to the right */S.o=o;S.r=r;
   const V=o.s1-o.s0,X=q=>o.sec(q)/V*100,xe=X(o.end),svg=zvSvg(r,o,o.st);
   let tk='';for(let q=0;q<=o.nq+1e-6;q++){const x=X(q);if(x>100.01)break;tk+=q%4?`<i style="left:${x}%"></i>`:`<i class="br" style="left:${x}%"></i><b data-n="${q/4}" style="left:${x}%">${q/4+1}</b>`}
   const tip=tapTxt('Drag the orange line or click the ruler to set the length (snaps to beats, Shift for 1/16). Ctrl+wheel zooms','Drag the orange line or tap the ruler to set the length. Pinch to zoom, swipe to scroll');
@@ -820,7 +820,7 @@ function zvRiffs(r,b){const o0=boff(b),A=rbt(b)-o0,L0=clen(b),R0=b.reps,lp0=R0>1
   const plan=q=>lp0?(q<=L0+1e-6?{cl:q,reps:1}:{cl:L0,reps:q/L0}):(q<=A+1e-6?{cl:q,reps:1}:{cl:A,reps:q/A});
   const at=(x,st)=>{const cl=st.cl,lp=st.reps>1+1e-6;if(x<cl)return [osec(b,o0+x),0];if(!lp&&x<A)return [osec(b,o0+x),0];const L=lp?cl:A;return [osec(b,o0+x%L),1]};
   const st0={cl:L0,reps:R0,end};
-  return zview('r',r,{id:b.id,s0:0,s1:V,sec:q=>q,nq:V,end,max:V,min:1,lab:'#bLen',at,st:st0,secV:osec(b,o0+Math.min(A,V))-osec(b,o0)+Math.max(0,V-A)*60/rsrc(b),
+  return zview('r',r,{fit:true,id:b.id,s0:0,s1:V,sec:q=>q,nq:V,end,max:V,min:1,lab:'#bLen',at,st:st0,secV:osec(b,o0+Math.min(A,V))-osec(b,o0)+Math.max(0,V-A)*60/rsrc(b),
     snaps:()=>{const L=lp0?L0:A,out=[A,L0];for(let k=L;k<=V+1e-6;k+=L)out.push(k);return out},
     plan:q=>{const p=plan(q);p.end=q;return p},
     marks:c?.length&&r.tmap&&!isCut(b)?c.map(([q,t])=>[q,col(t)]):[],
@@ -846,7 +846,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    if(S.z<=1.001){g=null;return}
    zvDown=true;g={t:'pan',bx,el,s,x0:e.clientX,sl:s.scrollLeft,moved:false};try{el.setPointerCapture(e.pointerId)}catch{}},true);
  const zvEnd=e=>{const o=ZV[g.bx].o,zi=g.el.querySelector('.zi').getBoundingClientRect(),sr=g.s.getBoundingClientRect();
-   if(e.clientX<sr.left+14)g.s.scrollLeft-=12;else if(e.clientX>sr.right-14)g.s.scrollLeft+=12;
+   g.ev=e;const edge=e.clientX<sr.left+14?-1:e.clientX>sr.right-14?1:0;if(edge)g.s.scrollLeft+=edge*12;if(edge&&!g.ti)g.ti=setInterval(()=>{if(g?.t==='end'&&g.ti)zvEnd(g.ev)},40);else if(!edge&&g.ti){clearInterval(g.ti);g.ti=0}// hold at the edge to keep scrolling
    const fr=Math.max(0,Math.min(1,(e.clientX-zi.left)/zi.width)),gr=e.shiftKey?.25:1,qr=zvBeat(o,fr*(o.s1-o.s0));let q=Math.round(qr/gr)*gr;
    if(o.snaps){const ppx=zi.width/(o.s1-o.s0);let bd=14;for(const k of o.snaps()){const dpx=Math.abs(k-qr)*ppx;if(dpx<bd){bd=dpx;q=k}}}// the loop end and its repeats pull harder than the beat grid
    q=Math.max(o.min||1,Math.min(o.max,q));const ch=Math.abs(q-g.q)>1e-6;g.q=q;
@@ -858,7 +858,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    if(g.t==='end'){zvEnd(e);return}
    if(g.t==='pin'){if(pts.size<2)return;const [a,b]=[...pts.values()],sr=g.s.getBoundingClientRect();zvZoom(g.bx,g.z0*Math.abs(a-b)/g.d0,g.fr,(a+b)/2-sr.left);zvEat=true;return}
    const dx=e.clientX-g.x0;if(!g.moved&&Math.abs(dx)<5)return;g.moved=true;zvEat=true;g.s.scrollLeft=g.sl-dx;zvBar(g.el,ZV[g.bx])},true);
- const up=e=>{pts.delete(e.pointerId);if(!g)return;const h=g;if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
+ const up=e=>{pts.delete(e.pointerId);if(!g)return;const h=g;if(h.ti){clearInterval(h.ti);h.ti=0}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
    if(h.t==='end'){zvEat=true;const o=ZV[h.bx].o;if(Math.abs(h.q-o.end)>1e-6||lv)o.set(h.q);else zvSync(h.bx)}
    setTimeout(()=>zvEat=false,0)};
  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
@@ -1858,7 +1858,7 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
   else if(k==='len'){const b=sb[0],cur=clen(b)/4,max=(rbt(b)-boff(b))/4,full=rbt(b)/4;pPop.style.setProperty('--c',col(eb(b)));
     const pre=[...new Set([.5,1,2,4,8,16].filter(v=>v<max-1e-6).concat([max]))];
     h=`<h3>Length</h3><div class="pr"><button data-a="Lh" title="Half as long">×½</button><button data-a="Ld" title="Twice as long: loops it">×2</button></div><div class="pc">${pre.map(v=>`<button data-a="L${v}" class="${Math.abs(v-cur)<1e-6?'on':''}">${rx(v)}</button>`).join('')}</div><div class="pr"><button data-a="Lm">−</button><button data-a="Ltype" class="pv" title="Type a length in bars">${rx(cur)}<small>bars</small></button><button data-a="Lp">+</button></div>`+
-      (isCut(b)&&(b.cl||b.off||b.ph||b.reps%1)?`<button data-a="Lfull" class="pw">Full riff (${rx(full)} bar${full>1?'s':''})</button>`:'')}
+      `<button data-a="Lfull" class="pw" title="The whole recording, played once" ${b.cl||b.off||b.ph||b.reps!==1?'':'disabled'}>Reset (${rx(full)} bar${full>1?'s':''}, no loop)</button>`}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+rx(n):'mixed'}</span><button data-a="rp">+</button></div>`}
   pPop.innerHTML=h;const r=pPop._r,w=pPop.offsetWidth,ht=pPop.offsetHeight;pPop.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';pPop.style.top=(r.bottom+8+ht>innerHeight-8?Math.max(8,r.top-ht-8):r.bottom+8)+'px'}
@@ -1868,7 +1868,7 @@ pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.
   if(a[0]==='L'){const b=selBlocks()[0];if(!b)return;if(a==='Ltype'){pPop.hidden=true;return ask('Length','How many bars this riff plays before it repeats (up to '+rx((rbt(b)-boff(b))/4)+').',rx(clen(b)/4),v=>setLen(b,parseFloat(String(v).replace(',','.'))))}
     if(a==='Ld'){setClip(b,clen(b),b.reps*2);return pRender()}
     if(a==='Lh'){if(b.reps>=2-1e-6)setClip(b,clen(b),b.reps/2);else if(b.reps>1+1e-6)setClip(b,clen(b)*b.reps/2,1);else setClip(b,clen(b)/2,b.reps);return pRender()}
-    if(a==='Lfull'){push();delete b.cl;delete b.off;delete b.ph;b.reps=Math.max(1,Math.round(b.reps));all();save()}else setLen(b,a==='Lm'?clen(b)/4-1:a==='Lp'?clen(b)/4+1:+a.slice(1));return pRender()}
+    if(a==='Lfull'){push();delete b.cl;delete b.off;delete b.ph;b.reps=1;all();save()}else setLen(b,a==='Lm'?clen(b)/4-1:a==='Lp'?clen(b)/4+1:+a.slice(1));return pRender()}
   if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
   else if(a==='mprev'||a==='mnext')matchNb(a);
   else if(a==='src'){pPop.hidden=true;const b=selBlocks()[0],r=b&&riffs.get(b.key);if(r){const cut=isCut(b);ask('Source tempo',cut?'The tempo this cut clip was really recorded at. Only this clip changes.':'The tempo '+r.label+' was really recorded at. Fixes this riff everywhere it is used.',fmt(rsrc(b)),v=>{v=Math.round(parseFloat(v)*100)/100;cut?setSrcClip(b,v):setSrc(r.key,v,b)})}return}
