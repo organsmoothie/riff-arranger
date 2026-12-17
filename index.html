@@ -207,6 +207,7 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #keys{position:fixed;right:16px;top:16px;width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:16px;z-index:12;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #keys[hidden],#ctx[hidden],#mapDlg[hidden],#codeDlg[hidden],#askDlg[hidden]{display:none}
 #askDlg{position:fixed;left:50%;top:18%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:var(--p);border:1px solid var(--ln);border-top:3px solid var(--ac);border-radius:12px;padding:16px;z-index:12;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#askDlg.mid{top:50%;transform:translate(-50%,-50%)}
 .blk.mut{opacity:.38;filter:saturate(.3)}
 .blk .nt{font-style:italic;font-weight:500;opacity:.85}
 .tempo.sec{color:var(--ink);border-left-color:var(--or);cursor:pointer;font-weight:700}
@@ -1214,8 +1215,8 @@ function tempoReset(){if(!ms.size)return;push();selBlocks().forEach(b=>delete b.
 function tempoMatch(){const sb=selBlocks();if(sb.length<2)return;push();const t=eb(sb[0]);sb.forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()}
 function sectionSel(){const b=blocks.find(x=>x.id===firstSel());if(!b)return;const cs=curSec()||(b.sx||[]).find(x=>!x.so)&&{b:(b.sx||[]).find(x=>!x.so)};ask('Section name','Name where this section starts, like Intro, Verse or Breakdown. Leave empty to remove it.',cs?.b.sec||'',v=>{push();v=v.trim().slice(0,40);if(cs){if(v)cs.b.sec=v;else secDrop(cs.b)}else if(v){const x={sec:v};secPut(x,layout().L[blocks.indexOf(b)].bt);selSec=x}all();save()})}
 function selectSection(k){const s=secSpans()[k];if(!s)return;selSec=s.b;if(s.z>s.a){const c=blocks.slice(s.a,s.z);ms=new Set(c.map(b=>b.id));sel=c.at(-1).id;anchor=c[0].id}if(!playing)cursor=tAtBeat(s.s);all()}
-function confirmBox(title,help,ok,cb){const d=$('#askDlg');$('#askTour').hidden=true;$('#askAlt').hidden=true;$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').style.display='none';$('#askOk').textContent=ok;d.hidden=false;d._cb=()=>cb();setTimeout(()=>$('#askOk').focus(),0)}
-function ask(title,help,val,cb){const d=$('#askDlg');$('#askTour').hidden=true;$('#askAlt').hidden=true;$('#askIn').style.display='';$('#askOk').textContent='OK';$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').value=val;d.hidden=false;d._cb=cb;setTimeout(()=>{$('#askIn').focus();$('#askIn').select()},0)}
+function confirmBox(title,help,ok,cb){const d=$('#askDlg');d.classList.remove('mid');$('#askTour').hidden=true;$('#askAlt').hidden=true;$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').style.display='none';$('#askOk').textContent=ok;d.hidden=false;d._cb=()=>cb();setTimeout(()=>$('#askOk').focus(),0)}
+function ask(title,help,val,cb){const d=$('#askDlg');d.classList.remove('mid');$('#askTour').hidden=true;$('#askAlt').hidden=true;$('#askIn').style.display='';$('#askOk').textContent='OK';$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').value=val;d.hidden=false;d._cb=cb;setTimeout(()=>{$('#askIn').focus();$('#askIn').select()},0)}
 function startOf(id){const i=blocks.findIndex(b=>b.id===id);return i<0?0:layout().L[i].t}
 
 function wpick(arr,prev,f){
@@ -2716,7 +2717,7 @@ shStart();
 {const viaLink=/song=RIFF/.test(location.hash),had=real&&blocks.length>0;
  if(!viaLink){
   if(had){const nm=loadedId&&songs[loadedId]?.name||$('#songName').value.trim();
-    tourAfter=()=>{choiceBox('Welcome back','Keep working on '+(nm?'"'+nm+'"':'the track you had open')+', or start a new track? (Your saved songs stay in Songs either way.)','Keep going','New track',()=>{},()=>newTrack());$('#askTour').hidden=false};tourAfter()}
+    tourAfter=()=>{choiceBox('Welcome back','Keep working on '+(nm?'"'+nm+'"':'the track you had open')+', or start a new track? (Your saved songs stay in Songs either way.)','Keep going','New track',()=>{},()=>newTrack());$('#askDlg').classList.add('mid');$('#askTour').hidden=false};tourAfter()}
   else if(real)newTrack();
   else{let done=false;const go=()=>{if(done||![...riffs.values()].some(r=>!r.demo))return;done=true;if(!blocks.some(b=>!riffs.get(b.key)?.demo))newTrack()};
     const _g=gdAdd,_f=addFiles;gdAdd=async function(){const v=await _g.apply(this,arguments);try{go()}catch(e){}return v};addFiles=async function(){const v=await _f.apply(this,arguments);try{go()}catch(e){}return v}}
