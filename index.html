@@ -1921,7 +1921,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
-  {h:'Select a riff',t:tt('Click the first riff to select it. Right-click for more.','Tap the first riff to select it. ⋯ has more.'),el:[()=>blocks[0]?'.blk[data-id="'+blocks[0].id+'"]':'#tlScroll'],at:'right',prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
+  {h:'Select a riff',t:tt('Click the first riff to select it.','Tap the first riff to select it.'),el:[()=>blocks[0]?'.blk[data-id="'+blocks[0].id+'"]':'#tlScroll'],at:'right',prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
   {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Now press → for the next riff.','Locked. Now tap → for the next riff.'):ph===1?'Keep rolling. Heart the ones you like, and lock the one you want to use. Undo steps back.':tt('Play it, then roll the dice (S) to try others.','Play it, then roll the dice to try others.')},
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel [data-fav]':'#none',()=>dph(st.s)===1?'#undoB,#undo2':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}},
