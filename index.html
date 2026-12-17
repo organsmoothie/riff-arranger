@@ -202,6 +202,8 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #songList .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;color:var(--ink);font-size:14px;text-align:left}
 #songList .srow:hover{background:#1c1614}#songList .srow b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#songList .srow span{color:var(--mu);font-size:13px;white-space:nowrap}#songList .srow.cur b{color:var(--or);font-weight:600}
 #songList .song{margin:0}
+#songList .srow.wv{position:relative;min-height:52px;height:52px;overflow:hidden;isolation:isolate}#songList .srow.wv>svg{position:absolute;inset:5px 8px;width:calc(100% - 16px);height:calc(100% - 10px);z-index:-1;opacity:.5;pointer-events:none}#songList .srow.wv path{stroke-width:1.6px;vector-effect:non-scaling-stroke;fill:none}
+#songList .srow.wv b,#songList .srow.wv span{text-shadow:0 0 3px #0b0909,0 0 8px #0b0909,0 1px 2px #000}#songList .srow.wv b{font-family:Oswald,sans-serif;font-size:17px;font-weight:600;letter-spacing:.2px}#songList .srow.wv:hover>svg{opacity:.8}#songList .srow.cur>svg{opacity:.75}
 #songFolders{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;width:min(640px,100%)}
 #songFolders .sfd{min-height:30px;padding:0 12px;font-size:13px;border-radius:15px;background:none;color:var(--mu);border:1px solid var(--ln)}
 #songFolders .sfd span{color:var(--mu);font-size:12px;margin-left:2px}
@@ -1250,6 +1252,14 @@ function payload(name){
   return {name,by:me,at:Date.now(),fd:curFolder(),notes:songNotes,blocks:blocks.map(bdata),
     riffs:keys.map(k=>{const r=riffs.get(k);return{key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,...(r.tmap?{tmap:r.tmap}:{}),...(r.rec?{rec:r.rec}:{})}})};
 }
+// a saved song's whole timeline as one waveform, each riff in its tempo colour (for the song list rows), kept per song
+function songWave(id,s){const bs=s.blocks.filter(b=>riffs.has(b.key)).map((b,i)=>({...b,id:-1-i})),sig=(s.at||0)+'|'+bs.length+'|'+bs.filter(b=>peaks(riffs.get(b.key))).length,c=songWave.c||=new Map(),o=c.get(id);if(o&&o[0]===sig)return o[1];
+  const sv=blocks,N=200;let h='';blocks=bs;try{const {L,end}=layout();if(end>0){const P=new Map();
+    bs.forEach((b,i)=>{const r=riffs.get(b.key),pk=peaks(r),c=col(eb(b)),x0=Math.floor(L[i].t/end*N),x1=Math.max(x0+1,Math.ceil((L[i].t+L[i].len)/end*N)),D=r.buf?.duration||r.dur||rlen(r)||1,CL=clen(b),RB=per(b),o0=boff(b),ph=cph(b);let d=P.get(c)||'';
+      for(let x=x0;x<Math.min(N,x1);x++){const t=Math.min(L[i].len,Math.max(0,(x+.5)/N*end-L[i].t)),p=bBeat(b,t),q=(o0+((ph+p)%CL))%RB,v=pk?pk[Math.max(0,Math.min(pk.length-1,Math.floor(osec(b,q)/D*pk.length)))]:.08,hh=Math.max(.5,(b.muted?.3:1)*v*9);d+=`M${x+.5} ${(10-hh).toFixed(1)}v${(2*hh).toFixed(1)}`}
+      P.set(c,d)});
+    h=`<svg viewBox="0 0 ${N} 20" preserveAspectRatio="none" aria-hidden="true">${[...P].map(([c,d])=>`<path d="${d}" style="stroke:${c}"/>`).join('')}</svg>`}}catch(e){h=''}finally{blocks=sv}
+  c.set(id,[sig,h]);return h}
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
   tlH();if(!songShow.r){$('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen}$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
@@ -1257,7 +1267,7 @@ function renderSongs(){
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, move, duplicate or delete it, or drag it onto a folder.';
   const cf=curFolder(),inF=list.filter(x=>fdOf(x.s)===cf);
   $('#songFolders').innerHTML=folders().map(f=>{const n=list.filter(x=>fdOf(x.s)===f).length;return `<button class="sfd${f===cf?' on':''}" data-fd="${esc(f)}" title="Songs in ${esc(f)}'s folder. Drop a song here to move it">${esc(f)}${n?` <span>${n}</span>`:''}</button>`}).join('');
-  $('#songList').innerHTML=inF.length?inF.map(({id,s})=>`<button class="srow song${id===loadedId?' cur':''}" draggable="true" data-load="${esc(id)}"><b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
+  $('#songList').innerHTML=inF.length?inF.map(({id,s})=>`<button class="srow song wv${id===loadedId?' cur':''}" draggable="true" data-load="${esc(id)}">${songWave(id,s)}<b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
     :`<p class="small">${list.length?'No songs in '+esc(cf)+"'s folder yet. Songs you save now go here.":'No songs saved yet. Build an arrangement and press Save.'}</p>`;
 }
 function saveSong(named){
