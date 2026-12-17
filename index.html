@@ -1988,7 +1988,7 @@ const selClick=e=>{
   if(id==='tReset')tempoReset();
   if(id==='tMatch')tempoMatch();
   if(id==='tryUse')return audUse();if(id==='tryX')return audBack();
-  if(id==='bSwap'){opt.flt=true;setTab();qShow(true);$('#q').focus({preventScroll:true});return}
+  if(id==='bSwap'){opt.flt=true;setTab();qShow(true);if(!TOUCH())$('#q').focus({preventScroll:true});return}
   {const rk=e.target.closest('[data-rk]');if(rk){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;if(audOn(b)&&rk.dataset.rk===aud.o.key)return audBack();return audSet(b,rk.dataset.rk,x=>{delete x.bpm})}}
   if(id==='bRst')tempoReset();
   if(id==='bDup')dupSel();
