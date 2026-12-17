@@ -101,7 +101,7 @@ box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 #empty{position:absolute;top:56px;left:0;right:0;bottom:0;border:2px dashed #4a2320;background:rgba(7,5,5,.6);border-radius:8px;display:grid;place-items:center;color:var(--mu);text-align:center;padding:16px;pointer-events:none}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:24px max(16px,3vw) 40px;max-width:980px}
 .tabs{display:flex;gap:18px;margin-right:auto}.bh .tab,.bh .tab.on,.bh .tab:hover{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:700 24px/1.2 Oswald,sans-serif;color:var(--mu);opacity:.55;letter-spacing:.01em}.bh .tab:not(.on):hover{opacity:.85}.bh .tab.on{color:var(--ink);opacity:1;cursor:default}
-.bhc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bhc[hidden]{display:none}
+.bhc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bhc[hidden]{display:none}#bhR .tmode{order:0;margin:0;flex:1 1 0;display:inline-flex}#bhR .tmode button{width:100%;height:auto;min-height:40px}
 #bhR button{min-height:40px;width:44px;padding:0}#bhR .rp1{width:auto;min-width:52px;padding:0 10px;font-weight:700;font-variant-numeric:tabular-nums}#bhR button.on{color:var(--or);border-color:var(--or)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.loads{margin-left:0}}
 .grp{grid-column:1/-1;margin:8px 0 0;font:700 15px Oswald,sans-serif;color:var(--c);display:flex;gap:8px;align-items:center}
@@ -137,7 +137,7 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .rc.pv .wf path{opacity:.45}.rc.pv .wf path.hl{stroke:var(--or);opacity:1;stroke-width:1.1}
 .wf rect{fill:#0f0c0b;opacity:.7}
 .zv{position:relative;margin-bottom:4px}.zs{position:relative;overflow:hidden;border-radius:6px;background:#0f0c0b;touch-action:pan-y}.zi{position:relative;width:calc(var(--z,1)*100%)}
-.zv .wf{margin:0;border-radius:0;background:none}.zw path{fill:var(--c);stroke:none}.zw path.dash{fill:none;stroke:var(--mu);stroke-dasharray:3 3}.rc.pv .zw path{opacity:.45}.rc.pv .zw path.hl{fill:var(--or);stroke:none;opacity:1}.zw path.mk{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;opacity:1}.zw rect.zd{fill:#0b0909;opacity:.72}
+.zv .wf{margin:0;border-radius:0;background:none}.zw path{fill:var(--c);stroke:none}.zw path.dash{fill:none;stroke:var(--mu);stroke-dasharray:3 3}.rc.pv .zw path{opacity:.45}.rc.pv .zw path.hl{fill:var(--or);stroke:none;opacity:1}.zw path.mk{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;opacity:1}.zw path.lp{fill:color-mix(in srgb,var(--c) 30%,#0f0c0b);stroke:var(--c);stroke-width:1;vector-effect:non-scaling-stroke;stroke-opacity:.55}.rc.pv .zw path.lp{opacity:1}.zw rect.zd{fill:#0b0909;opacity:.72}
 .zr{position:relative;height:17px;border-top:1px solid var(--ln);cursor:pointer}.zr i{position:absolute;bottom:0;width:1px;height:4px;background:var(--ln)}.zr i.br{height:9px;background:#5a4c45}.zv.nb .zr i:not(.br){display:none}
 .zr b{position:absolute;top:1px;padding-left:3px;font:500 10px/1 Oswald,sans-serif;color:var(--mu);pointer-events:none}.zr b[hidden]{display:none}
 .ze{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--or);cursor:ew-resize;touch-action:none}.ze::before{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px}.ze i{position:absolute;bottom:0;left:-5px;width:12px;height:12px;background:var(--or);clip-path:polygon(0 100%,50% 0,100% 100%)}
@@ -797,21 +797,37 @@ const ZV={b:{id:null,z:1,c:.5},r:{id:null,z:1,c:.5}};let zvEat=false,zvDown=fals
 function peaksH(r){const B=r.buf;if(!B)return null;if(r._ph&&r._phb===B)return r._ph;const C=chans(B),L=B.length,n=Math.max(160,Math.min(6000,Math.round(B.duration*120))),st=L/n,out=new Float32Array(n);let mx=1e-6;
   for(let i=0;i<n;i++){let m=0;const a=Math.floor(i*st),z=Math.min(L,Math.floor((i+1)*st));for(let j=a;j<z;j+=2)for(const x of C){const v=Math.abs(x[j]);if(v>m)m=v}out[i]=m;if(m>mx)mx=m}
   for(let i=0;i<n;i++)out[i]/=mx;r._phb=B;return r._ph=out}
-function zview(bx,r,o){const S=ZV[bx];if(S.id!==o.id){S.id=o.id;S.z=1;S.c=.5}S.o=o;
-  const D=r.buf?.duration||r.dur||rlen(r),P=peaksH(r)||peaks(r),V=o.s1-o.s0,N=P?.length||0,X=q=>o.sec(q)/V*100,xe=X(o.end);
-  let svg;if(!N||!(V>0))svg=`<svg class="wf zw" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path class="dash" d="M0 12H160"/></svg>`;
-  else{const W=Math.max(16,Math.min(4000,Math.round(V/D*N))),T=[],B=[];
-    for(let i=0;i<W;i++){const t=o.s0+(i+.5)/W*V,v=t<D?P[Math.min(N-1,Math.floor(t/D*N))]:0,h=Math.max(.25,v*11.5),x=(i+.5).toFixed(1);T.push(`L${x} ${(12-h).toFixed(2)}`);B.push(`L${x} ${(12+h).toFixed(2)}`)}
-    const d='M0 12'+T.join('')+`L${W} 12`+B.reverse().join('')+'Z',ex=(W*xe/100).toFixed(2);
-    svg=`<svg class="wf zw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" data-w="${W}" data-v="${V}" aria-hidden="true"><path d="${d}"/>${o.hl?`<clipPath id="${o.hl}"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#${o.hl})" d="${d}"/>`:''}${(o.marks||[]).map(([s,c])=>`<path class="mk" d="M${(W*s/V).toFixed(2)} 0V24" stroke="${c}"/>`).join('')}<rect class="zd" x="${ex}" y="0" width="${Math.max(0,W-ex)}" height="24"/></svg>`}
+/* waveform for the zoom view: o.at(x) (view units) gives [audio seconds or -1, 0 = the clip, 1 = looped]; without it the view is the recording in seconds */
+function zvSvg(r,o,st){const D=r.buf?.duration||r.dur||rlen(r),P=peaksH(r)||peaks(r),V=o.s1-o.s0,N=P?.length||0;
+  if(!N||!(V>0))return `<svg class="wf zw" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path class="dash" d="M0 12H160"/></svg>`;
+  const span=o.at?(o.secV||V):V,W=Math.max(16,Math.min(4000,Math.round(span/D*N))),T=[[],[]],B=[[],[]],xe=W*o.sec(st?st.end:o.end)/V;let lp=false;
+  for(let i=0;i<W;i++){const x=(i+.5)/W*V;let t,c=0;if(o.at){[t,c]=o.at(x,st)}else t=o.s0+x;const v=t>=0&&t<D?P[Math.min(N-1,Math.floor(t/D*N))]:0,h=Math.max(.25,v*11.5),xs=(i+.5).toFixed(1);if(c)lp=true;
+    for(let k=0;k<2;k++){const hh=k===c?h:0;T[k].push(`L${xs} ${(12-hh).toFixed(2)}`);B[k].push(`L${xs} ${(12+hh).toFixed(2)}`)}}
+  const dd=k=>'M0 12'+T[k].join('')+`L${W} 12`+B[k].reverse().join('')+'Z',d=dd(0),ex=xe.toFixed(2);
+  return `<svg class="wf zw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" data-w="${W}" data-v="${V}" aria-hidden="true"><path d="${d}"/>${lp?`<path class="lp" d="${dd(1)}"/>`:''}${o.hl?`<clipPath id="${o.hl}"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#${o.hl})" d="${d}"/>`:''}${(o.marks||[]).map(([q,c])=>`<path class="mk" d="M${(W*q/V).toFixed(2)} 0V24" stroke="${c}"/>`).join('')}<rect class="zd" x="${ex}" y="0" width="${Math.max(0,W-ex)}" height="24"/></svg>`}
+function zview(bx,r,o){const S=ZV[bx];if(S.id!==o.id){S.id=o.id;S.z=1;S.c=.5}S.o=o;S.r=r;
+  const V=o.s1-o.s0,X=q=>o.sec(q)/V*100,xe=X(o.end),svg=zvSvg(r,o,o.st);
   let tk='';for(let q=0;q<=o.nq+1e-6;q++){const x=X(q);if(x>100.01)break;tk+=q%4?`<i style="left:${x}%"></i>`:`<i class="br" style="left:${x}%"></i><b data-n="${q/4}" style="left:${x}%">${q/4+1}</b>`}
   const tip=tapTxt('Drag the orange line or click the ruler to set the length (snaps to beats, Shift for 1/16). Ctrl+wheel zooms','Drag the orange line or tap the ruler to set the length. Pinch to zoom, swipe to scroll');
   return `<div class="zv" data-zv="${bx}" style="--z:${S.z}"><div class="zs"><div class="zi">${svg}<div class="zr" title="${tip}">${tk}</div><div class="ze" style="left:${xe}%" title="${tip}"><i></i></div></div><u class="zb"></u></div><div class="zc"><button data-zo="-1" aria-label="Zoom out" title="Zoom out">−</button><button data-zo="1" aria-label="Zoom in on the end" title="Zoom in on the end">+</button></div></div>`}
 function zvBrowse(r){const D=r.dur||r.buf?.duration||rlen(r),sec=q=>r.tmap?tsec(r.tmap,q):q*60/r.bpm,s1=Math.max(D,rlen(r))+30/r.bpm,beat=s=>r.tmap?tbeat(r.tmap,s):s*r.bpm/60,nq=beat(s1);
   return zview('b',r,{id:r.key,s0:0,s1,sec,nq,end:r.bars*4,max:Math.max(r.bars*4,Math.floor(beat(D)+.05)),hl:pv?.k===r.key?'pvc':'',lab:'#binList .rc.big [data-bars]',
     set:q=>{const k=r.key,full=fullBars(r,D);push();if(Math.abs(q/4-full)<1e-6)delete bfix[k];else bfix[k]=r4(q/4);all();save()}})}
-function zvRiffs(r,b){const o0=boff(b),max=rbt(b)-o0,nq=Math.max(max,rab(b)-o0),s0=osec(b,o0),c=tmfix[b.key];
-  return zview('r',r,{id:b.id,s0,s1:osec(b,o0+nq+.5),sec:q=>osec(b,o0+q)-s0,nq,end:clen(b),max,lab:'#bLen',marks:c?.length&&r.tmap&&!isCut(b)?c.map(([q,t])=>[tsec(r.tmap,q)-s0,col(t)]):[],set:q=>setLen(b,q/4)})}
+/* Riffs view: x is in beats from the clip start. The clip plays its audio, then loops (another colour). The end handle sets the riff's whole length:
+   inside the audio it trims; past the audio (or past the loop when it already loops) it repeats the loop. Snaps to the loop end and its repeats first. */
+let lv=false;// a Riffs handle drag already pushed its undo step
+function zvRiffs(r,b){const o0=boff(b),A=rbt(b)-o0,L0=clen(b),R0=b.reps,lp0=R0>1+1e-6,end=nbt(b),V=Math.max(8,Math.max(A,end)*2),c=tmfix[b.key];
+  const plan=q=>lp0?(q<=L0+1e-6?{cl:q,reps:1}:{cl:L0,reps:q/L0}):(q<=A+1e-6?{cl:q,reps:1}:{cl:A,reps:q/A});
+  const at=(x,st)=>{const cl=st.cl,lp=st.reps>1+1e-6;if(x<cl)return [osec(b,o0+x),0];if(!lp&&x<A)return [osec(b,o0+x),0];const L=lp?cl:A;return [osec(b,o0+x%L),1]};
+  const st0={cl:L0,reps:R0,end};
+  return zview('r',r,{id:b.id,s0:0,s1:V,sec:q=>q,nq:V,end,max:V,min:1,lab:'#bLen',at,st:st0,secV:osec(b,o0+Math.min(A,V))-osec(b,o0)+Math.max(0,V-A)*60/rsrc(b),
+    snaps:()=>{const L=lp0?L0:A,out=[A,L0];for(let k=L;k<=V+1e-6;k+=L)out.push(k);return out},
+    plan:q=>{const p=plan(q);p.end=q;return p},
+    marks:c?.length&&r.tmap&&!isCut(b)?c.map(([q,t])=>[q,col(t)]):[],
+    live:q=>{const p=plan(q);if(!lv){push();lv=true}clipApply(b,p.cl,p.reps);renderTL();if(playing&&sig()!==playing.sig)replan()},// the timeline follows the handle while dragging (one undo step)
+    set:q=>{const p=plan(q);if(lv){lv=false;clipApply(b,p.cl,p.reps);all();save()}else setClip(b,p.cl,p.reps)}})}
+function clipApply(b,cl,reps){const max=rbt(b)-boff(b);cl=Math.min(max,Math.max(1,r4(cl)));reps=r4(Math.max(.0625,reps));if(Math.abs(cl-max)<1e-6&&!b.off)delete b.cl;else b.cl=cl;delete b.ph;b.reps=reps}
+function setClip(b,cl,reps){const max=rbt(b)-boff(b);cl=Math.min(max,Math.max(1,r4(cl)));reps=r4(Math.max(.0625,reps));if(Math.abs(cl-clen(b))<1e-6&&Math.abs(reps-b.reps)<1e-6)return;push();clipApply(b,cl,reps);all();save()}
 function zvEl(bx){return document.querySelector(`.zv[data-zv="${bx}"]`)}
 function zvSync(bx){if(!bx){zvSync('b');zvSync('r');return}const el=zvEl(bx),S=ZV[bx];if(!el||!S.o)return;const s=el.querySelector('.zs'),cw=s.clientWidth;if(!cw)return;
   el.style.setProperty('--z',S.z);const w=cw*S.z;s.scrollLeft=S.c*w-cw/2;const o=S.o,pxB=w*o.sec(4)/(o.s1-o.s0)/4;
@@ -831,15 +847,19 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    zvDown=true;g={t:'pan',bx,el,s,x0:e.clientX,sl:s.scrollLeft,moved:false};try{el.setPointerCapture(e.pointerId)}catch{}},true);
  const zvEnd=e=>{const o=ZV[g.bx].o,zi=g.el.querySelector('.zi').getBoundingClientRect(),sr=g.s.getBoundingClientRect();
    if(e.clientX<sr.left+14)g.s.scrollLeft-=12;else if(e.clientX>sr.right-14)g.s.scrollLeft+=12;
-   const fr=Math.max(0,Math.min(1,(e.clientX-zi.left)/zi.width)),gr=e.shiftKey?.25:1;let q=Math.round(zvBeat(o,fr*(o.s1-o.s0))/gr)*gr;q=Math.max(o.min||1,Math.min(o.max,q));g.q=q;
-   const x=o.sec(q)/(o.s1-o.s0)*100;g.el.querySelector('.ze').style.left=x+'%';const d=g.el.querySelector('.zd');if(d){const W=+d.closest('svg').dataset.w;d.setAttribute('x',W*x/100);d.setAttribute('width',Math.max(0,W-W*x/100))}
+   const fr=Math.max(0,Math.min(1,(e.clientX-zi.left)/zi.width)),gr=e.shiftKey?.25:1,qr=zvBeat(o,fr*(o.s1-o.s0));let q=Math.round(qr/gr)*gr;
+   if(o.snaps){const ppx=zi.width/(o.s1-o.s0);let bd=14;for(const k of o.snaps()){const dpx=Math.abs(k-qr)*ppx;if(dpx<bd){bd=dpx;q=k}}}// the loop end and its repeats pull harder than the beat grid
+   q=Math.max(o.min||1,Math.min(o.max,q));const ch=Math.abs(q-g.q)>1e-6;g.q=q;
+   const x=o.sec(q)/(o.s1-o.s0)*100;g.el.querySelector('.ze').style.left=x+'%';
+   if(o.plan){if(ch){const sv=g.el.querySelector('svg.zw');if(sv)sv.outerHTML=zvSvg(ZV[g.bx].r,o,o.plan(q));o.live?.(q)}}
+   else{const d=g.el.querySelector('.zd');if(d){const W=+d.closest('svg').dataset.w;d.setAttribute('x',W*x/100);d.setAttribute('width',Math.max(0,W-W*x/100))}}
    const lb=document.querySelector(o.lab);if(lb)lb.textContent=rx(q/4)+' bar'+(q/4>1?'s':'');zvBar(g.el,ZV[g.bx])};
  document.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,e.clientX);if(!g)return;
    if(g.t==='end'){zvEnd(e);return}
    if(g.t==='pin'){if(pts.size<2)return;const [a,b]=[...pts.values()],sr=g.s.getBoundingClientRect();zvZoom(g.bx,g.z0*Math.abs(a-b)/g.d0,g.fr,(a+b)/2-sr.left);zvEat=true;return}
    const dx=e.clientX-g.x0;if(!g.moved&&Math.abs(dx)<5)return;g.moved=true;zvEat=true;g.s.scrollLeft=g.sl-dx;zvBar(g.el,ZV[g.bx])},true);
  const up=e=>{pts.delete(e.pointerId);if(!g)return;const h=g;if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
-   if(h.t==='end'){zvEat=true;const o=ZV[h.bx].o;if(Math.abs(h.q-o.end)>1e-6)o.set(h.q);else zvSync(h.bx)}
+   if(h.t==='end'){zvEat=true;const o=ZV[h.bx].o;if(Math.abs(h.q-o.end)>1e-6||lv)o.set(h.q);else zvSync(h.bx)}
    setTimeout(()=>zvEat=false,0)};
  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
  document.addEventListener('click',e=>{const el=e.target.closest?.('.zv');if(!el)return;const zb=e.target.closest('[data-zo]');
@@ -971,7 +991,7 @@ const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps
 function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
-function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true);zvSync()}
+function setTab(t){if(t!=='r'&&t!=='b')t='r';opt.tab=t;const r=t==='r';$('#tabR').classList.toggle('on',r);$('#tabB').classList.toggle('on',!r);$('#tabR').setAttribute('aria-selected',r);$('#tabB').setAttribute('aria-selected',!r);$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=r;if(r)$('#strip')&&($('#strip').hidden=true);tmDock();zvSync()}
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id)))aud=null;
   if(sel!=null&&sel!==renderSel.last){setTab('r');songsShut();if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
@@ -980,15 +1000,15 @@ function renderSel(){
   const tpo=(val)=>`<span id="tNum" role="button" tabindex="0" aria-haspopup="dialog" title="Change the tempo">${val}</span>`;
   const repsC=v=>`<button id="bRep" class="rp1" aria-haspopup="dialog" aria-label="Repeats ${v}" title="Repeats (+ / −)">${v}</button>`;
   const cs0=ms.size>1?curSec():null,sn=cs0&&secNb(cs0),w=cs0?'section':'riff';
-  const hdr=(lk,mu,one,n)=>`${repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}${cs0?' section':''}" title="${lk?'Locked: click to unlock':cs0?'Lock this section: its riffs stay put when you randomise':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Previous ${w}" title="Select the previous ${w} (←)" ${(cs0?sn.p:i>0)?'':'disabled'}><svg class="ic arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button><button id="bR" aria-label="Next ${w}" title="Select the next ${w} (→)" ${(cs0?sn.n:i>=0&&i<blocks.length-1)?'':'disabled'}><svg class="ic arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button><button id="bDel" aria-label="Remove${cs0?' section':''}" title="Remove${cs0?' this section and its riffs':''} (Delete)">${I('trash')}</button>`;
-  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);const ad=one&&audOn(b);return `<div class="ra"><button id="bPlay" class="${playing?'on':''}" aria-label="${playing?.pl!=null?'Looping this riff: press to play on':playing?'Stop':'Play this riff (loops)'}" title="${playing?.pl!=null?'Looping this riff. Press to carry on down the song':playing?'Stop':'Loop this riff'}" ${one||playing?'':'disabled'}>${I(playing?.pl!=null?'loop':playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('dup')}</button><button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff. Hold to go back to the original':'Randomise'}" title="${ad?'Try another (S). Undo steps back through the rolls; hold or right-click goes back to '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff (S). Keep rolling, then hold to go back':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Pick a riff in Browse" title="Pick a replacement in Browse"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
+  const hdr=(lk,mu,one,n)=>`${one?'':repsC(n)}<button id="bLock" class="${lk?'on':''}" aria-label="${lk?'Unlock':'Lock'}${cs0?' section':''}" title="${lk?'Locked: click to unlock':cs0?'Lock this section: its riffs stay put when you randomise':'Lock in place'} (L)">${I('lock')}</button><button id="bMute" class="${mu?'on':''}" aria-label="${mu?'Unmute':'Mute'}" title="${mu?'Muted: click to unmute':'Mute'} (M)">${I('mute')}</button><button id="bL" aria-label="Previous ${w}" title="Select the previous ${w} (←)" ${(cs0?sn.p:i>0)?'':'disabled'}><svg class="ic arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button><button id="bR" aria-label="Next ${w}" title="Select the next ${w} (→)" ${(cs0?sn.n:i>=0&&i<blocks.length-1)?'':'disabled'}><svg class="ic arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button><button id="bDel" aria-label="Remove${cs0?' section':''}" title="Remove${cs0?' this section and its riffs':''} (Delete)">${I('trash')}</button>`;
+  const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);tmDock();const ad=one&&audOn(b);return `<div class="ra"><button id="bPlay" class="${playing?'on':''}" aria-label="${playing?.pl!=null?'Looping this riff: press to play on':playing?'Stop':'Play this riff (loops)'}" title="${playing?.pl!=null?'Looping this riff. Press to carry on down the song':playing?'Stop':'Loop this riff'}" ${one||playing?'':'disabled'}>${I(playing?.pl!=null?'loop':playing?'stop':'play')}</button><button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('dup')}</button><button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff. Hold to go back to the original':'Randomise'}" title="${ad?'Try another (S). Undo steps back through the rolls; hold or right-click goes back to '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff (S). Keep rolling, then hold to go back':'Randomise these riffs'}">${I('dice')}</button><button class="sw" id="bSwap" aria-label="Pick a riff in Browse" title="Pick a replacement in Browse"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}">${cs0?`<button class="nav" data-smove="-1" aria-label="Move section earlier" title="Move this section before the previous one (Alt ←)" ${sn.p?'':'disabled'}>‹</button>`:`<button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button>`}<div class="rc big">${inner}<div id="noteSlot"></div></div>${cs0?`<button class="nav" data-smove="1" aria-label="Move section later" title="Move this section after the next one (Alt →)" ${sn.n?'':'disabled'}>›</button>`:`<button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button>`}</div>`;
   if(ms.size>1){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+riffs.get(x.key).bars*x.reps,0),cs=curSec(),same=sb.every(x=>eb(x)===eb(sb[0]));
     el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?`<span id="secName" class="secnm" role="button" tabindex="0" aria-haspopup="dialog" title="Rename this section">${esc(cs.b.sec)}</span>`:sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div><em>${bars} bars</em>${acts(lk,mu,false,cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+r:'×…')(sb[0].reps))}`)}
-  else if(!b){$('#bhR').innerHTML='';el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
+  else if(!b){$('#bhR').innerHTML='';tmDock();el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(clen(b)/4)} bars. Change the length">${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
+  el.innerHTML=box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(nbt(b)/4)} bars. Change the length">${rx(nbt(b)/4)} bar${nbt(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-6?' <span class="cutof">'+rx(clen(b)/4)+'-bar loop ×'+rx(b.reps)+'</span>':clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
   $('#noteSlot').appendChild(noteWrap);zvSync('r');
 }
 
@@ -1389,12 +1409,14 @@ function toggle(){
 $('#play').onclick=toggle;$('#play2').onclick=toggle;
 $('#undoB').onclick=$('#undo2').onclick=doUndo;$('#redoB').onclick=$('#redo2').onclick=doRedo;
 /* phones: Riffs / Browse is a sheet over the bottom; tap a tab or the handle (or swipe it) to open or close it */
+/* phones: the edit tool (Move/Cut/Select) sits first in the Riffs button row, where the repeat button was; with nothing selected (or in Browse) it goes back to the tab row */
+function tmDock(){const tm=tmDock.el||=$('#tmode'),bh=$('#pane .bh'),R=$('#bhR');if(!tm||!bh||!matchMedia(PHONE).matches)return;if(!R.hidden&&R.children.length){if(R.firstChild!==tm)R.prepend(tm)}else if(tm.parentNode!==bh)bh.insertBefore(tm,$('#undo2'))}
 const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px)';// the sheet layout
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
  const pm=matchMedia('(max-width:700px)'),mn=$('main'),tl=document.querySelector('section.tl');
  const place=()=>{const up=false;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
  const tlb=document.querySelector('.tlbar'),pw=$('#go').closest('.popw'),pwHome=pw.parentNode,tm=$('#tmode'),tmHome=tm.parentNode,tmNext=tm.nextSibling;
- const moveBits=()=>{if(mm.matches){if(pw.parentNode!==tlb)tlb.appendChild(pw);if(tm.parentNode!==bh)bh.insertBefore(tm,$('#undo2'))}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
+ const moveBits=()=>{if(mm.matches){if(pw.parentNode!==tlb)tlb.appendChild(pw);tmDock()}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
  const vars=()=>{place();moveBits();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px')};// same space below the tab row as above it, clear of the phone's home bar
  const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
  pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
@@ -1835,7 +1857,7 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
       (sb.length===1?`<button data-a="src" class="pw" title="The tempo this recording was really played at">${tmfix[sb[0].key]?'Starting tempo':'Source tempo'} ${fmt(rsrc(sb[0]))}</button>`+tmRows(sb[0]):'')+(sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
   else if(k==='len'){const b=sb[0],cur=clen(b)/4,max=(rbt(b)-boff(b))/4,full=rbt(b)/4;pPop.style.setProperty('--c',col(eb(b)));
     const pre=[...new Set([.5,1,2,4,8,16].filter(v=>v<max-1e-6).concat([max]))];
-    h=`<h3>Length</h3><div class="pc">${pre.map(v=>`<button data-a="L${v}" class="${Math.abs(v-cur)<1e-6?'on':''}">${rx(v)}</button>`).join('')}</div><div class="pr"><button data-a="Lm">−</button><button data-a="Ltype" class="pv" title="Type a length in bars">${rx(cur)}<small>bars</small></button><button data-a="Lp">+</button></div>`+
+    h=`<h3>Length</h3><div class="pr"><button data-a="Lh" title="Half as long">×½</button><button data-a="Ld" title="Twice as long: loops it">×2</button></div><div class="pc">${pre.map(v=>`<button data-a="L${v}" class="${Math.abs(v-cur)<1e-6?'on':''}">${rx(v)}</button>`).join('')}</div><div class="pr"><button data-a="Lm">−</button><button data-a="Ltype" class="pv" title="Type a length in bars">${rx(cur)}<small>bars</small></button><button data-a="Lp">+</button></div>`+
       (isCut(b)&&(b.cl||b.off||b.ph||b.reps%1)?`<button data-a="Lfull" class="pw">Full riff (${rx(full)} bar${full>1?'s':''})</button>`:'')}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+rx(n):'mixed'}</span><button data-a="rp">+</button></div>`}
@@ -1844,6 +1866,8 @@ pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.
   if(a[0]==='Q'){pPop.hidden=true;return tmAct(a)}
   if(a==='type'){pPop.hidden=true;return typeTempo()}
   if(a[0]==='L'){const b=selBlocks()[0];if(!b)return;if(a==='Ltype'){pPop.hidden=true;return ask('Length','How many bars this riff plays before it repeats (up to '+rx((rbt(b)-boff(b))/4)+').',rx(clen(b)/4),v=>setLen(b,parseFloat(String(v).replace(',','.'))))}
+    if(a==='Ld'){setClip(b,clen(b),b.reps*2);return pRender()}
+    if(a==='Lh'){if(b.reps>=2-1e-6)setClip(b,clen(b),b.reps/2);else if(b.reps>1+1e-6)setClip(b,clen(b)*b.reps/2,1);else setClip(b,clen(b)/2,b.reps);return pRender()}
     if(a==='Lfull'){push();delete b.cl;delete b.off;delete b.ph;b.reps=Math.max(1,Math.round(b.reps));all();save()}else setLen(b,a==='Lm'?clen(b)/4-1:a==='Lp'?clen(b)/4+1:+a.slice(1));return pRender()}
   if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
   else if(a==='mprev'||a==='mnext')matchNb(a);
