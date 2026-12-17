@@ -2091,7 +2091,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
  const R=()=>{needSel();setTab();if(isSheet())pn.classList.add('open')},B=()=>{if(ms.size){setSel(null);all()}opt.flt=true;setTab();if(isSheet())pn.classList.add('open')};
- const tt=tapTxt;const dph=s=>{if(!s)return 0;if(aud){s.rolled=true;s.k0??=aud.o.key}else if(s.rolled&&!s.used&&blocks.find(b=>b.id===sel)?.key!==s.k0)s.used=true;/* kept a new riff (Use ✓, Enter or another edit) */return blocks.find(b=>b.id===sel)?.locked?2:aud?1:s.used?3:s.rolled?1:0};/* dice step phase: 0 play+dice, 1 trying (undo, Use, ✕), 3 kept with Use ✓ (heart, lock), 2 locked (→) */
+ const tt=tapTxt,lst=()=>!$('#strip').hidden&&!!$('#strip .lrow');const dph=s=>{if(!s)return 0;if(aud){s.rolled=true;s.k0??=aud.o.key}else if(s.rolled&&!s.used&&blocks.find(b=>b.id===sel)?.key!==s.k0)s.used=true;/* kept a new riff (Use ✓, Enter or another edit) */return blocks.find(b=>b.id===sel)?.locked?2:aud?1:s.used?3:s.rolled?1:0};/* dice step phase: 0 play+dice, 1 trying (undo, Use, ✕), 3 kept with Use ✓ (heart, lock), 2 locked (→) */
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const P=[
  {name:'Your song',steps:[
@@ -2099,9 +2099,9 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Riffs',steps:[
   {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Press → for the next riff.','Locked. Tap → for the next riff.'):ph===3?'Heart riffs you like. Lock the one to keep.':ph===1?'Press ✕ or ✓ when ready.':tt('Play it, then roll the dice (S).','Play it, then roll the dice.')},
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===3?'#sel [data-fav]':'#none',()=>dph(st.s)===1?'#tryUse,#tryX':'#none',()=>dph(st.s)>=2?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}},
-  {h:'Pick from the list',t:'⇄ lists every riff. Pick one to try it here.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
+  {h:'Pick from the list',t:()=>lst()?'Pick a riff from the list to try it here.':'⇄ lists every riff.',el:[()=>lst()?'#strip':'#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#strip .lrow'}}]},
  {name:'Browse',steps:[
-  {h:'Find riffs',t:'With nothing selected, this box browses every riff. The filter button searches, and filters by tempo, player or playlist. The dice only pick from what it shows.',el:['#fltB','#bhB'],prep:B,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
+  {h:'Find riffs',t:()=>lst()?'Pick a riff from the list.':'With nothing selected, this box browses every riff. Search, or filter by tempo, player or playlist. The dice only pick from what it shows.',el:['#fltB','#bhB',()=>lst()?'#strip':'#none'],prep:B,done:{click:'#strip .lrow'}},
   {h:'Add one',t:tt('Use ‹ ›, heart favourites, + adds one at the playhead.','Swipe, heart favourites, + adds one at the playhead.'),el:['#deck .rc','#deck .nav','#deck [data-fav]','#binList [data-add]'],prep:B,done:{click:'#binList [data-add]'}}]},
  {name:'Play and save',steps:[
   {h:'The big dice',t:'Rolls a new song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
@@ -2128,7 +2128,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   const box=e=>{const r=e.getBoundingClientRect();return{x:Math.max(2,r.left-M),y:Math.max(2,r.top-M),r:Math.min(vw-2,r.right+M),b:Math.min(vh-2,r.bottom+M)}};
   const main=merge(st.el.flatMap(s=>qa(typeof s==='function'?s():s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),bx=st.box?[q(st.box)].filter(vis).map(e=>{const r=box(e);return{...r,x:r.x+M,y:r.y+M,r:r.r-M,b:r.b-M}}):[],rs=merge(main.concat(bx,pops.map(box))),ring=bx.length?main.filter(m=>m.x>=bx[0].x-M-1&&m.r<=bx[0].r+M+1&&m.y>=bx[0].y-M-1&&m.b<=bx[0].b+M+1):[];
   {/* in a lit box, the buttons that don't matter yet go dark; the ones for this step stay bright */const on=new Set(st.el.flatMap(x=>qa(typeof x==='function'?x():x)).filter(e=>!e.matches('.blk,.rc,#tabR,#none')));pn.classList.toggle('tdim',!!st.box);/* .ton also makes the step's buttons pulse */
-   document.querySelectorAll('.ton').forEach(e=>{if(!on.has(e))e.classList.remove('ton','tfl')});on.forEach(e=>{e.classList.add('ton');e.classList.toggle('tfl',!learned.has(tkey(e)))})}/* a button stops pulsing once you've used it */
+   document.querySelectorAll('.ton').forEach(e=>{if(!on.has(e))e.classList.remove('ton','tfl')});on.forEach(e=>{e.classList.add('ton');e.classList.toggle('tfl',!learned.has(tkey(e))&&!e.matches('#strip'))})}/* a button stops pulsing once you've used it */
   if(st.pi===1&&playing?.pl!=null&&sel!=null&&sel!==playing.pl&&ms.size===1&&blocks.some(b=>b.id===sel)){play.noCount=true;play(startOf(sel),null,sel)}/* moved to another riff while looping: loop that one */
   if(st.pi===1&&sel!=null&&sel!==st.ls){st.ls=sel;const e=q('.blk[data-id="'+sel+'"]'),sc=q('#tlScroll');/* the riff you're on slides to the far left, leaving the rest of the timeline for this card */
    if(e&&sc){const dx=e.getBoundingClientRect().left-sc.getBoundingClientRect().left-8;if(Math.abs(dx)>4)sc.scrollTo({left:Math.max(0,sc.scrollLeft+dx),behavior:'smooth'})}}
