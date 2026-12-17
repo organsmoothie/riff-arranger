@@ -144,6 +144,7 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .ze i,.zst i{position:absolute;bottom:0;right:-1px;width:20px;height:15px;background:var(--or);border-radius:5px 0 0 0;display:grid;place-items:center}.zst i{right:auto;left:0;background:var(--ink);border-radius:0 5px 0 0}.ze i::after,.zst i::after{content:"";width:8px;height:6px;border:solid #0b0909;border-width:2px 0;opacity:.55}
 .ze::after,.zst::after{content:"";position:absolute;bottom:0;height:15px;width:30px;right:-6px}.zst::after{right:auto;left:-6px}
 .zd0{position:absolute;top:0;left:0;height:96px;background:#0b0909;opacity:.72;pointer-events:none}.zd0[hidden]{display:none}
+.lenrow{display:flex;align-items:center;gap:2px;align-self:flex-start}.lrst{all:unset;cursor:pointer;color:var(--mu);width:26px;height:26px;display:inline-grid;place-items:center;border-radius:6px;vertical-align:middle}.lrst:hover{color:var(--ink);background:#221a17}.lrst .ic{width:15px;height:15px;margin:0;vertical-align:0}@media (hover:none){.lrst{width:36px;height:36px}}
 .zm{position:absolute;top:4px;z-index:3;width:150px;pointer-events:none;background:#0b0909;border:1px solid var(--ln);border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.6)}.zm[hidden]{display:none}
 .zm .zmw{position:relative;width:150px;height:46px;overflow:hidden}.zm .zmw>div{position:absolute;top:0;height:46px}.zm .zmw svg{width:100%;height:46px;display:block}.zm .zmw u{position:absolute;left:74px;top:0;bottom:0;width:2px;background:var(--or)}.zm.st .zmw u{background:var(--ink)}
 .zm b{display:block;padding:3px 8px 4px;font:600 13px/1 Oswald,sans-serif;color:var(--ink);text-align:center;white-space:nowrap}.zm.pill .zmw{display:none}.zm.pill{width:auto}.zm .zmw svg.wf{margin:0;height:46px!important;background:none;border-radius:0}
@@ -975,7 +976,7 @@ function renderBin(){
   if(r){
     const on=pv?.k===r.key||!!playing;
     h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
-    <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${zvBrowse(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add at the playhead" title="Add at the playhead">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button></div></div>
+    <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${zvBrowse(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><span class="lenrow"><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button>${r.key in bfix?`<button class="lrst" data-brst aria-label="Reset the length" title="Back to the recording's own length"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>`:''}</span><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add at the playhead" title="Add at the playhead">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
     hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===ck?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===ck}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
   }
@@ -1060,7 +1061,7 @@ function renderSel(){
   else if(!b){$('#bhR').innerHTML='';tmDock();el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=(audOn(b)?`<div class="trybar"><span>Trying <b>${esc(r.label)}</b> · was ${esc(riffs.get(aud.o.key)?.label||'')}</span><button id="tryX" aria-label="Put the original back" title="Put ${esc(riffs.get(aud.o.key)?.label||'the original')} back (Esc)">✕</button><button id="tryUse" title="Keep this riff (Enter)">${I('check')}Use</button></div>`:'')+box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(nbt(b)/4)} bars. Change the length">${rx(nbt(b)/4)} bar${nbt(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-6?' <span class="cutof">'+rx(clen(b)/4)+'-bar loop ×'+rx(b.reps)+'</span>':clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
+  el.innerHTML=(audOn(b)?`<div class="trybar"><span>Trying <b>${esc(r.label)}</b> · was ${esc(riffs.get(aud.o.key)?.label||'')}</span><button id="tryX" aria-label="Put the original back" title="Put ${esc(riffs.get(aud.o.key)?.label||'the original')} back (Esc)">✕</button><button id="tryUse" title="Keep this riff (Enter)">${I('check')}Use</button></div>`:'')+box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><span class="lenrow"><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(nbt(b)/4)} bars. Change the length">${rx(nbt(b)/4)} bar${nbt(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-6?' <span class="cutof">'+rx(clen(b)/4)+'-bar loop ×'+rx(b.reps)+'</span>':clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${b.cl||b.off||b.ph||b.reps!==1?`<button id="bRst" class="lrst" aria-label="Reset the length" title="Back to the whole recording, played once (${rx(rbt(b)/4)} bars)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>`:''}</span>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
   $('#noteSlot').appendChild(noteWrap);zvSync('r');
 }
 
@@ -1537,6 +1538,7 @@ $('#binList').addEventListener('click',e=>{
   if(e.target.closest('[data-add]'))return addRiff(k);
   if(e.target.closest('[data-swapin]'))return swapIn(k);
   if(e.target.closest('[data-bars]'))return barsAsk(k);
+  if(e.target.closest('[data-brst]')){push();delete bfix[k];all();save();return}
   if(playing&&e.target.closest('[data-pv]')){stop();return}
   if(e.detail>1)return;preview(k)});
 $('#strip').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(go){qShow(false);pickRiff(go.dataset.go)}});
@@ -1857,6 +1859,7 @@ const selClick=e=>{
   const id=e.target.closest('button')?.id;
   if(id==='rDn')reps(-1);
   if(id==='bLen')return pToggle('len',e.target.closest('button'));
+  if(id==='bRst'){const b=blocks.find(x=>x.id===sel);if(b){push();delete b.cl;delete b.off;delete b.ph;b.reps=1;all();save()}return}
   {const mx=e.target.closest('[data-mx]');if(mx)return matchNb(mx.dataset.mx)}
   if(id==='bRep')return pToggle('rep',e.target.closest('button'));
   if(e.target.closest('#tNum'))return pToggle('tpo',e.target.closest('#tNum'));
@@ -1914,7 +1917,7 @@ function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}co
   else if(k==='len'){const b=sb[0],cur=clen(b)/4,max=(rbt(b)-boff(b))/4,full=rbt(b)/4;pPop.style.setProperty('--c',col(eb(b)));
     const pre=[...new Set([.5,1,2,4,8,16].filter(v=>v<max-1e-6).concat([max]))];
     h=`<h3>Length</h3><div class="pr"><button data-a="Lh" title="Half as long">×½</button><button data-a="Ld" title="Twice as long: loops it">×2</button></div><div class="pc">${pre.map(v=>`<button data-a="L${v}" class="${Math.abs(v-cur)<1e-6?'on':''}">${rx(v)}</button>`).join('')}</div><div class="pr"><button data-a="Lm">−</button><button data-a="Ltype" class="pv" title="Type a length in bars">${rx(cur)}<small>bars</small></button><button data-a="Lp">+</button></div>`+
-      `<button data-a="Lfull" class="pw" title="Back to the whole recording, played once (${rx(full)} bar${full>1?'s':''}, no loop)" ${b.cl||b.off||b.ph||b.reps!==1?'':'disabled'}>Reset</button>`}
+      ''}
   else{const cs=ms.size>1&&curSec(),same=sb.every(x=>x.reps===sb[0].reps),n=cs?secRep(cs).n:same?sb[0].reps:0;pPop.style.setProperty('--c','var(--ink)');
     h=`<h3>${cs?'Repeat section':'Repeats'}</h3><div class="pc">${[1,2,3,4,5,6,7,8].map(i=>`<button data-a="r${i}" class="${i===n?'on':''}">×${i}</button>`).join('')}</div><div class="pr"><button data-a="rm">−</button><span class="pv">${n?'×'+rx(n):'mixed'}</span><button data-a="rp">+</button></div>`}
   pPop.innerHTML=h;const r=pPop._r,w=pPop.offsetWidth,ht=pPop.offsetHeight;pPop.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';pPop.style.top=(r.bottom+8+ht>innerHeight-8?Math.max(8,r.top-ht-8):r.bottom+8)+'px'}
