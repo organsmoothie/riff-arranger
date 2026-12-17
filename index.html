@@ -1737,6 +1737,7 @@ function blkMenu(id,mx,my){{
   if(one)it.push(['Swap for another riff','S',swap]);
   it.push([lk?'Unlock':'Lock'+(n?' all':''),'L',lockSel],[sb.every(b=>b.muted)?'Unmute':'Mute'+(n?' all':''),'M',muteSel],['Name section…','N',sectionSel],null,['Tempo change from here…','',()=>tempoFrom(blocks.findIndex(b=>b.id===id))],['Tempo +1','Shift ↑',()=>tempoSel(1)],['Tempo −1','Shift ↓',()=>tempoSel(-1)]);
   if(sb.some(b=>b.bpm))it.push(['Back to original tempo','',tempoReset]);
+  if(one&&riffs.get(sb[0].key)&&!riffs.get(sb[0].key).noBpm&&!isCn(sb[0].key))it.push(['Source tempo…','',()=>{const e=document.querySelector('.blk[data-id="'+sb[0].id+'"]')||$('#sel');pPop.hidden=true;pToggle('src',e)}]);
   if(sb.length>1)it.push(['Match tempo to first','',tempoMatch]);
   it.push(null);
   if(idx[0]>0)it.push(['Move left','Alt ←',()=>nudge(-1)]);
@@ -2030,9 +2031,9 @@ function tmAct(a){const b=selBlocks()[0],r=b&&riffs.get(b.key);if(!r)return;cons
 function pToggle(k,a){if(!pPop.hidden&&pPop._k===k){pPop.hidden=true;return}pPop._k=k;pPop._r=a.getBoundingClientRect();pPop.hidden=false;pRender()}
 function pRender(){if(pPop.hidden)return;if(!ms.size){pPop.hidden=true;return}const sb=selBlocks(),k=pPop._k;let h='';
   if(k==='tpo'){const same=sb.every(x=>eb(x)===eb(sb[0])),c=same?col(eb(sb[0])):'var(--ink)';pPop.style.setProperty('--c',c);
-    const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),pb=blocks[i0-1],nb=blocks[i1+1],m=(b,w,a)=>b?`<button data-a="${a}" class="tmx" style="--c:${col(eb(b))}" title="Match the ${w} riff">${fmt(eb(b))}</button>`:'';
-    h=`<h3>Tempo</h3><div class="pr">${m(pb,'previous','mprev')}<button data-a="t-10">−10</button><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button><button data-a="t10">+10</button>${m(nb,'next','mnext')}</div>`+
-      (sb.length===1?`<button data-a="src" class="pw" title="The tempo this recording was really played at">${tmfix[sb[0].key]?'Starting tempo':'Source tempo'} ${fmt(rsrc(sb[0]))}</button>`+tmRows(sb[0]):'')+(sb.some(x=>x.bpm)?`<button data-a="rst" class="pw">Back to recorded tempo${sb.length>1?'s':''}</button>`:'')+(!same?`<button data-a="match" class="pw">Match all to the first riff</button>`:'');}
+    h=`<h3>Tempo</h3><div class="pr"><button data-a="Th" title="Half the tempo">×½</button><button data-a="Td" title="Double the tempo">×2</button></div><div class="pr"><button data-a="t-1">−</button><button data-a="type" class="pv" title="Type a tempo">${same?fmt(eb(sb[0])):'mixed'}<small>bpm</small></button><button data-a="t1">+</button></div>`}
+  else if(k==='src'){const b=sb[0];pPop.style.setProperty('--c',col(eb(b)));
+    h=`<h3>Source tempo</h3><button data-a="src" class="pw" title="The tempo this recording was really played at">${tmfix[b.key]?'Starting tempo':'Source tempo'} ${fmt(rsrc(b))}</button>`+tmRows(b)}
   else if(k==='len'){const b=sb[0],cur=clen(b)/4,max=(rbt(b)-boff(b))/4,full=rbt(b)/4;pPop.style.setProperty('--c',col(eb(b)));
     h=`<h3>Length</h3><div class="pr"><button data-a="Lh" title="Half as long">×½</button><button data-a="Ld" title="Twice as long: loops it">×2</button></div><div class="pr"><button data-a="Lm">−</button><button data-a="Ltype" class="pv" title="Type a length in bars">${rx(cur)}<small>bars</small></button><button data-a="Lp">+</button></div>`+
       ''}
@@ -2046,7 +2047,8 @@ pPop.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.
     if(a==='Ld'){setClip(b,clen(b),b.reps*2);return pRender()}
     if(a==='Lh'){if(b.reps>=2-1e-6)setClip(b,clen(b),b.reps/2);else if(b.reps>1+1e-6)setClip(b,clen(b)*b.reps/2,1);else setClip(b,clen(b)/2,b.reps);return pRender()}
     if(a==='Lfull'){push();delete b.cl;delete b.off;delete b.ph;b.reps=1;all();save()}else setLen(b,a==='Lm'?clen(b)/4-1:a==='Lp'?clen(b)/4+1:+a.slice(1));return pRender()}
-  if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
+  if(a==='Th'||a==='Td'){const f=a==='Td'?2:.5;push();selBlocks().forEach(b=>{const r=riffs.get(b.key),nb=Math.round(Math.min(400,Math.max(20,eb(b)*f))*10)/10;if(Math.abs(nb-r.bpm)<.05)delete b.bpm;else b.bpm=nb});all();save()}
+  else if(a[0]==='t'&&a!=='type')tempoSel(+a.slice(1));
   else if(a==='mprev'||a==='mnext')matchNb(a);
   else if(a==='src'){pPop.hidden=true;const b=selBlocks()[0],r=b&&riffs.get(b.key);if(r){const cut=isCut(b);ask('Source tempo',cut?'The tempo this cut clip was really recorded at. Only this clip changes.':'The tempo '+r.label+' was really recorded at. Fixes this riff everywhere it is used.',fmt(rsrc(b)),v=>{v=Math.round(parseFloat(v)*100)/100;cut?setSrcClip(b,v):setSrc(r.key,v,b)})}return}
   else if(a==='rst')tempoReset();else if(a==='match')tempoMatch();
@@ -2149,7 +2151,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>lk()?'#none':'#sel [data-fav]','#bLock',()=>lk()?'#bR':'#none'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}}]},
  {name:'Build a song',steps:[
   {h:'The big dice',t:'Rolls a new song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
-  {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
+  {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
  const TABS={Shape:'#tabR',Roll:'#tabR',Keep:'#tabR'};/* light the tab name so it's clear which box you're in */
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:TABS[p.name]?'#pane':null,pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
