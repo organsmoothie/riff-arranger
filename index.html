@@ -72,7 +72,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #cut{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ink);pointer-events:none;z-index:7;display:none}#cut.on{border-left:2px solid var(--or);box-shadow:0 0 8px var(--or)}
 #edg{position:absolute;bottom:0;width:2px;margin-left:-2px;background:var(--or);box-shadow:0 0 10px var(--or);pointer-events:none;z-index:6;display:none}#edg.both{width:4px;margin-left:-3px;background:linear-gradient(90deg,var(--or) 0 1px,transparent 1px 3px,var(--or) 3px)}
 .tl{position:relative;overflow:hidden}
-#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}@media (hover:none) and (pointer:coarse){.blk .eg{display:none}}#edg.tch{width:8px!important;margin-left:-5px!important;border-radius:4px;background:var(--or);box-shadow:0 0 0 2px #0b0909,0 0 18px 5px var(--or)}#lane.trimming .blk:not(.trim){opacity:.45}#lane.trimming .blk.trim{box-shadow:0 0 0 2px var(--or),0 8px 18px rgba(0,0,0,.6);z-index:5}#tlScroll.held{overflow:hidden!important;touch-action:none!important}body.tl-held{overflow:hidden;touch-action:none}#tlScroll.held #lane{touch-action:none}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
+#lane{transform-origin:0 0}#lane.zooming{will-change:transform}#lane .blk>b,#lane .blk>span{transform-origin:0 0}#tlScroll{touch-action:pan-x pan-y}@media (pointer:coarse){.blk .eg{touch-action:pan-x pan-y}}@media (hover:none) and (pointer:coarse){.blk .eg{display:none}}#edg.tch{width:8px!important;margin-left:-5px!important;border-radius:4px;background:var(--or);box-shadow:0 0 0 2px #0b0909,0 0 18px 5px var(--or)}#lane.trimming .blk:not(.trim){opacity:.45}#lane.trimming .blk.trim{box-shadow:0 0 0 2px var(--or),0 8px 18px rgba(0,0,0,.6);z-index:5}#tlScroll.held{overflow:hidden!important;touch-action:none!important}body.tl-held{overflow:hidden;touch-action:none}#tlScroll.held #lane{touch-action:none}#lane{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.blk.held{transform:translateY(-4px) scale(1.04);box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 0 2px var(--ink);z-index:6;transition:transform .12s,box-shadow .12s}
 #tlGrip{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize;z-index:3;touch-action:none}
 #tlGrip::after{content:"";position:absolute;left:50%;bottom:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--ln);transition:background .15s,width .15s,margin .15s}
 main.up+.tl #tlGrip{top:0;bottom:auto}main.up+.tl #tlGrip::after{bottom:auto;top:3px}main.up+.tl #tlGrip:hover::after,main.up+.tl #tlGrip.on::after{top:0}
@@ -705,12 +705,15 @@ async function addFiles(list){
 
 /* ---------- rendering ---------- */
 const tw=(()=>{const c=document.createElement('canvas').getContext('2d');return t=>{c.font='700 13px Inter,sans-serif';return c.measureText(t).width+9}})();
-function renderTL(){
+/* lite: while zooming. The riffs aren't redrawn: the lane is stretched on the graphics card (scaleX from the pps it was drawn at), while the ruler and sections are redrawn sharp each frame. A full redraw follows when the zoom settles, or when the stretch gets big */
+function renderTL(lite){
+  const ln=$('#lane'),k=pps/(renderTL.pp||pps);if(lite&&(k<.6||k>1.6))lite=false;
+  if(lite){ln.classList.add('zooming');ln.style.transform=`scaleX(${k})`;for(const t of ln.querySelectorAll('.blk>b,.blk>span'))t.style.transform=`scaleX(${1/k})`}/* names and tempos keep their shape */else{renderTL.pp=pps;ln.style.transform='';ln.classList.remove('zooming')}
   const {L,end,endBeat}=layout();let h='',rh='',tLast=null;const tLabs=[];starts=[];
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
-    starts.push([x,w]);const wait=b.bpm&&r.buf&&!stretched(r,b.bpm,rsrc(b)),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
-    h+=`<div class="blk${audOn(b)?' trial':''}${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}${w>40?'<div class="eg l" data-eg="L" title="Drag to trim or extend the start"></div><div class="eg r" data-eg="R" title="Drag to trim or extend the end"></div>':''}</div>`;
+    starts.push([x,w]);if(!lite){const wait=b.bpm&&r.buf&&!stretched(r,b.bpm,rsrc(b)),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
+    h+=`<div class="blk${audOn(b)?' trial':''}${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}${w>40?'<div class="eg l" data-eg="L" title="Drag to trim or extend the start"></div><div class="eg r" data-eg="R" title="Drag to trim or extend the end"></div>':''}</div>`;}
     for(const [p,t] of tchanges(b)){if(t===tLast)continue;tLast=t;const full=fmt(t)+' bpm',short=fmt(t),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
       tLabs.push({i,x:x+bTime(b,p)*pps,c:col(t),full,short,wf,ws})}
   });
@@ -722,7 +725,7 @@ function renderTL(){
   let anc=0;L.forEach((x,i)=>{if(Math.abs(x.bt/4-Math.round(x.bt/4))<1e-6)anc=x.bt;if(x.t>pe+1e-9)seg(pe,pb,x.bt-pb,gapTempo(i),anc);{const b=blocks[i],ch=tchanges(b);ch.forEach(([a,t],j)=>{const z=j+1<ch.length?ch[j+1][0]:x.beats;seg(x.t+bTime(b,a),x.bt+a,z-a,t,anc)})}pe=x.t+x.len;pb=x.bt+x.beats});
   {const P=bns.filter(q=>q.pri),w=q=>8*String(q.n).length+10;let last=-1e9,lw=0;bns.sort((a,b)=>a.x-b.x).forEach(q=>{if(!q.pri&&P.some(p=>Math.abs(p.x-q.x)<Math.max(w(p),w(q),q.sp*.6)))return;if(q.x-last<lw)return;last=q.x;lw=w(q);rh+=`<div class="bn${q.pri?' cs':''}" style="left:${q.x}px">${q.n}</div>`})}
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
-  $('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
+  if(!lite)$('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=$('#undo2').disabled=!undo.length;$('#redoB').disabled=$('#redo2').disabled=!redo.length;
   $('#tlInner').style.width=(end*pps+160)+'px';
   $('#empty').style.display=blocks.length?'none':'grid';
@@ -1567,7 +1570,7 @@ $('#gridSel').onchange=e=>{opt.grid=+e.target.value;gFace();save()};
 $('#tpoNow').onclick=()=>{if(!blocks.length)return;const p=beatAt(playing?curPos():cursor);tempoFrom(p.i<0?blocks.length-1:p.i)};
 $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#dirIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('#zoom').oninput=e=>{pps=+e.target.value;opt.autoFit=false;$('#fit').classList.remove('on');renderTL();save()};
+$('#zoom').oninput=e=>{const sc=$('#tlScroll'),t=(sc.scrollLeft+sc.clientWidth/2)/pps;zoomTo(+e.target.value,sc.getBoundingClientRect().left+sc.clientWidth/2,t)};// keeps the middle of the view still
 /* the timeline fits the song by default and keeps fitting as it changes, until you zoom by hand; Fit turns it back on */
 const fitPps=()=>{const tot=songLen();return tot?Math.min(160,Math.max(6,($('#tlScroll').clientWidth-100)/tot)):pps};
 function autoZoom(){$('#fit').classList.toggle('on',opt.autoFit!==false);if(opt.autoFit===false)return;const np=fitPps();if(Math.abs(np-pps)>1e-6){pps=np;$('#zoom').value=pps;$('#tlScroll').scrollLeft=0}}
@@ -1802,7 +1805,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
  const lockScroll=on=>{sc.classList.toggle('held',on);document.body.classList.toggle('tl-held',on)};// while a riff is held the timeline only moves by the edge auto-scroll
  /* holding a riff's edge: that riff gets an orange outline, the others dim, and the edge becomes a thick glowing bar that follows the finger */
  const trimLook=()=>{if(!eg)return;edgeShow(eg);edg.classList.add('tch');lane.classList.add('trimming');const ids=eg.m==='both'?[blocks[eg.i]?.id,blocks[eg.i+1]?.id]:[blocks[eg.i]?.id];lane.querySelectorAll('.blk').forEach(x=>x.classList.toggle('trim',ids.includes(+x.dataset.id)))};
- const pickUp=()=>{const p=pend;pend=null;if(!p)return;held=true;lockScroll(true);buzz(18);
+ const pickUp=()=>{const p=pend;pend=null;if(!p)return;zoomFlush();held=true;lockScroll(true);buzz(18);
    if(p.h2){eg=edgeGrab(p.h2,p.ev);eg.sl0=sc.scrollLeft;eg.touch=true;try{lane.setPointerCapture(p.pid)}catch(_){}trimLook();const b=blocks[eg.m==='both'?eg.i+1:eg.i];if(b)tipAt(p.x,p.y,'Trim or loop · '+rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'));return}
    const id=p.id;if(!blocks.some(b=>b.id===id))return;if(!ms.has(id)){setSel(id);if(!playing)cursor=startOf(id);sheet.quiet=true;try{all()}finally{sheet.quiet=false}}// picking up a riff doesn't pop the Riffs sheet open
    const lay=layout().L,grp=ms.size>1?blocks.filter(b=>ms.has(b.id)):[blocks.find(b=>b.id===id)];
@@ -1839,7 +1842,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(e.clientX>r.right-z)v=Math.min(1,(e.clientX-(r.right-z))/z)*16;else if(e.clientX<r.left+z)v=-Math.min(1,((r.left+z)-e.clientX)/z)*16;
    if(v){const s0=sc.scrollLeft;sc.scrollLeft+=v;if(sc.scrollLeft!==s0){if(dg?.on)dgUpd();else if(eg?.on)egUpd(e);else if(mq?.on)mqUpd(e)}}asR=requestAnimationFrame(asTick)};
  const asGo=e=>{asE=e;if(!asR)asR=requestAnimationFrame(asTick)};
- lane.addEventListener('pointermove',e=>{if(pend&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>12)unpend();if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
+ lane.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse')zoomFlush();if(pend&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)>12)unpend();if(pinchOn){if(dg||eg||mq){if(dg)dg.els.forEach(o=>o.el?.classList.remove('mv'));dg=eg=mq=null;moved=true;ins.style.display='none';dupB.style.display='none';mqEl.style.display='none';edgeShow(null);tipAt();all()}return}
    if(eg){if(!eg.on&&Math.abs(e.clientX-eg.cx)>=3)lane.classList.add('drg');egUpd(e);if(eg.touch)trimLook();if(eg.on)asGo(e);return}
    if(mq){if(!mq.on){if(Math.hypot(e.clientX-mq.cx,e.clientY-mq.y)<5)return;mq.on=true;try{lane.setPointerCapture(mq.pid)}catch(_){}}mqUpd(e);asGo(e);return}
    if(!dg){const ge=e.target.closest?.('.eg');edgeShow(e.buttons||e.altKey?null:ge?{m:ge.dataset.eg,i:blocks.findIndex(b=>b.id===+ge.parentNode.dataset.id)}:edgeAt(e));return}const dx=e.clientX-dg.x;if(!dg.on&&!dg.touch&&Math.abs(dx)<5)return;
@@ -2231,8 +2234,9 @@ document.addEventListener('pointerdown',e=>{if(kbCap&&!e.target.closest('#kbList
 /* zoom: redraw at the new zoom on the next frame, so the timeline stays sharp while it zooms (wheel, trackpad pinch, touch pinch) */
 const zm={np:0,ax:0,t:0,raf:0};
 function zoomTo(np,ax,t){zm.np=Math.min(160,Math.max(6,np));zm.ax=ax;zm.t=t;if(!zm.raf)zm.raf=requestAnimationFrame(zoomNow)}
-function zoomNow(){zm.raf=0;if(Math.abs(zm.np-pps)<1e-3)return;pps=zm.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();
-  const sc=$('#tlScroll');sc.scrollLeft+=zm.t*pps-(zm.ax-inner.getBoundingClientRect().left);clearTimeout(save.z);save.z=setTimeout(save,300)}
+function zoomFlush(){if(renderTL.pp!==pps){clearTimeout(zm.full);renderTL()}}// a riff is about to be grabbed: redraw it at the real zoom first
+function zoomNow(){zm.raf=0;if(Math.abs(zm.np-pps)<1e-3)return;const sc=$('#tlScroll'),il=inner.getBoundingClientRect().left,sl=sc.scrollLeft;/* read before changing anything, so the page lays out once per frame */pps=zm.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL(true);clearTimeout(zm.full);zm.full=setTimeout(()=>renderTL(),200);
+  sc.scrollLeft=sl+zm.t*pps-(zm.ax-il);clearTimeout(save.z);save.z=setTimeout(save,300)}
 /* touch: two fingers pinch to zoom the timeline around them, and pan it. Redrawing swaps the riff the finger is on for a new one, so the gesture also listens on the touched elements themselves (touches stay with them). */
 {const sc=$('#tlScroll');let pz=null,tg=[];const seen=new WeakSet();
  const mid=t=>({x:(t[0].clientX+t[1].clientX)/2,d:Math.max(20,Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY))});
