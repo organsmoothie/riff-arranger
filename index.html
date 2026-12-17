@@ -374,9 +374,9 @@ button.lcd{cursor:pointer;min-width:64px}
 #whoSel{max-width:90px}
 .tpw{position:relative;display:inline-flex}
 #tpoBtn{gap:8px;padding:0 10px 0 10px;border-left:4px solid var(--c);white-space:nowrap}
-#tpoBtn b{font-weight:600}#tpoBtn span{color:var(--c);font-size:13px;font-weight:600}
+#tpoBtn b{font-weight:600;display:inline-flex;align-items:center}#tpoBtn .ic{width:20px;height:20px}#tpoBtn span{color:var(--c);font-size:13px;font-weight:600}
 #tpoBtn .car{width:0;height:0;border:4px solid transparent;border-top:5px solid var(--mu);margin-top:4px}
-#tpoPop{position:absolute;top:calc(100% + 6px);right:0;z-index:14;display:flex;flex-wrap:wrap;gap:6px;width:min(440px,86vw);padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#tpoPop{position:absolute;top:calc(100% + 6px);right:0;z-index:14;display:flex;flex-wrap:wrap;gap:6px;width:min(440px,calc(100vw - 16px));box-sizing:border-box;padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 #tpoPop[hidden]{display:none}
 #tip{position:fixed;z-index:14;pointer-events:none;background:var(--ink);color:#0b0909;font:600 12px/1.3 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:5px;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
@@ -894,7 +894,7 @@ function renderBin(){
    const ks=[...cnt.keys()].sort((a,b)=>(a==='x')-(b==='x')||a-b);
    const lb=k=>k==='all'?'All tempos':k==='x'?'No bpm':k+'–'+(+k+9),cc=k=>k==='all'?'var(--ink)':k==='x'?'var(--mu)':col(+k+5);
    $('#tpoPop').innerHTML=['all',...ks].map(k=>`<button class="pip${k===bf.t?' cur':''}" data-tk="${k}" role="option" aria-selected="${k===bf.t}" style="--c:${cc(k)}"><b>${lb(k)}</b><span>${k==='all'?n:cnt.get(k)}</span></button>`).join('');
-   const tb0=$('#tpoBtn');tb0.style.setProperty('--c',cc(bf.t));tb0.innerHTML=`<b>${bf.t==='all'?'Tempo':lb(bf.t)}${bf.t==='all'||bf.t==='x'?'':' bpm'}</b>${bf.t==='all'?'':`<span>${cnt.get(bf.t)}</span>`}<i class="car" aria-hidden="true"></i>`}
+   const tb0=$('#tpoBtn');tb0.style.setProperty('--c',cc(bf.t));tb0.setAttribute('aria-label',bf.t==='all'?'Tempo: all':lb(bf.t)+' bpm');tb0.innerHTML=`<b>${bf.t==='all'?I('metro'):lb(bf.t)}${bf.t==='all'||bf.t==='x'?'':' bpm'}</b>${bf.t==='all'?'':`<span>${cnt.get(bf.t)}</span>`}<i class="car" aria-hidden="true"></i>`}
   {const w=$('#whoSel');if(w&&w.value!==(opt.who||'all'))w.value=opt.who||'all'}
   const use={};blocks.forEach(b=>use[b.key]=(use[b.key]||0)+1);
   const q=bf.q.trim().toLowerCase();
@@ -1493,7 +1493,7 @@ $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf
   openCtx(r.left,r.bottom+4,it)};
 document.addEventListener('click',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();toggleLike(h.dataset.fav)},true);
 document.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();favMenu(e,h.dataset.fav)},true);
-const tpoShow=o=>{$('#tpoPop').hidden=!o;$('#tpoBtn').setAttribute('aria-expanded',o)};
+const tpoShow=o=>{const pp=$('#tpoPop');pp.hidden=!o;$('#tpoBtn').setAttribute('aria-expanded',o);if(o){pp.style.right='0';const r=pp.getBoundingClientRect();if(r.left<8)pp.style.right=(r.left-8)+'px'}};// keep the popup on screen
 $('#tpoBtn').onclick=e=>{e.stopPropagation();tpoShow($('#tpoPop').hidden)};
 $('#tpoPop').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;bf.t=b.dataset.tk;tpoShow(false);renderBin()});
 document.addEventListener('pointerdown',e=>{if(!$('#tpoPop').hidden&&!e.target.closest('.tpw'))tpoShow(false)});
