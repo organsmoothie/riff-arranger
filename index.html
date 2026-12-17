@@ -2090,7 +2090,7 @@ $('#saveSong').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.c
 $('#songName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveSong()}});
 $('#songList').addEventListener('contextmenu',e=>{
   const row=e.target.closest('.song');if(!row)return;e.preventDefault();const id=row.dataset.load??row.querySelector('[data-load]').dataset.load,s=songs[id];if(!s)return;
-  const it=[['Load','',()=>{loadSong(s,id);renderSongs()}],['Share','',()=>shareSong(s.name,s)],
+  const it=[['Load','',()=>{loadSong(s,id);songShow(false);save();renderSongs()}],['Share','',()=>shareSong(s.name,s)],
     ['Rename…','',()=>ask('Rename song','A new name for "'+s.name+'".',s.name,v=>{v=v.trim().slice(0,60);if(!v)return;s.name=v;if(loadedId===id)$('#songName').value=v;save();renderSongs()})],
     ['Duplicate','',()=>{const nid2='l'+Date.now().toString(36);songs[nid2]={...JSON.parse(JSON.stringify(s)),name:s.name+' copy',at:Date.now()};save();renderSongs();toast('Saved "'+s.name+' copy"')}],
     null,...folders().filter(f=>f!==fdOf(s)).map(f=>['Move to '+f,'',()=>moveSong(id,f)]),
@@ -2104,7 +2104,7 @@ $('#songFolders').addEventListener('drop',e=>{const b=e.target.closest('[data-fd
 $('#songList').addEventListener('click',e=>{
   const bt=e.target.closest('button');if(!bt)return;
   const l=bt.dataset.load,d=bt.dataset.del;
-  if(l!=null){const s=songs[l];if(s)loadSong(s,l);delArm=null;renderSongs()}
+  if(l!=null){const s=songs[l];if(s){loadSong(s,l);songShow(false);save()}delArm=null;renderSongs()}
   if(d!=null){
     if(delArm!==d){delArm=d;renderSongs();setTimeout(()=>{if(delArm===d){delArm=null;renderSongs()}},4000);return}
     delArm=null;if(loadedId===d)loadedId=null;delete songs[d];save();renderSongs();
