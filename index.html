@@ -846,7 +846,7 @@ function wave(r){
 }
 /* zoom view: the big Browse and Riffs cards show the recording with a bar ruler under it. Zoom with − + (+ zooms on the end), Ctrl+wheel or pinch;
    drag the waveform (when zoomed) or wheel sideways to scroll; drag the orange end handle, or click the ruler, to set the length (beat grid, Shift = 1/16) */
-const ZV={b:{id:null,z:1,c:.5},r:{id:null,z:1,c:.5}};let zvEat=false,zvDown=false;
+const ZV={b:{id:null,z:1,c:.5},r:{id:null,z:1,c:.5}};let zvEat=false,zvDown=false,zvHeld=false,zvStale=false;// zvHeld: a mini timeline handle is being dragged, so the boxes hold still (a re-render mid-drag made the handle run away)
 function peaksH(r){const B=r.buf;if(!B)return null;if(r._ph&&r._phb===B)return r._ph;const C=chans(B),L=B.length,n=Math.max(160,Math.min(6000,Math.round(B.duration*120))),st=L/n,out=new Float32Array(n);let mx=1e-6;
   for(let i=0;i<n;i++){let m=0;const a=Math.floor(i*st),z=Math.min(L,Math.floor((i+1)*st));for(let j=a;j<z;j+=2)for(const x of C){const v=Math.abs(x[j]);if(v>m)m=v}out[i]=m;if(m>mx)mx=m}
   for(let i=0;i<n;i++)out[i]/=mx;r._phb=B;return r._ph=out}
@@ -912,8 +912,8 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
     const hs=e.target.closest('.zst')&&S.o.trim?'.zst':e.target.closest('.ze')?'.ze':null;
     if(hs){e.preventDefault();e.stopPropagation();zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');
      g={t:'arm',bx,el,s,x0:e.clientX,y0:e.clientY,ev:e,tb,want:hs==='.zst'?'start':'end',touch:e.pointerType!=='mouse'};
-     g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');if(playing)stop();stopPv();buzz(15);
-       if(a.want==='start'){g={t:'start',bx,el,s,d:0,touch:a.touch,tb:a.tb};zvStart(ev)}else{g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:a.touch,tb:a.tb};zvEnd(ev)}},350);return}}
+     g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');zvHeld=true;if(playing)stop();stopPv();buzz(15);
+       if(!el.isConnected){g=null;zvDown=false;zvHeld=false;renderBin();renderSel();return}if(a.want==='start'){g={t:'start',bx,el,s,d:0,touch:a.touch,tb:a.tb};zvStart(ev)}else{g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:a.touch,tb:a.tb};zvEnd(ev)}},350);return}}
    if(pts.size===2){const [a,b]=[...pts.values()];zvDown=true;g={t:'pin',bx,el,s,d0:Math.abs(a-b)||1,z0:S.z,mid:(a+b)/2,fr:(s.scrollLeft+(a+b)/2-s.getBoundingClientRect().left)/s.scrollWidth};return}
    if(S.z<=1.001&&!S.o.tap){g=null;return}
    zvDown=true;g={t:'pan',bx,el,s,x0:e.clientX,sl:s.scrollLeft,moved:false};try{el.setPointerCapture(e.pointerId)}catch{}},true);
@@ -934,7 +934,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    zvBub(zi.left+zi.width*x/100,'Start '+(d>0?'+':'')+rx(d)+' beat'+(Math.abs(d)===1?'':'s'),1)};
  const zvEnd=e=>{const o=ZV[g.bx].o,zi=g.el.querySelector('.zi').getBoundingClientRect(),sr=g.s.getBoundingClientRect();
    g.ev=e;const edge=e.clientX<sr.left+14?-1:e.clientX>sr.right-14?1:0,atEnd=g.s.scrollLeft>=g.s.scrollWidth-g.s.clientWidth-1;
-   if(edge&&!g.ti)g.ti=setInterval(()=>{if(g?.t==='end'&&g.ti)zvEnd(g.ev)},40);else if(!edge&&g.ti){clearInterval(g.ti);g.ti=0}
+   if(edge&&!g.ti)g.ti=setInterval(()=>{if(g?.t==='end'&&g.ti&&g.el.isConnected)zvEnd(g.ev)},40);else if(!edge&&g.ti){clearInterval(g.ti);g.ti=0}
    if(edge===1&&atEnd&&o.grow){zvGrow(e);return}if(edge)g.s.scrollLeft+=edge*12;// hold at the edge to keep scrolling
    const fr=Math.max(0,Math.min(1,(e.clientX-zi.left)/zi.width)),gr=e.shiftKey?.25:1,qr=zvBeat(o,fr*(o.s1-o.s0));let q=Math.round(qr/gr)*gr;
    if(o.snaps){const ppx=zi.width/(o.s1-o.s0);let bd=14;for(const k of o.snaps()){const dpx=Math.abs(k-qr)*ppx;if(dpx<bd){bd=dpx;q=k}}}// the loop end and its repeats pull harder than the beat grid
@@ -945,6 +945,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    const lb=document.querySelector(o.lab);if(lb)lb.textContent=rx(q/4)+' bar'+(q/4>1?'s':'');zvBar(g.el,ZV[g.bx]);zvBub(zi.left+zi.width*x/100,zvTxt(o,q))};
  document.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,e.clientX);if(!g)return;
    if(g.t==='arm'){g.ev=e;if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>8){clearTimeout(g.tm);g.tb?.classList.remove('hold');g=null;zvDown=false;if(!up.hint){up.hint=1;toast('Hold the tab, then drag to resize')}}return}
+   if((g.t==='end'||g.t==='start')&&!g.el.isConnected){up(e);return}
    if(g.t==='end'){zvEnd(e);return}
    if(g.t==='start'){zvStart(e);return}
    if(g.t==='pin'){if(pts.size<2)return;const [a,b]=[...pts.values()],sr=g.s.getBoundingClientRect();zvZoom(g.bx,g.z0*Math.abs(a-b)/g.d0,g.fr,(a+b)/2-sr.left);zvEat=true;return}
@@ -954,7 +955,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
      if(L&&L.bx===zvDn.bx&&now-L.t<330&&Math.abs(e.clientX-L.x)<30){zvLast=null;zvDbl=now;zvEat=true;if(g?.t==='pan')g.moved=true;// double-tap: zoom in there, or back to fit
        const bx=zvDn.bx,S=ZV[bx],el=zvEl(bx),sc=el?.querySelector('.zs');if(sc){const sr=sc.getBoundingClientRect(),px=e.clientX-sr.left;if(S.z>1.05)zvZoom(bx,1,.5,sr.width/2);else zvZoom(bx,4,(sc.scrollLeft+px)/sc.scrollWidth,px)}}
      else zvLast={bx:zvDn.bx,t:now,x:e.clientX}}
-   zvDn=null;if(!g)return;const h=g;if(h.t==='arm'){clearTimeout(h.tm);h.tb?.classList.remove('hold');g=null;zvDown=false;zvEat=true;return}h.tb?.classList.remove('armed');if(h.ti){clearInterval(h.ti);h.ti=0}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
+   zvDn=null;if(!g)return;const h=g;if(h.t==='arm'){clearTimeout(h.tm);h.tb?.classList.remove('hold');g=null;zvDown=false;zvEat=true;return}h.tb?.classList.remove('armed');if(h.ti){clearInterval(h.ti);h.ti=0}if(zvHeld){zvHeld=false;if(zvStale){zvStale=false;requestAnimationFrame(()=>{if(!zvHeld){renderBin();renderSel()}})}}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
    if(h.t==='pan'&&!h.moved&&ZV[h.bx].o.tap){const o=ZV[h.bx].o,zi=h.el.querySelector('.zi').getBoundingClientRect();zvEat=true;o.tap(Math.max(0,(e.clientX-zi.left)/zi.width)*(o.s1-o.s0))}
    const zm=h.el.querySelector('.zm');if(zm)zm.hidden=true;
    if(h.t==='start'){zvEat=true;ZV[h.bx].o.trim.set(h.d)}
@@ -1007,7 +1008,7 @@ const fAct=()=>!!(bf.q.trim()||bf.t!=='all'||bf.list!=='all'||(opt.who||'all')!=
 function pickRiff(k){if(!riffs.has(k))return;if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b)return audSet(b,k,freshClip)}if(ms.size)return swapIn(k);goRiff(k)}
 function goRiff(k){bk=k;if((pv||pvWant)&&(pv?.k??pvWant)!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
 let pv=null,pvWant=null;
-function renderBin(){
+function renderBin(){if(zvHeld){zvStale=true;return}
   {// Browse replaces whatever is selected on the timeline; a new selection opens Browse on that riff
    const ids=ms.size?blocks.filter(b=>ms.has(b.id)).map(b=>b.id):null,rk=ids?ids.join():'';if(rk!==renderBin.rk){renderBin.rk=rk;if(ids)bk=blocks.find(b=>b.id===ids[0]).key}rpl=null}
   const G=tempoGroups(),gi=new Map();G.forEach(g=>g.keys.forEach(k=>gi.set(k,g)));
@@ -1154,7 +1155,7 @@ function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
 function setTab(){const r=ms.size>0,f=!!opt.flt;opt.tab=r?'r':'b';const t=$('#tabR');t.textContent=r&&!f?(secOn()?'Section':'Riffs'):'Browse';/* the search row open = browsing, even with a riff selected */$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=!f;$('#pane').classList.toggle('flt',f);const fb=$('#fltB');fb.setAttribute('aria-expanded',f);if(!f)qShow(false);tmDock();zvSync()}// one box: the selected riff (Riffs), or every riff when nothing is selected (Browse)
-function renderSel(){
+function renderSel(){if(zvHeld){zvStale=true;return}
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id))){audRevert();return all()}
   setTab();if(sel!=null&&sel!==renderSel.last){songsShut();if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
   if(document.activeElement?.id==='selNote')return;
