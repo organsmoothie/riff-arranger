@@ -1074,15 +1074,37 @@ function edFill(r){const e=r.ed,o=riffs.get(e.k);if(!o)return;const b0=e.a*r.bpm
     for(let i=0;i<160;i++){const j0=Math.floor(i0+(i1-i0)*i/160),j1=Math.max(j0+1,Math.floor(i0+(i1-i0)*(i+1)/160));let m=0;for(let j=j0;j<j1&&j<pk.length;j++)m=Math.max(m,pk[j]);out.push(m);mx=Math.max(mx,m)}r.peaks=out.map(v=>v/mx)}}}
 function edMake(k){let r=riffs.get(k);if(r)return r;const e=edParse(k);if(!e||!riffs.has(e.k))return null;const o=riffs.get(e.k),d=e.z-e.a;
   r={key:k,file:o.file,label:o.label,num:o.num,bpm:e.bpm,bars:Math.max(.25,Math.round(d*e.bpm/60)/4),noBpm:false,note:'',buf:null,...(o.demo?{demo:true}:{}),...edBits(k)};edFill(r);riffs.set(k,r);return r}
-function edSync(){for(const k of [...favs.liked,...favs.lists.flatMap(l=>l.keys)])if(k.startsWith('ed:')&&!riffs.has(k))edMake(k);
+function edSync(){const fk=[...favs.liked,...favs.lists.flatMap(l=>l.keys)];for(const k of fk)if(k.startsWith('ed:')&&!riffs.has(k))edMake(k);for(const k of fk)if(k.startsWith('co:')&&!riffs.has(k))coMake(k);
+  for(const [k,r] of riffs)if(k.startsWith('co:')&&!r.buf&&!r._pk)coPeaks(r);
   for(const [k,r] of riffs)if(k.startsWith('ed:')){if(!r.ed)Object.assign(r,edBits(k));if(r.ed&&(r.label===r.key||!r.peaks)&&riffs.has(r.ed.k))edFill(r)}}
 async function edAudio(r){const o=riffs.get(r.ed.k);const buf=o&&(o.buf||await gdNeed(o,true));if(!buf)throw Object.assign(new Error('missing'),{why:'the riff it was cut from isn\'t loaded'});
   const sr=buf.sampleRate,s0=Math.min(buf.length-1,Math.round(r.ed.a*sr)),s1=Math.min(buf.length,Math.round(r.ed.z*sr)),n=Math.max(1,s1-s0),out=ac().createBuffer(buf.numberOfChannels,n,sr);
   for(let c=0;c<buf.numberOfChannels;c++)out.copyToChannel(buf.getChannelData(c).subarray(s0,s0+n),c);return out}
-const edNew=k=>{if(!k.startsWith('ed:')||riffs.has(k))return;const r=edMake(k);if(r)toast('Saved '+r.label+' as its own riff. The original stays as it is')};
+const edNew=k=>{if(k.startsWith('co:')&&!riffs.has(k)){const r=coMake(k);if(r)toast('Saved these '+r.rec.b.length+' riffs together as one collection');return}if(!k.startsWith('ed:')||riffs.has(k))return;const r=edMake(k);if(r)toast('Saved '+r.label+' as its own riff. The original stays as it is')};
+/* Collections. Hearting (or adding to a playlist) with several riffs selected saves those clips together as one library item:
+   'co:' + base64url of their recipe (the clip data a song keeps: riff, cut, loops, tempo, gaps), so likes and playlists carry it to every
+   device. In Browse it plays as one riff, rendered from the recipe like a consolidated riff (consRebuild); + or a drag puts the separate
+   clips back on the timeline (putRiff). Nothing is written to the recordings. */
+const isCn=k=>k.startsWith('cn:')||k.startsWith('co:');
+const coEnc=s=>{let t='';new TextEncoder().encode(s).forEach(c=>t+=String.fromCharCode(c));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const coDec=s=>{const t=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(t,c=>c.charCodeAt(0)))};
+function coKey(sb){if(sb.length<2)return null;return 'co:'+coEnc(JSON.stringify(sb.map((b,j)=>{const x={...bdata(b)};if(x.key.startsWith('ed:')||!x.src)x.src=rsrc(b);delete x.locked;delete x.sx;delete x.sec;delete x.sn;delete x.note;if(!j)delete x.gap;if(x.reps===1)delete x.reps;return x})))}
+function coParse(k){if(!k.startsWith('co:'))return null;try{const a=JSON.parse(coDec(k.slice(3)));return Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x.key==='string')?a.map(x=>({reps:1,...x,locked:false})):null}catch(e){return null}}
+function coPeaks(r){const g=r.rec.b,o=new Array(160).fill(0);let s=0;const st=g.map(b=>{s+=b.gap||0;const a=s;s+=nbt(b);return a});if(!(s>0))return;let ok=true,mx=1e-6;
+  for(let i=0;i<160;i++)for(let u=0;u<4;u++){const q=(i+(u+.5)/4)/160*s;let j=g.length-1;while(j>0&&st[j]>q)j--;const b=g[j],w=q-st[j];if(w<0||w>=nbt(b))continue;
+    const R=riffs.get(b.key),pk=R&&peaks(R),D=R&&(R.buf?.duration||R.dur);if(!pk||!D){ok=false;continue}const sec=osec(b,boff(b)+(cph(b)+w)%clen(b)),v=pk[Math.min(pk.length-1,Math.floor(sec/D*pk.length))]||0;if(v>o[i])o[i]=v}
+  o.forEach(v=>{if(v>mx)mx=v});r.peaks=o.map(v=>v/mx);if(ok)r._pk=1}
+function coMake(k){let r=riffs.get(k);if(r)return r;const g=coParse(k);if(!g)return null;for(const x of g)if(x.key.startsWith('ed:'))edMake(x.key);if(g.some(x=>!riffs.has(x.key)))return null;
+  const labs=[...new Set(g.map(b=>riffs.get(b.key).label))],tm=[];let bt=0;g.forEach(b=>{bt+=b.gap||0;for(const [p,t] of tchanges(b)){const x=r4(bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}bt+=nbt(b)});
+  let end=0;tm.forEach(([x,t],i)=>end+=((i+1<tm.length?tm[i+1][0]:bt)-x)*60/t);const same=tm.length<2,label=labs.slice(0,2).join(' + ')+(labs.length>2?' + '+(labs.length-2)+' more':'');
+  r={key:k,file:label,label,num:0,bpm:same?tm[0][1]:Math.round(60*bt/end*1000)/1000,...(same?{}:{tmap:tm}),bars:r4(bt/4),noBpm:false,note:'',rec:{b:g},buf:null,lazy:k,co:true,...(g.every(b=>riffs.get(b.key).demo)?{demo:true}:{})};
+  coPeaks(r);riffs.set(k,r);return r}
+/* put a riff (or a collection's clips, as one group) on the timeline at time t, on the grid */
+function putRiff(k,t,grid){const r=riffs.get(k);if(!r)return null;const g=k.startsWith('co:')?(coParse(k)||[]).filter(x=>riffs.has(x.key)).map(x=>({...x,id:nid++})):[],grp=g.length?g:[{id:nid++,key:k,reps:1,locked:false}];
+  place(grp,planPlace([],t,grid,r.bpm,rlen(r)),true);setSel(grp[0].id);if(grp.length>1){ms=new Set(grp.map(b=>b.id));sel=grp.at(-1).id;anchor=grp[0].id}return grp}
 // offline: only riffs whose audio is on this device can play, so the dice skip the rest
 function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
-function offPool(keys){const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
+function offPool(keys){keys=(n=>n.length?n:keys)(keys.filter(k=>!k.startsWith('co:')));const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
 function stopPv(){if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
   const was=pv?.k;stopPv();if(was===k)return;
@@ -1101,7 +1123,7 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].ke
   push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});if(pv)stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
-const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps:1,locked:false},p=planPlace([],phNow(),opt.grid,r.bpm,rlen(r));place([b],p,true);setSel(b.id);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save()};
+const addRiff=k=>{const g=putRiff(k,phNow(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save()};
 
 function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
@@ -1119,7 +1141,7 @@ function renderSel(){
   const acts=(lk,mu,one,n)=>{$('#bhR').innerHTML=hdr(lk,mu,one,n);tmDock();const ad=one&&audOn(b);return `<div class="ra">${ad?`<button id="tryX" class="sw tx" aria-label="Put the original back" title="Put ${esc(riffs.get(aud.o.key)?.label||'the original')} back (Esc)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:`<button class="sw" id="bSwap" aria-label="Pick a riff from the list" title="${one?'Pick a riff from the list to try here':'Pick a riff from the list for these'}"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4"/><path d="M20 16H6l4 4"/></svg></button>`}<button class="dz${ad?' aud':''}" id="bRnd" aria-label="${ad?'Try another random riff':'Randomise'}" title="${ad?'Try another (S). Undo steps back through them; ✕ or hold puts back '+esc(riffs.get(aud.o.key)?.label||'the original'):one?'Try a random riff here (S)':'Randomise these riffs'}">${I('dice')}</button>${ad?`<button id="tryUse" class="tu" aria-label="Keep this riff" title="Keep this riff (Enter)">${I('check')}</button>`:`<button id="bDup" aria-label="Duplicate" title="Duplicate after (Ctrl+D)">${I('dup')}</button>`}<button id="bPlay" class="${playing?'on':''}" aria-label="${playing?'Stop':one?'Play from this riff':'Play from here'}" title="${playing?'Stop':one?'Play from this riff':cs0?'Play from the start of this section':'Play from the first of these riffs'}" ${one||playing||ms.size?'':'disabled'}>${I(playing?'stop':'play')}</button></div>`};
   const box=(c,inner,cls='')=>`<div class="deck${cls}" style="--c:${c}">${cs0?`<button class="nav" data-smove="-1" aria-label="Move section earlier" title="Move this section before the previous one (Alt ←)" ${sn.p?'':'disabled'}>‹</button>`:`<button class="nav" data-pstep="-1" aria-label="Previous riff number" title="Swap to the previous riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>‹</button>`}<div class="rc big">${inner}<div id="noteSlot"></div></div>${cs0?`<button class="nav" data-smove="1" aria-label="Move section later" title="Move this section after the next one (Alt →)" ${sn.n?'':'disabled'}>›</button>`:`<button class="nav" data-pstep="1" aria-label="Next riff number" title="Swap to the next riff number (same bandmate)" ${ms.size===1&&riffs.size>1?'':'disabled'}>›</button>`}</div>`;
   if(ms.size>1||cs0){const sb=selBlocks(),lk=sb.every(x=>x.locked),mu=sb.every(x=>x.muted),bars=sb.reduce((a,x)=>a+nbt(x),0)/4,cs=cs0,same=sb.every(x=>eb(x)===eb(sb[0]));
-    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?`<span id="secName" class="secnm" role="button" tabindex="0" aria-haspopup="dialog" title="Rename this section">${esc(cs.b.sec)}</span>`:sb.length+' riffs'}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div>${(n=>`<span class="lenrow"><button id="bRep" class="blen" aria-haspopup="dialog" title="${cs?'Repeat this section':'Repeats'}" aria-label="${rx(bars)} bars. ${cs?'Repeat this section':'Repeats'} ${n}">${rx(bars)} bar${bars===1?'':'s'}${n!=='×1'&&n!=='×…'?' <span class="cutof">'+(cs?'section ':'')+n+'</span>':''}</button></span>`)(cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+rx(r):'×…')(sb[0].reps))}${acts(lk,mu,false,'')}`)}
+    el.innerHTML=box(cs?secColours()(cs.b.sec):same?col(eb(sb[0])):'var(--ink)',`<div class="rt"><b>${cs?`<span id="secName" class="secnm" role="button" tabindex="0" aria-haspopup="dialog" title="Rename this section">${esc(cs.b.sec)}</span>`:sb.length+' riffs'}${heart(sb.length>1?coKey(sb):edKey(sb[0]))}</b>${tpo(same?fmt(eb(sb[0]))+' bpm':'mixed bpm')}</div>${(n=>`<span class="lenrow"><button id="bRep" class="blen" aria-haspopup="dialog" title="${cs?'Repeat this section':'Repeats'}" aria-label="${rx(bars)} bars. ${cs?'Repeat this section':'Repeats'} ${n}">${rx(bars)} bar${bars===1?'':'s'}${n!=='×1'&&n!=='×…'?' <span class="cutof">'+(cs?'section ':'')+n+'</span>':''}</button></span>`)(cs?'×'+secRep(cs).n:(r=>sb.every(x=>x.reps===r)?'×'+rx(r):'×…')(sb[0].reps))}${acts(lk,mu,false,'')}`)}
   else if(!b){$('#bhR').innerHTML='';tmDock();el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
@@ -1161,8 +1183,8 @@ const tfix={},bfix={},tmfix={};// tmfix: tempo changes inside a recording, {key:
 const trueBars=(dur,bpm)=>Math.max(.25,Math.ceil(dur*bpm/60-.2)/4);// all the audio counts: round up to the next beat (under 0.2 of a beat is encoder padding)
 function setBars(r,nb,pin=true){nb=r4(nb);if(!(nb>0)||Math.abs(nb-r.bars)<1e-6)return false;if(pin)blocks.forEach(b=>{if(b.key===r.key&&!b.cl)b.cl=r4(rbt(b))});r.bars=nb;r._pl=null;return true}// clips already placed keep their length
 const fullBars=(r,d)=>r.tmap?Math.max(.25,Math.ceil(tbeat(r.tmap,d)-.2)/4):trueBars(d,r.bpm);
-function tmApply(){for(const [k,r] of riffs){if(k.startsWith('cn:')||r.noBpm)continue;const c=tmfix[k];if(c?.length){const m=[[0,r.bpm],...c];if(JSON.stringify(m)!==JSON.stringify(r.tmap)){r.tmap=m;r._pl=null}}else if(r.tmap){delete r.tmap;r._pl=null}}}
-function fixBars(){for(const [k,r] of riffs){if(k.startsWith('cn:')||r.noBpm)continue;const d=r.dur||r.buf?.duration;if(!d)continue;setBars(r,bfix[k]??fullBars(r,d),k in bfix)}}// whole clips grow with an automatic length; a hand-set one keeps placed clips as they are
+function tmApply(){for(const [k,r] of riffs){if(isCn(k)||r.noBpm)continue;const c=tmfix[k];if(c?.length){const m=[[0,r.bpm],...c];if(JSON.stringify(m)!==JSON.stringify(r.tmap)){r.tmap=m;r._pl=null}}else if(r.tmap){delete r.tmap;r._pl=null}}}
+function fixBars(){for(const [k,r] of riffs){if(isCn(k)||r.noBpm)continue;const d=r.dur||r.buf?.duration;if(!d)continue;setBars(r,bfix[k]??fullBars(r,d),k in bfix)}}// whole clips grow with an automatic length; a hand-set one keeps placed clips as they are
 function applySrc(r,v){const dur=r.dur||r.buf?.duration||rlen(r);blocks.forEach(b=>{if(b.key===r.key&&!b.src&&(b.cl||b.off||b.ph))b.src=r.bpm});// cut clips keep their own reading
   r.bpm=v;r.noBpm=false;r.bars=bfix[r.key]??trueBars(dur,v);for(const k of [...RB.cache.keys()])if(k.startsWith(r.key+'@'))RB.cache.delete(k);blocks.forEach(b=>{if(b.key===r.key&&b.bpm===v)delete b.bpm})}
 function setSrcClip(b,v){if(!(v>=20&&v<=400))return;const r=riffs.get(b.key),old=rsrc(b),f=v/old;push();
@@ -1251,7 +1273,7 @@ function loadSong(s,id){
   stop();push();
   const keys=new Set(s.riffs.map(r=>r.key));
   if(s.riffs.some(r=>!riffs.get(r.key)?.demo))for(const [k,r] of [...riffs])if(r.demo&&!keys.has(k))riffs.delete(k);
-  for(const m of s.riffs){if(!m.key.startsWith('cn:')){const v=tmClean((m.tmap||[]).slice(1));if(v.length)tmfix[m.key]=v;else delete tmfix[m.key]}const r=riffs.get(m.key);if(r){r.bpm=m.bpm;r.bars=m.bars;r.noBpm=false}else riffs.set(m.key,{...m,noBpm:false,buf:null,...(m.key.startsWith('cn:')?{lazy:m.key}:edBits(m.key))})}
+  for(const m of s.riffs){if(!isCn(m.key)){const v=tmClean((m.tmap||[]).slice(1));if(v.length)tmfix[m.key]=v;else delete tmfix[m.key]}const r=riffs.get(m.key);if(r){r.bpm=m.bpm;r.bars=m.bars;r.noBpm=false}else riffs.set(m.key,{...m,noBpm:false,buf:null,...(m.key.startsWith('cn:')?{lazy:m.key}:edBits(m.key))})}
   songNotes=s.notes||'';$('#songNotes').value=songNotes;
   blocks=s.blocks.filter(b=>riffs.has(b.key)).map(b=>({...b,id:nid++}));
   loadedId=id;$('#songName').value=s.name;setSel(null);cursor=0;all();save();fit();
@@ -1259,7 +1281,7 @@ function loadSong(s,id){
   toast('Loaded "'+s.name+'"'+(miss?`. ${miss} riff${miss>1?'s are':' is'} not loaded on this computer yet`:''));
 }
 /* ---------- edits ---------- */
-function insert(key,idx){push();const b={id:nid++,key,reps:1,locked:false};blocks.splice(idx??blocks.length,0,b);setSel(b.id);all();save()}
+function insert(key,idx){const g=key.startsWith('co:')&&coParse(key);if(g)return pasteAt(idx??blocks.length,g);push();const b={id:nid++,key,reps:1,locked:false};blocks.splice(idx??blocks.length,0,b);setSel(b.id);all();save()}
 function move(id,idx){const i=blocks.findIndex(b=>b.id===id);if(i<0)return;push();const [b]=blocks.splice(i,1);if(idx>i)idx--;blocks.splice(idx,0,b);all();save()}
 function edit(fn){const b=blocks.find(b=>b.id===sel);if(!b)return;push();fn(b);all();save()}
 const selBlocks=()=>blocks.filter(b=>ms.has(b.id));
@@ -1378,7 +1400,7 @@ function defSecs(){if(!blocks.length)return;const S=secSpans(),{L,endBeat}=layou
   if(S.length===1&&S[0].s<1e-6&&S[0].b.sec==='Intro'&&S[0].b.sl===16){if(endBeat>16+1e-6)secPut({sec:'Verse'},16,L);return}// a roll kept the Intro (on a locked riff) but lost the Verse
   if(S.length)return;if(endBeat>16+1e-6){secPut({sec:'Intro',sl:16},0,L);secPut({sec:'Verse'},16,L)}else secPut({sec:'Intro'},0,L)}
 function randomise(scope){
-  const keys=[...riffs.keys()];if(!keys.length)return;
+  const keys=[...riffs.keys()].filter(k=>!k.startsWith('co:'));if(!keys.length)return;
   const G=tempoGroups(1),gi=new Map();G.forEach((g,i)=>g.keys.forEach(k=>gi.set(k,i)));
   if(!scope)push();
   if(!scope&&opt.mode==='new'&&loadedId){loadedId=null;$('#songName').value='';renderSongs()}
@@ -1868,7 +1890,7 @@ inner.addEventListener('drop',e=>{
   if(e.dataTransfer.files.length)return;
   e.preventDefault();ins.style.display='none';
   const d=e.dataTransfer.getData('text/plain');if(!d.startsWith('riff:'))return;const k=d.slice(5),r=riffs.get(k);if(!r)return;
-  const b={id:nid++,key:k,reps:1,locked:false},p=planPlace([],tAt(e),gridOf(e),r.bpm,rlen(r));place([b],p,true);setSel(b.id);all();save();
+  putRiff(k,tAt(e),gridOf(e));all();save();
 });
 /* tempo: a change runs from a part until the tempo next changes */
 function tempoRun(i){let j=i;while(j+1<blocks.length&&eb(blocks[j+1])===eb(blocks[i]))j++;return j}
@@ -1974,7 +1996,7 @@ const tmClean=v=>Array.isArray(v)?v.map(x=>[Math.round(+x?.[0]*1000)/1000,Math.r
 const bbStr=q=>(Math.floor(q/4+1e-9)+1)+'.'+rx(q-Math.floor(q/4+1e-9)*4+1);
 function tmMarks(r,b,svg){const c=tmfix[b.key];if(!c?.length||!r.tmap||isCut(b))return svg;const D=r.buf?.duration||r.dur;if(!D)return svg;
   const m=c.map(([q,t])=>{const x=(160*tsec(r.tmap,q)/D).toFixed(2);return `<path d="M${x} 0V24" stroke="${col(t)}" stroke-width="2" vector-effect="non-scaling-stroke"/>`}).join('');const i=svg.lastIndexOf('</svg>');return i<0?svg:svg.slice(0,i)+m+svg.slice(i)}
-function tmRows(b){const r=riffs.get(b.key);if(!r||r.noBpm||b.key.startsWith('cn:'))return '';const c=tmfix[b.key]||[];
+function tmRows(b){const r=riffs.get(b.key);if(!r||r.noBpm||isCn(b.key))return '';const c=tmfix[b.key]||[];
   return `<h3>Tempo changes in the recording</h3>`+c.map(([q,t],i)=>`<div class="pr"><button data-a="QE${i}" class="pw" style="--c:${col(t)}" title="Change this tempo change">Bar ${bbStr(q)} <b style="color:${col(t)}">${fmt(t)}</b> bpm</button><button data-a="QX${i}" aria-label="Remove this tempo change" title="Remove">✕</button></div>`).join('')+`<button data-a="QA" class="pw" title="Mark where the playing speeds up or slows down. Put the playhead there first to start from that spot.">+ Tempo change</button>`}
 function tmHere(b){// the riff beat under the playhead, if it is inside this clip
   const r=riffs.get(b.key),t=phNow()-startOf(b.id);if(!(t>=0&&t<blen(b)))return null;const p=bBeat(b,t),k=rsrc(b)/r.bpm,q=(boff(b)+(cph(b)+p)%clen(b))/k;return Math.round(q)}
@@ -2550,7 +2572,7 @@ async function gdFetchAudio(id){
 }
 async function gdAudio(r){
   if(r.lazy.startsWith('ed:'))return edAudio(r);
-  if(r.lazy.startsWith('cn:')){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){if(r.rec)return consRebuild(r);throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
+  if(isCn(r.lazy)){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){if(r.rec)return consRebuild(r);throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
   const id=r.lazy.slice(3);let c=null;try{c=await kv(r.lazy)}catch(e){}
   let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)||(c?.a?await kv('gda:'+id):null)}catch(e){ab=null}
   if(ab){try{return await gdDecode(ab.slice(0))}catch(e){}}
@@ -2882,7 +2904,7 @@ if(st&&st.tfix&&typeof st.tfix==='object')for(const k in st.tfix){const v=+st.tf
 if(st&&st.pps)pps=st.pps;
 if(st&&st.songNotes)songNotes=st.songNotes;$('#songNotes').value=songNotes;if(st&&st.songName)$('#songName').value=st.songName;if(st&&st.loadedId&&songs[st.loadedId])loadedId=st.loadedId;
 const real=st&&st.riffs&&st.riffs.some(r=>!r.demo);
-if(real){for(const r of st.riffs)if(!r.demo)riffs.set(r.key,{...r,buf:null,...(r.key.startsWith('cn:')?{lazy:r.key}:edBits(r.key))})}
+if(real){for(const r of st.riffs)if(!r.demo)riffs.set(r.key,{...r,buf:null,...(isCn(r.key)?{lazy:r.key}:edBits(r.key))})}
 else makeDemo();
 try{navigator.storage?.persist?.()}catch(e){}
 if(st&&st.blocks)blocks=st.blocks.filter(b=>riffs.has(b.key)).map(b=>({...b,id:nid++}));
