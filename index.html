@@ -879,7 +879,7 @@ function zvRiffs(r,b){const o0=boff(b),A=rbt(b)-o0,L0=clen(b),R0=b.reps,lp0=R0>1
     snaps:()=>{const L=lp0?L0:A,out=[A,L0];for(let k=L;k<=o.s1+L;k+=L)out.push(k);return out},
     trim:{min:-o0,max:L0-1,live:d=>{if(!lv){push();lv=true}trimApply(b,o0,L0,d);renderTL()},set:d=>{if(lv){lv=false;trimApply(b,o0,L0,d);all();save()}}},
     cut:(q,fine)=>{const gr=fine?.25:1,i=blocks.indexOf(b);return i>=0&&splitBeat(i,Math.round(q/gr)*gr)},// the cut tool works here too (Alt, or the cut tool on touch)
-    tap:q=>{if(pv)stopPv();play.noCount=true;play(startOf(b.id)+bTime(b,Math.min(q,nbt(b)-.01)),null,b.id)},
+    tap:q=>{stopPv();play.noCount=true;play(startOf(b.id)+bTime(b,Math.min(q,nbt(b)-.01)),null,b.id)},
     plan:q=>{const p=plan(q);p.end=q;return p},
     marks:c?.length&&r.tmap&&!isCut(b)?c.map(([q,t])=>[q,col(t)]):[],
     live:q=>{const p=plan(q);if(!lv){push();lv=true}clipApply(b,p.cl,p.reps);renderTL();if(playing&&sig()!==playing.sig)replan()},// the timeline follows the handle while dragging (one undo step)
@@ -912,7 +912,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
     const hs=e.target.closest('.zst')&&S.o.trim?'.zst':e.target.closest('.ze')?'.ze':null;
     if(hs){e.preventDefault();e.stopPropagation();zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');
      g={t:'arm',bx,el,s,x0:e.clientX,y0:e.clientY,ev:e,tb,want:hs==='.zst'?'start':'end',touch:e.pointerType!=='mouse'};
-     g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');if(playing)stop();if(pv)stopPv();buzz(15);
+     g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');if(playing)stop();stopPv();buzz(15);
        if(a.want==='start'){g={t:'start',bx,el,s,d:0,touch:a.touch,tb:a.tb};zvStart(ev)}else{g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:a.touch,tb:a.tb};zvEnd(ev)}},350);return}}
    if(pts.size===2){const [a,b]=[...pts.values()];zvDown=true;g={t:'pin',bx,el,s,d0:Math.abs(a-b)||1,z0:S.z,mid:(a+b)/2,fr:(s.scrollLeft+(a+b)/2-s.getBoundingClientRect().left)/s.scrollWidth};return}
    if(S.z<=1.001&&!S.o.tap){g=null;return}
@@ -1005,8 +1005,8 @@ function browse(d){if(!shown.length)return;const i=shown.indexOf(bk);goRiff(show
 const fAct=()=>!!(bf.q.trim()||bf.t!=='all'||bf.list!=='all'||(opt.who||'all')!=='all');// a filter narrows Browse and the dice
 // a pick from the list: tries it in the selected slot, or shows it in Browse
 function pickRiff(k){if(!riffs.has(k))return;if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b)return audSet(b,k,freshClip)}if(ms.size)return swapIn(k);goRiff(k)}
-function goRiff(k){bk=k;if(pv&&pv.k!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
-let pv=null;
+function goRiff(k){bk=k;if((pv||pvWant)&&(pv?.k??pvWant)!==k&&hasA(riffs.get(k))){preview(k)}else renderBin();$('#binList .rc')?.focus({preventScroll:true})}
+let pv=null,pvWant=null;
 function renderBin(){
   {// Browse replaces whatever is selected on the timeline; a new selection opens Browse on that riff
    const ids=ms.size?blocks.filter(b=>ms.has(b.id)).map(b=>b.id):null,rk=ids?ids.join():'';if(rk!==renderBin.rk){renderBin.rk=rk;if(ids)bk=blocks.find(b=>b.id===ids[0]).key}rpl=null}
@@ -1031,7 +1031,7 @@ function renderBin(){
   const rb=rpl&&rpl.map(id=>blocks.find(x=>x.id===id)).filter(Boolean);if(rpl&&!rb.length)rpl=null;
   const ban=rpl?`<div class="rplb"><button data-rback aria-label="Clear the selection" title="Clear the selection and just browse (Esc)">✕</button><span>Replacing <b>${rb.length===1?esc(riffs.get(rb[0].key).label):rb.length+' riffs'}</b>. Pick one and press ⇄</span></div>`:'';
   if(r){
-    const on=pv?.k===r.key||!!playing;
+    const on=pv?.k===r.key||pvWant===r.key||!!playing;
     h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
     <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${zvBrowse(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><span class="lenrow"><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button>${r.key in bfix?`<button class="lrst" data-brst aria-label="Reset the length" title="Back to the recording's own length"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>`:''}</span><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add at the playhead" title="Add at the playhead">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
@@ -1062,9 +1062,9 @@ const audGet=b=>{const o={key:b.key};for(const f of AUDF)o[f]=b[f];return o};
 function audPut(b,o){b.key=o.key;for(const f of AUDF){if(o[f]===undefined)delete b[f];else b[f]=o[f]}}
 function audNote(b,k){const h=(recent.get(b.id)||[]).filter(x=>x!==b.key&&x!==k);h.unshift(b.key);recent.set(b.id,h.slice(0,5))}
 function audSet(b,k,fn){if(!b||!riffs.has(k))return;
-  if(b.id===freshId&&!audOn(b)){if(k===b.key)return;if(pv)stopPv();const g=k.startsWith('co:')&&coParse(k);/* a saved shaped clip: put its recipe on the recording, like Browse + does */if(g&&g.length===1){const c=g[0];b.key=c.key;for(const f of ['reps','src','off','cl','ph','bpm'])if(c[f]===undefined)delete b[f];else b[f]=c[f];audSet.co=b.id}else{b.key=k;fn&&fn(b);if(audSet.co===b.id){b.reps=1;audSet.co=null}}bk=k;all();save();audJump(b);return}/* a fresh clip: no try step, it just becomes the new riff */
+  if(b.id===freshId&&!audOn(b)){if(k===b.key)return;stopPv();const g=k.startsWith('co:')&&coParse(k);/* a saved shaped clip: put its recipe on the recording, like Browse + does */if(g&&g.length===1){const c=g[0];b.key=c.key;for(const f of ['reps','src','off','cl','ph','bpm'])if(c[f]===undefined)delete b[f];else b[f]=c[f];audSet.co=b.id}else{b.key=k;fn&&fn(b);if(audSet.co===b.id){b.reps=1;audSet.co=null}}bk=k;all();save();audJump(b);return}/* a fresh clip: no try step, it just becomes the new riff */
   if(audOn(b)){if(k===b.key)return;if(k===aud.o.key)return audBack();aud.h.push(audGet(b))}else{audRevert();if(k===b.key)return;aud={id:b.id,o:audGet(b),h:[]}}
-  if(pv)stopPv();b.key=k;fn&&fn(b);all();audJump(b)}
+  stopPv();b.key=k;fn&&fn(b);all();audJump(b)}
 function audRevert(){if(!aud)return;const b=blocks.find(x=>x.id===aud.id);if(b)audPut(b,aud.o);aud=null}// no render
 function audBack(){if(!aud)return;const k=aud.o.key;audRevert();all();buzz(15);toast('Kept '+(riffs.get(k)?.label||'the original'))}
 function audUndo(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;return}if(!aud.h.length)return audBack();audPut(b,aud.h.pop());all();audJump(b)}
@@ -1129,10 +1129,11 @@ function putRiff(k,t,grid){const r=riffs.get(k);if(!r)return null;const g=k.star
 // offline: only riffs whose audio is on this device can play, so the dice skip the rest
 function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
 function offPool(keys){keys=(n=>n.length?n:keys)(keys.filter(k=>!k.startsWith('co:')));const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
-function stopPv(){if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
+function stopPv(){pvWant=null;if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function preview(k){
-  const was=pv?.k;stopPv();if(was===k)return;
-  const r=riffs.get(k);if(!r?.buf&&r?.lazy){gdNeed(r).then(b=>{if(b&&!pv)preview(k)});return}
+  const was=pv?.k??pvWant;stopPv();if(was===k)return;
+  const r=riffs.get(k);if(!r?.buf&&r?.lazy){// still downloading: remember which riff is wanted, so a swipe meanwhile keeps previewing and only the last pick plays
+    if(playing)stop();pvWant=k;renderBin();gdNeed(r).then(b=>{if(pvWant!==k||pv||playing)return;pvWant=null;if(b)preview(k);else renderBin()});return}
   if(!r?.buf){toast('Audio for this riff is not loaded');return}
   if(playing)stop();
   const c=ac();c.resume();const src=c.createBufferSource();const L=rlen(r);let bf=r.buf;if(L>bf.duration+.005){if(r._pb?.length!==Math.ceil(L*bf.sampleRate)||r._pb.src!==bf){const p=c.createBuffer(bf.numberOfChannels,Math.ceil(L*bf.sampleRate),bf.sampleRate);for(let ch=0;ch<bf.numberOfChannels;ch++)p.copyToChannel(bf.getChannelData(ch),ch);p.src=bf;r._pb=p}bf=r._pb}// pad to the bar so the loop stays in time
@@ -1144,7 +1145,7 @@ function barsAsk(k){const r=riffs.get(k);if(!r)return;const d=r.dur||r.buf?.dura
   ask('Riff length','How many bars '+r.label+' lasts before it loops'+(d?'. The whole recording is '+rx(full)+' bars; leave it empty for that':'')+'. Riffs already on the timeline keep their length.',rx(r.bars),v=>{v=String(v).trim();push();if(!v||(d&&Math.abs(parseFloat(v)-full)<1e-6))delete bfix[k];else{const n=parseFloat(v.replace(',','.'));if(!(n>0&&n<=256)){toast('Length must be more than 0 bars');return}bfix[k]=r4(n)}all();save()})}
 function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].key,back=!!rpl;rpl=null;
   if(ms.size===1)return audSet(selBlocks()[0],k,freshClip);
-  push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});if(pv)stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
+  push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
 const addRiff=k=>{const g=putRiff(k,phNow(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save()};
@@ -1534,7 +1535,7 @@ function zvPh(pos){const el=zvEl('r'),S=ZV.r;if(!el||!S.o)return;const u=el.quer
   if(b){const rel=pos-startOf(b.id);if(rel>=0&&rel<blen(b))x=bBeat(b,rel)/(S.o.s1-S.o.s0)*100}u.hidden=x<0;if(x>=0)u.style.left=x+'%'}
 const phNow=()=>playing?Math.max(0,curPos()):cursor;// where the playhead is
 function play(from,until,pl){// pl: a block id to loop on its own (the Riffs play button)
-  stop();if(pv)stopPv();if(!blocks.length)return;
+  stop();stopPv();if(!blocks.length)return;
   const c=ac();c.resume();
   const pb=pl!=null&&blocks.find(b=>b.id===pl);if(!pb)pl=null;
   const lr=pb?[startOf(pb.id),startOf(pb.id)+blen(pb)]:until==null&&opt.loop?loopRange():null;if(lr&&(from<lr[0]||from>=lr[1]-.05))from=lr[0];
@@ -1716,7 +1717,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#tpoPop').hidde
 const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
 /* + after the last riff: playhead to the end of the song, then Browse, whose + adds there */
 function addEndOpen(){/* + after the last riff: adds a riff at the end straight away (the Browse card's riff, else the first in the list) and selects it. While it stays selected it's a fresh clip (freshId): ‹ ›, the dice and list picks change it in place, no ✓ / ✕ try step */
-  audRevert();const k=shown.find(x=>riffs.has(x))||[...riffs.keys()].find(x=>!x.startsWith('co:'));/* the first riff of the list as it's filtered now (Riff 1 with no filter) */if(!k)return;if(pv)stopPv();
+  audRevert();const k=shown.find(x=>riffs.has(x))||[...riffs.keys()].find(x=>!x.startsWith('co:'));/* the first riff of the list as it's filtered now (Riff 1 with no filter) */if(!k)return;stopPv();
   const g=putRiff(k,songLen(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}
   setSel(b.id);ms=new Set(g.map(x=>x.id));freshId=g.length===1?b.id:null;opt.flt=true;setTab();all();save();buzz(15);
   if(matchMedia(PHONE).matches)$('#pane').classList.add('open');requestAnimationFrame(()=>{qShow(true);$('#strip .lrow.cur')?.scrollIntoView({block:'nearest'})});/* magnifier lit, list open with the new riff marked: pick from it */const sc=$('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})}
