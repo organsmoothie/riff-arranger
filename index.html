@@ -481,6 +481,8 @@ button.on,.seg button.on,.tbar .seg button.on{color:var(--ink);border-color:var(
 .tmode button[data-m="move"].on{border-color:var(--ln);background:transparent}/* Move is the default tool, so it stays quiet; Cut and Select light up */
 #codeOut,#codeIn,#keysBtn,.sgtop .sga,#tlHelp{display:none!important}
 body:not(.mvh) section.tl>label.grid{right:max(16px,3vw)}
+body.mvh #rndPop:not([style*="left"]){position:fixed;left:max(8px,env(safe-area-inset-left));right:auto;top:calc(max(0px,env(safe-area-inset-top)) + 52px);z-index:40;max-height:calc(100dvh - 64px);overflow-y:auto}/* phones: the row it sits in scrolls sideways, which clipped the Randomise prompt out of sight */
+@media (orientation:landscape) and (max-height:520px){body.mvh #rndPop:not([style*="left"]){left:200px;top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - 16px)}}/* on their side: beside the dice, full height */
 .tbar .zm{position:static;width:auto;overflow:visible;pointer-events:auto;background:none;border:0;border-radius:0;box-shadow:none}/* the zoom slider, not the zoom bubble's floating style */
 @media(pointer:fine){.top .sbc>*,.top .sbc #songName{min-height:40px;height:40px}.top .sbc button.ib{width:40px}.top .loads>*{min-height:40px;height:40px}.top .loads button.ib{width:40px}}
 </style></head><body>
