@@ -142,6 +142,7 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .zr b{position:absolute;top:1px;padding-left:3px;font:500 10px/1 Oswald,sans-serif;color:var(--mu);pointer-events:none}.zr b[hidden]{display:none}
 .ze,.zst{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--or);cursor:ew-resize;touch-action:none;z-index:2}.zst{background:var(--ink);margin-left:0}.ze::before,.zst::before{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px}
 .ze i,.zst i{position:absolute;bottom:0;right:-1px;width:20px;height:15px;background:var(--or);border-radius:5px 0 0 0;display:grid;place-items:center}.zst i{right:auto;left:0;background:var(--ink);border-radius:0 5px 0 0}.ze i::after,.zst i::after{content:"";width:8px;height:6px;border:solid #0b0909;border-width:2px 0;opacity:.55}
+.ze.hold,.zst.hold{box-shadow:0 0 0 4px rgba(255,74,10,.28);transition:box-shadow .35s}.ze.armed,.zst.armed{box-shadow:0 0 10px 2px var(--or)}
 .ze::after,.zst::after{content:"";position:absolute;bottom:0;height:15px;width:30px;right:-6px}.zst::after{right:auto;left:-6px}
 .zd0{position:absolute;top:0;left:0;height:96px;background:#0b0909;opacity:.72;pointer-events:none}.zd0[hidden]{display:none}
 .lenrow{display:flex;align-items:center;gap:2px;align-self:flex-start}.lrst{all:unset;cursor:pointer;color:var(--mu);width:26px;height:26px;display:inline-grid;place-items:center;border-radius:6px;vertical-align:middle}.lrst:hover{color:var(--ink);background:#221a17}.lrst .ic{width:15px;height:15px;margin:0;vertical-align:0}@media (hover:none){.lrst{width:36px;height:36px}}
@@ -857,8 +858,12 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
 {let g=null,zvDn=null,zvLast=null,zvDbl=0;const pts=new Map();
  document.addEventListener('pointerdown',e=>{const el=e.target.closest?.('.zv');if(!el||e.button)return;if(e.target.closest('.zc'))return;const bx=el.dataset.zv,S=ZV[bx],s=el.querySelector('.zs');
    pts.set(e.pointerId,e.clientX);zvDn={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,bx,touch:e.pointerType!=='mouse'};
-   if(e.target.closest('.zst')&&S.o.trim){if(playing)stop();if(pv)stopPv();g={t:'start',bx,el,s,d:0,touch:zvDn.touch};zvDown=true;e.preventDefault();e.stopPropagation();zvStart(e);try{el.setPointerCapture(e.pointerId)}catch{}return}
-   if(e.target.closest('.ze')){if(playing)stop();if(pv)stopPv();g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:e.pointerType!=='mouse'};zvDown=true;e.preventDefault();e.stopPropagation();zvEnd(e);try{el.setPointerCapture(e.pointerId)}catch{}return}
+   {/* the start and end tabs only move after a press-and-hold, so a stray touch or click can't resize the clip */
+    const hs=e.target.closest('.zst')&&S.o.trim?'.zst':e.target.closest('.ze')?'.ze':null;
+    if(hs){e.preventDefault();e.stopPropagation();zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');
+     g={t:'arm',bx,el,s,x0:e.clientX,y0:e.clientY,ev:e,tb,want:hs==='.zst'?'start':'end',touch:e.pointerType!=='mouse'};
+     g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');if(playing)stop();if(pv)stopPv();buzz(15);
+       if(a.want==='start'){g={t:'start',bx,el,s,d:0,touch:a.touch,tb:a.tb};zvStart(ev)}else{g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:a.touch,tb:a.tb};zvEnd(ev)}},350);return}}
    if(pts.size===2){const [a,b]=[...pts.values()];zvDown=true;g={t:'pin',bx,el,s,d0:Math.abs(a-b)||1,z0:S.z,mid:(a+b)/2,fr:(s.scrollLeft+(a+b)/2-s.getBoundingClientRect().left)/s.scrollWidth};return}
    if(S.z<=1.001&&!S.o.tap){g=null;return}
    zvDown=true;g={t:'pan',bx,el,s,x0:e.clientX,sl:s.scrollLeft,moved:false};try{el.setPointerCapture(e.pointerId)}catch{}},true);
@@ -889,6 +894,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    else{const d=g.el.querySelector('.zd');if(d){const W=+d.closest('svg').dataset.w;d.setAttribute('x',W*x/100);d.setAttribute('width',Math.max(0,W-W*x/100))}}
    const lb=document.querySelector(o.lab);if(lb)lb.textContent=rx(q/4)+' bar'+(q/4>1?'s':'');zvBar(g.el,ZV[g.bx]);zvBub(zi.left+zi.width*x/100,zvTxt(o,q))};
  document.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,e.clientX);if(!g)return;
+   if(g.t==='arm'){g.ev=e;if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>8){clearTimeout(g.tm);g.tb?.classList.remove('hold');g=null;zvDown=false;if(!up.hint){up.hint=1;toast('Hold the tab, then drag to resize')}}return}
    if(g.t==='end'){zvEnd(e);return}
    if(g.t==='start'){zvStart(e);return}
    if(g.t==='pin'){if(pts.size<2)return;const [a,b]=[...pts.values()],sr=g.s.getBoundingClientRect();zvZoom(g.bx,g.z0*Math.abs(a-b)/g.d0,g.fr,(a+b)/2-sr.left);zvEat=true;return}
@@ -898,7 +904,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
      if(L&&L.bx===zvDn.bx&&now-L.t<330&&Math.abs(e.clientX-L.x)<30){zvLast=null;zvDbl=now;zvEat=true;if(g?.t==='pan')g.moved=true;// double-tap: zoom in there, or back to fit
        const bx=zvDn.bx,S=ZV[bx],el=zvEl(bx),sc=el?.querySelector('.zs');if(sc){const sr=sc.getBoundingClientRect(),px=e.clientX-sr.left;if(S.z>1.05)zvZoom(bx,1,.5,sr.width/2);else zvZoom(bx,4,(sc.scrollLeft+px)/sc.scrollWidth,px)}}
      else zvLast={bx:zvDn.bx,t:now,x:e.clientX}}
-   zvDn=null;if(!g)return;const h=g;if(h.ti){clearInterval(h.ti);h.ti=0}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
+   zvDn=null;if(!g)return;const h=g;if(h.t==='arm'){clearTimeout(h.tm);h.tb?.classList.remove('hold');g=null;zvDown=false;zvEat=true;return}h.tb?.classList.remove('armed');if(h.ti){clearInterval(h.ti);h.ti=0}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
    if(h.t==='pan'&&!h.moved&&ZV[h.bx].o.tap){const o=ZV[h.bx].o,zi=h.el.querySelector('.zi').getBoundingClientRect();zvEat=true;o.tap(Math.max(0,(e.clientX-zi.left)/zi.width)*(o.s1-o.s0))}
    const zm=h.el.querySelector('.zm');if(zm)zm.hidden=true;
    if(h.t==='start'){zvEat=true;ZV[h.bx].o.trim.set(h.d)}
