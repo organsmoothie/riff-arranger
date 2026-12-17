@@ -2290,7 +2290,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
  go(0,1);draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
-$('#helpBtn').onclick=()=>{if($('#tour'))return;confirmBox('Take the tour?','A quick hands-on walkthrough. Skip any time and your track comes back as it was.','Start tour',()=>{stop();tour(null)})};/* ? next to Drive: the tour any time, after a yes */
+$('#helpBtn').onclick=()=>{if($('#tour'))return;confirmBox('Did dumb dumb forget?','No shame. Run the tour again and relearn the ropes. Skip any time and your track comes back.','Show me',()=>{stop();tour(null)})};/* ? next to Drive: the tour any time, after a yes */
 /* one-off tips: shown once per device, next to the thing they're about, the first time you meet it (not during the tour). Any tap closes them */
 function tipOnce(k,sel,txt){let seen={};try{seen=JSON.parse(localStorage.getItem('riffArranger.tips'))||{}}catch(e){}if(seen[k]||$('#tour'))return;
   setTimeout(()=>{const el=document.querySelector(sel);if(!el||!el.getClientRects().length||$('#tour'))return;seen[k]=1;$('#tip1')?.remove();try{localStorage.setItem('riffArranger.tips',JSON.stringify(seen))}catch(e){}
