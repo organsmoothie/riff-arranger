@@ -2138,7 +2138,7 @@ function choiceBox(title,help,ok,alt,okCb,altCb){confirmBox(title,help,ok,okCb);
 let tourAfter=null;
 function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#askDlg'),q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],isSheet=()=>matchMedia(PHONE).matches;
  const was={snap:snap(),u:undo.length,redo:redo.slice(),tab:opt.tab,open:pn.classList.contains('open'),q:$('#q').value,lid:loadedId,notes:songNotes,name:$('#songName').value};
- dlg.hidden=true;stop();audRevert();rpl=null;newTrack();
+ dlg.hidden=true;stop();audRevert();rpl=null;try{localStorage.setItem('riffArranger.toured','1')}catch(e){}qShow(false);opt.flt=false;newTrack();
  {/* the first riff is always Riff 1 from Jack's riffs, played as recorded, so every tour starts the same */const j=[...riffs.values()].filter(r=>r.num===1&&!/^(cn|co|ed):/.test(r.key)&&hasA(r)),r=j.find(r=>whoOf(r)==='Jack'&&!r.demo)||j.find(r=>whoOf(r)==='Jack')||j[0],b=blocks[0];
   if(r&&b){b.key=r.key;b.reps=1;['cl','off','ph','bpm','src','sec','sn','sx','gap','locked','muted'].forEach(k=>delete b[k]);blocks=[b];cursor=0;all()}}/* only Riff 1 until you add riffs; the big dice fills the rest *//* the tour works on a fresh roll; the user's track comes back at the end */
  const bstr=()=>JSON.stringify(blocks.map(b=>[b.id,b.key,b.reps,b.gap,b.off,b.cl,b.ph])),tstr0=()=>JSON.stringify(blocks.map(b=>b.bpm)),sstr=()=>JSON.stringify(blocks.map(b=>b.sec));
@@ -2237,7 +2237,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   stop();POPS.forEach(s=>{const e=q(s);if(e&&s!=='#tpoPop'&&s!=='#rndPop')e.hidden=true});try{rndShow(false)}catch(e){}try{tpoShow(false)}catch(e){}
   audRevert();rpl=null;if(keep!==true){/* skipped: put the old track back */restore(was.snap);loadedId=was.lid;songNotes=was.notes;$('#songNotes').value=was.notes;$('#songName').value=was.name;undo=undo.slice(0,was.u);redo=was.redo;setTab(was.tab)}/* finished: keep the tour's track, unsaved (undo still steps back to the old one) */
   if($('#q').value!==was.q){$('#q').value=was.q;$('#q').dispatchEvent(new Event('input'))}qShow(false);
-  all();save();renderSongs();fit();pn.classList.toggle('open',keep===true?pn.classList.contains('open'):was.open&&isSheet());if(after&&keep!==true)after()};
+  all();save();renderSongs();fit();pn.classList.toggle('open',keep===true?pn.classList.contains('open'):was.open&&isSheet());openBrowse();if(after&&keep!==true)after()};
  $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
  go(0,1);draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
@@ -2247,6 +2247,8 @@ function tipOnce(k,sel,txt){let seen={};try{seen=JSON.parse(localStorage.getItem
    const t=document.createElement('div');t.id='tip1';t.setAttribute('role','status');t.textContent=txt;document.body.appendChild(t);
    const r=el.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,vw=innerWidth,vh=innerHeight;t.style.left=Math.round(Math.min(Math.max(8,r.left),vw-w-8))+'px';t.style.top=Math.round(r.bottom+h+10<vh?r.bottom+8:Math.max(8,r.top-h-8))+'px';
    const bye=()=>{t.remove();clearTimeout(tm);removeEventListener('pointerdown',off,true)},off=()=>setTimeout(bye,0),tm=setTimeout(bye,9000);setTimeout(()=>addEventListener('pointerdown',off,true),400)},250)}
+/* opening view: nothing selected, the magnifier lit and the riff list showing */
+function openBrowse(){if($('#tour'))return;setSel(null);opt.flt=true;setTab();all();if(matchMedia(PHONE).matches)$('#pane').classList.add('open');requestAnimationFrame(()=>qShow(true))}
 /* fresh track: a new running order from the dice, unnamed and not saved as a song until Save */
 function newTrack(){stop();const md=opt.mode,pre=snap();opt.mode='new';loadedId=null;blocks=[];try{randomise()}finally{opt.mode=md}if(undo.length)undo[undo.length-1]=pre
   songNotes='';$('#songNotes').value='';$('#songName').value='';setSel(null);cursor=0;all();save();renderSongs();fit()}
@@ -2980,12 +2982,19 @@ startFolder();
 gdStart();
 shStart();
 /* on load: ask to carry on or start fresh; with nothing to carry on, start fresh (once real riffs are in, if only demos so far) */
-{const viaLink=/song=RIFF/.test(location.hash),had=real&&blocks.length>0;
+{const viaLink=/song=RIFF/.test(location.hash),had=real&&blocks.length>0,
+   /* first visit on this browser (no saved track, tour never run): the tour starts by itself; skipping it rolls a fresh track */
+   firstTour=!had&&!localStorage.getItem('riffArranger.toured'),fresh=()=>{newTrack();openBrowse()};
+ openBrowse();
  if(!viaLink){
   if(had){const nm=loadedId&&songs[loadedId]?.name||$('#songName').value.trim();
     tourAfter=()=>{choiceBox('Welcome back','Keep working on '+(nm?'"'+nm+'"':'the track you had open')+', or start a new track? (Your saved songs stay in Songs either way.)','Keep going','New track',()=>{},()=>newTrack());$('#askDlg').classList.add('mid');$('#askTour').hidden=false};tourAfter()}
-  else if(real)newTrack();
-  else{let done=false;const go=()=>{if(done||![...riffs.values()].some(r=>!r.demo))return;done=true;if(!blocks.some(b=>!riffs.get(b.key)?.demo))newTrack()};
+  else if(real&&!firstTour)newTrack();
+  else if(real)tour(fresh);
+  else{let done=false,tm=0;const go=force=>{if(done||![...riffs.values()].some(r=>!r.demo))return;
+      /* first visit: wait (up to 10 s) for Jack's Riff 1, which the tour starts on */
+      if(firstTour&&!force&&![...riffs.values()].some(r=>r.num===1&&!r.demo&&whoOf(r)==='Jack'&&hasA(r))){if(!tm)tm=setTimeout(()=>{try{go(true)}catch(e){}},10000);return}
+      done=true;clearTimeout(tm);if(firstTour){tour(fresh);return}if(!blocks.some(b=>!riffs.get(b.key)?.demo))newTrack()};
     const _g=gdAdd,_f=addFiles;gdAdd=async function(){const v=await _g.apply(this,arguments);try{go()}catch(e){}return v};addFiles=async function(){const v=await _f.apply(this,arguments);try{go()}catch(e){}return v}}
  }}
 hashSong();
