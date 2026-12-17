@@ -728,7 +728,7 @@ function renderTL(lite){
   const lr=loopRange();if(opt.loop&&lr)rh+=`<div class="lr" style="left:${lr[0]*pps}px;width:${(lr[1]-lr[0])*pps}px"></div>`;
   if(!lite)$('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=$('#undo2').disabled=!undo.length;$('#redoB').disabled=$('#redo2').disabled=!redo.length;
-  $('#tlInner').style.width=(end*pps+160)+'px';
+  $('#tlInner').style.width=(end*pps+160)+'px';if(!lite)$('#zoom').min=minPps();
   $('#empty').style.display=blocks.length?'none':'grid';
   const nb=Math.round(endBeat/4*100)/100;
   $('#total').textContent=blocks.length?`${blocks.length} riff${blocks.length>1?'s':''} · ${nb} bars · ${mmss(end)} · ${tempoChanges()} tempo change${tempoChanges()===1?'':'s'}`:'';
@@ -1573,9 +1573,9 @@ $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#dirIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#zoom').oninput=e=>{const sc=$('#tlScroll'),t=(sc.scrollLeft+sc.clientWidth/2)/pps;zoomTo(+e.target.value,sc.getBoundingClientRect().left+sc.clientWidth/2,t)};// keeps the middle of the view still
 /* the timeline fits the song by default and keeps fitting as it changes, until you zoom by hand; Fit turns it back on */
-const fitPps=()=>{const tot=songLen();return tot?Math.min(160,Math.max(6,($('#tlScroll').clientWidth-100)/tot)):pps};
+const fitPps=()=>{const tot=songLen();return tot?Math.min(160,Math.max(1,($('#tlScroll').clientWidth-(matchMedia(PHONE).matches?40:100))/tot)):pps};// long songs on a phone go below the old floor of 6 so the whole song still fits
 function autoZoom(){$('#fit').classList.toggle('on',opt.autoFit!==false);if(opt.autoFit===false)return;const np=fitPps();if(Math.abs(np-pps)>1e-6){pps=np;$('#zoom').value=pps;$('#tlScroll').scrollLeft=0}}
-function zoomTo(id){const i=blocks.findIndex(b=>b.id===id),L=layout().L[i];if(!L)return;const sc=$('#tlScroll');
+function zoomRiff(id){const i=blocks.findIndex(b=>b.id===id),L=layout().L[i];if(!L)return;const sc=$('#tlScroll');
   pps=Math.min(160,Math.max(6,(sc.clientWidth-60)/L.len));opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();
   sc.scrollLeft+=inner.getBoundingClientRect().left+L.t*pps-(sc.getBoundingClientRect().left+30);save()}
 function fit(){if(!songLen())return;opt.autoFit=true;autoZoom();renderTL();save()}
@@ -1657,7 +1657,7 @@ const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
 let dTap=null;// double-tap on a phone: a riff zooms to fit it, empty timeline fits the song
 lane.addEventListener('click',e=>{const el=e.target.closest('.blk'),tp=lastPT!=='mouse',now=Date.now(),dt=tp&&dTap&&now-dTap.t<350&&Math.hypot(e.clientX-dTap.x,e.clientY-dTap.y)<30;// by finger position: the first tap may scroll the timeline
   const d0=dTap;dTap=tp&&!dt?{t:now,x:e.clientX,y:e.clientY,id:el?+el.dataset.id:-1}:null;
-  if(dt){if(d0.id>=0)zoomTo(d0.id);else fit();buzz(10);return}
+  if(dt){if(d0.id>=0)zoomRiff(d0.id);else fit();buzz(10);return}
   if(!el){setSel(null);all();return}
   const id=+el.dataset.id;
   if(e.shiftKey&&anchor!=null&&blocks.some(b=>b.id===anchor)){const a=blocks.findIndex(b=>b.id===anchor),z=blocks.findIndex(b=>b.id===id);ms=new Set(blocks.slice(Math.min(a,z),Math.max(a,z)+1).map(b=>b.id));sel=id}
@@ -2122,6 +2122,8 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   const main=merge(st.el.flatMap(s=>qa(typeof s==='function'?s():s)).filter(vis).map(box).filter(r=>r.r>r.x+4&&r.b>r.y+4)),bx=st.box?[q(st.box)].filter(vis).map(e=>{const r=box(e);return{...r,x:r.x+M,y:r.y+M,r:r.r-M,b:r.b-M}}):[],rs=merge(main.concat(bx,pops.map(box))),ring=bx.length?main.filter(m=>m.x>=bx[0].x-M-1&&m.r<=bx[0].r+M+1&&m.y>=bx[0].y-M-1&&m.b<=bx[0].b+M+1):[];
   {/* in a lit box, the buttons that don't matter yet go dark; the ones for this step stay bright */const on=new Set(st.box?st.el.flatMap(x=>qa(typeof x==='function'?x():x)).filter(e=>pn.contains(e)):[]);pn.classList.toggle('tdim',!!st.box);
    pn.querySelectorAll('.ton').forEach(e=>{if(!on.has(e))e.classList.remove('ton')});on.forEach(e=>e.classList.add('ton'))}
+  if(st.pi===1&&sel!=null&&sel!==st.ls){st.ls=sel;const e=q('.blk[data-id="'+sel+'"]'),sc=q('#tlScroll');/* the riff you're on slides to the far left, leaving the rest of the timeline for this card */
+   if(e&&sc){const dx=e.getBoundingClientRect().left-sc.getBoundingClientRect().left-8;if(Math.abs(dx)>4)sc.scrollTo({left:Math.max(0,sc.scrollLeft+dx),behavior:'smooth'})}}
   cd.classList.toggle('busy',pops.length>0);if(typeof st.t==='function'){const tx=st.t(st.s);if($('#tourT').textContent!==tx){$('#tourT').textContent=tx;last=''}}
   if(!adv&&isDone()&&!pops.length&&!down){adv=setTimeout(()=>{adv=0;go(i+1,1)},120)}
   const k=vw+','+vh+'|'+rs.concat([{x:-1,y:-1,r:-1,b:-1}],ring).map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k===last)return;last=k;
@@ -2236,9 +2238,11 @@ addEventListener('wheel',e=>{if(!kbCap||kbCap.id!=='zoom')return;e.preventDefaul
 document.addEventListener('pointerdown',e=>{if(kbCap&&!e.target.closest('#kbList .cap')){kbCap=null;setTimeout(renderKb,0)}},true);
 /* zoom: redraw at the new zoom on the next frame, so the timeline stays sharp while it zooms (wheel, trackpad pinch, touch pinch) */
 const zm={np:0,ax:0,t:0,raf:0};
-function zoomTo(np,ax,t){zm.np=Math.min(160,Math.max(6,np));zm.ax=ax;zm.t=t;if(!zm.raf)zm.raf=requestAnimationFrame(zoomNow)}
+/* the furthest out is the whole song fitting the screen */
+function minPps(){return songLen()?fitPps():6}
+function zoomTo(np,ax,t){zm.np=Math.min(160,Math.max(minPps(),np));zm.ax=ax;zm.t=t;if(!zm.raf)zm.raf=requestAnimationFrame(zoomNow)}
 function zoomFlush(){if(renderTL.pp!==pps){clearTimeout(zm.full);renderTL()}}// a riff is about to be grabbed: redraw it at the real zoom first
-function zoomNow(){zm.raf=0;if(Math.abs(zm.np-pps)<1e-3)return;const sc=$('#tlScroll'),il=inner.getBoundingClientRect().left,sl=sc.scrollLeft;/* read before changing anything, so the page lays out once per frame */pps=zm.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL(true);clearTimeout(zm.full);zm.full=setTimeout(()=>renderTL(),200);
+function zoomNow(){zm.raf=0;if(Math.abs(zm.np-pps)<1e-3)return;const sc=$('#tlScroll'),il=inner.getBoundingClientRect().left,sl=sc.scrollLeft;/* read before changing anything, so the page lays out once per frame */pps=zm.np;opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').min=minPps();$('#zoom').value=pps;renderTL(true);clearTimeout(zm.full);zm.full=setTimeout(()=>renderTL(),200);
   sc.scrollLeft=sl+zm.t*pps-(zm.ax-il);clearTimeout(save.z);save.z=setTimeout(save,300)}
 /* touch: two fingers pinch to zoom the timeline around them, and pan it. Redrawing swaps the riff the finger is on for a new one, so the gesture also listens on the touched elements themselves (touches stay with them). */
 {const sc=$('#tlScroll');let pz=null,tg=[];const seen=new WeakSet();
