@@ -1076,7 +1076,7 @@ function audSet(b,k,fn){if(!b||!riffs.has(k))return;if(b.locked){lkMsg();return}
   if(audOn(b)){if(k===b.key)return;if(k===aud.o.key)return audBack();aud.h.push(audGet(b))}else{audRevert();if(k===b.key)return;aud={id:b.id,o:audGet(b),h:[]}}
   stopPv();b.key=k;fn&&fn(b);all();audJump(b)}
 function audRevert(){if(!aud)return;const b=blocks.find(x=>x.id===aud.id);if(b)audPut(b,aud.o);aud=null}// no render
-function audBack(){if(!aud)return;const k=aud.o.key;audRevert();all();buzz(15);toast('Kept '+(riffs.get(k)?.label||'the original'))}
+function audBack(){if(!aud)return;const k=aud.o.key,b=blocks.find(x=>x.id===aud.id);audRevert();all();if(b)audJump(b);buzz(15);toast('Kept '+(riffs.get(k)?.label||'the original'))}
 function audUndo(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;return}if(!aud.h.length)return audBack();audPut(b,aud.h.pop());all();audJump(b)}
 function audUse(){const b=blocks.find(x=>x.id===aud?.id);if(!b){aud=null;return}const k=b.key,o=aud.o.key;push();// push keeps the original in undo and ends the try
   if(k!==o){const x=b.key;b.key=o;audNote(b,x);b.key=x}all();save();buzz(15);toast('Using '+riffs.get(k).label)}
@@ -2746,7 +2746,7 @@ async function gdRepeak(r){// old one-channel waveform: redo it from the audio a
   r.peaks=null;r._pl=null;peaks(r);r.pv=2;try{const c=await kv(r.lazy);if(c){c.meta={...c.meta,peaks:r.peaks,pv:2};await kv(r.lazy,c)}}catch(e){}}
 function gdTouch(k){const i=gdRecent.indexOf(k);if(i>=0)gdRecent.splice(i,1);gdRecent.push(k)}
 function gdTrim(){
-  const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);
+  const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);if(aud){used.add(aud.o.key);for(const h of aud.h)used.add(h.key)}/* the original being tried against stays loaded, so ✕ plays it straight away */
   for(const b of blocks){const r=riffs.get(b.key);if(r&&r.lazy&&!r.buf)gdNeed(r)}
   let extra=gdRecent.filter(k=>!used.has(k));
   while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
