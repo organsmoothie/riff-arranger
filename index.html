@@ -137,7 +137,7 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .rc.pv .wf path{opacity:.45}.rc.pv .wf path.hl{stroke:var(--or);opacity:1;stroke-width:1.1}
 .wf rect{fill:#0f0c0b;opacity:.7}
 .zv{position:relative;margin-bottom:4px}.zs{position:relative;overflow:hidden;border-radius:6px;background:#0f0c0b;touch-action:pan-y}.zi{position:relative;width:calc(var(--z,1)*100%)}
-.zv .wf{margin:0;border-radius:0;background:none}.zw path{fill:var(--c);stroke:none}.zw path.dash{fill:none;stroke:var(--mu);stroke-dasharray:3 3}.rc.pv .zw path{opacity:.45}.rc.pv .zw path.hl{fill:var(--or);stroke:none;opacity:1}.zw path.mk{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;opacity:1}.zw path.lp{fill:color-mix(in srgb,var(--c) 30%,#0f0c0b);stroke:var(--c);stroke-width:1;vector-effect:non-scaling-stroke;stroke-opacity:.55}.rc.pv .zw path.lp{opacity:1}.zw rect.zd{fill:#0b0909;opacity:.72}
+.zv .wf{margin:0;border-radius:0;background:none}.zw path{fill:var(--c);stroke:none}.zw path.dash{fill:none;stroke:var(--mu);stroke-dasharray:3 3}.rc.pv .zw path{opacity:.45}.rc.pv .zw path.hl{fill:var(--or);stroke:none;opacity:1}.zw path.mk{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;opacity:1}.zw path.lp{stroke:var(--c);stroke-width:1;vector-effect:non-scaling-stroke;stroke-opacity:.3}.rc.pv .zw path.lp{opacity:1}.zw rect.zd{fill:#0b0909;opacity:.72}
 .zr{position:relative;height:19px;border-top:1px solid var(--ln);cursor:pointer}.zr i{position:absolute;bottom:0;width:1px;height:4px;background:var(--ln)}.zr i.br{height:9px;background:#5a4c45}.zv.nb .zr i:not(.br){display:none}
 .zr b{position:absolute;top:1px;padding-left:3px;font:500 10px/1 Oswald,sans-serif;color:var(--mu);pointer-events:none}.zr b[hidden]{display:none}
 .ze,.zst{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--or);cursor:ew-resize;touch-action:none;z-index:2}.zst{background:var(--ink);margin-left:0}.ze::before,.zst::before{content:"";position:absolute;top:0;bottom:0;left:-9px;right:-9px}
@@ -813,11 +813,12 @@ function peaksH(r){const B=r.buf;if(!B)return null;if(r._ph&&r._phb===B)return r
 /* waveform for the zoom view: o.at(x) (view units) gives [audio seconds or -1, 0 = the clip, 1 = looped]; without it the view is the recording in seconds */
 function zvSvg(r,o,st){const D=r.buf?.duration||r.dur||rlen(r),P=peaksH(r)||peaks(r),V=o.s1-o.s0,N=P?.length||0;
   if(!N||!(V>0))return `<svg class="wf zw" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path class="dash" d="M0 12H160"/></svg>`;
-  const span=o.at?(o.secV||V):V,W=Math.max(16,Math.min(4000,Math.round(span/D*N))),T=[[],[]],B=[[],[]],xe=W*o.sec(st?st.end:o.end)/V;let lp=false;
-  for(let i=0;i<W;i++){const x=(i+.5)/W*V;let t,c=0;if(o.at){[t,c]=o.at(x,st)}else t=o.s0+x;const v=t>=0&&t<D?P[Math.min(N-1,Math.floor(t/D*N))]:0,h=Math.max(.25,v*11.5),xs=(i+.5).toFixed(1);if(c)lp=true;
-    for(let k=0;k<2;k++){const hh=k===c?h:0;T[k].push(`L${xs} ${(12-hh).toFixed(2)}`);B[k].push(`L${xs} ${(12+hh).toFixed(2)}`)}}
-  const dd=k=>'M0 12'+T[k].join('')+`L${W} 12`+B[k].reverse().join('')+'Z',d=dd(0),ex=xe.toFixed(2);
-  return `<svg class="wf zw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" data-w="${W}" data-v="${V}" aria-hidden="true"><path d="${d}"/>${lp?`<path class="lp" d="${dd(1)}"/>`:''}${o.hl?`<clipPath id="${o.hl}"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#${o.hl})" d="${d}"/>`:''}${(o.marks||[]).map(([q,c])=>`<path class="mk" d="M${(W*q/V).toFixed(2)} 0V24" stroke="${c}"/>`).join('')}<rect class="zd" x="${ex}" y="0" width="${Math.max(0,W-ex)}" height="24"/></svg>`}
+  const span=o.at?(o.secV||V):V,W=Math.max(16,Math.min(4000,Math.round(span/D*N))),xe=W*o.sec(st?st.end:o.end)/V,C=new Int16Array(W),H=new Float32Array(W),K=new Set([0]);
+  for(let i=0;i<W;i++){const x=(i+.5)/W*V;let t,c=0;if(o.at){[t,c]=o.at(x,st)}else t=o.s0+x;const v=t>=0&&t<D?P[Math.min(N-1,Math.floor(t/D*N))]:0;H[i]=Math.max(.25,v*11.5);C[i]=c;K.add(c)}
+  const dd=k=>{const T=[],B=[];for(let i=0;i<W;i++){const hh=C[i]===k?H[i]:0,xs=(i+.5).toFixed(1);T.push(`L${xs} ${(12-hh).toFixed(2)}`);B.push(`L${xs} ${(12+hh).toFixed(2)}`)}return 'M0 12'+T.join('')+`L${W} 12`+B.reverse().join('')+'Z'},d=dd(0),ex=xe.toFixed(2);
+  const SH=[66,44,30,54,36];// each loop its own shade of the riff colour, so the repeats can be counted
+  const lps=[...K].filter(k=>k>0).sort((a,b)=>a-b).map(k=>`<path class="lp" style="fill:color-mix(in srgb,var(--c) ${SH[(k-1)%SH.length]}%,#0f0c0b)" d="${dd(k)}"/>`).join('');
+  return `<svg class="wf zw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" data-w="${W}" data-v="${V}" aria-hidden="true"><path d="${d}"/>${lps}${o.hl?`<clipPath id="${o.hl}"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#${o.hl})" d="${d}"/>`:''}${(o.marks||[]).map(([q,c])=>`<path class="mk" d="M${(W*q/V).toFixed(2)} 0V24" stroke="${c}"/>`).join('')}<rect class="zd" x="${ex}" y="0" width="${Math.max(0,W-ex)}" height="24"/></svg>`}
 function zview(bx,r,o){const S=ZV[bx];if(S.id!==o.id||(o.fit&&Math.abs((S.e??-1)-o.end)>1e-6)){S.id=o.id;S.e=o.end;S.z=1;S.c=.5}S.o=o;S.r=r;
   return `<div class="zv" data-zv="${bx}" style="--z:${S.z}"><div class="zs"><div class="zi">${zvInner(r,o,o.st)}</div><u class="zb"></u></div><div class="zm" hidden><div class="zmw"><div></div><u></u></div><b></b></div><div class="zc"><button data-zo="-1" aria-label="Zoom out" title="Zoom out">−</button><button data-zo="1" aria-label="Zoom in on the end" title="Zoom in on the end">+</button></div></div>`}
 function zvInner(r,o,st){const V=o.s1-o.s0,X=q=>o.sec(q)/V*100,xe=X(st?st.end:o.end);
@@ -830,9 +831,9 @@ function zvBrowse(r){const D=r.dur||r.buf?.duration||rlen(r),sec=q=>r.tmap?tsec(
 /* Riffs view: x is in beats from the clip start. The clip plays its audio, then loops (another colour). The end handle sets the riff's whole length:
    inside the audio it trims; past the audio (or past the loop when it already loops) it repeats the loop. Snaps to the loop end and its repeats first. */
 let lv=false;// a Riffs handle drag already pushed its undo step
-function zvRiffs(r,b){const o0=boff(b),A=rbt(b)-o0,L0=clen(b),R0=b.reps,lp0=R0>1+1e-6,end=nbt(b),V=end*1.04,c=tmfix[b.key];// the view is the riff as it plays (audio and loops) and nothing past it
+function zvRiffs(r,b){const o0=boff(b),A=rbt(b)-o0,L0=clen(b),R0=b.reps,lp0=R0>1+1e-6,end=nbt(b),V=Math.max(end,A)*1.04,c=tmfix[b.key];// the view is the whole recording, or the riff with its loops if longer; a cut shows the rest faded
   const plan=q=>lp0?(q<=L0+1e-6?{cl:q,reps:1}:{cl:L0,reps:q/L0}):(q<=A+1e-6?{cl:q,reps:1}:{cl:A,reps:q/A});
-  const at=(x,st)=>{const cl=st.cl,lp=st.reps>1+1e-6;if(x<cl)return [osec(b,o0+x),0];if(!lp&&x<A)return [osec(b,o0+x),0];const L=lp?cl:A;return [osec(b,o0+x%L),1]};
+  const at=(x,st)=>{const cl=st.cl,lp=st.reps>1+1e-6;if(x<cl)return [osec(b,o0+x),0];if(!lp&&x<A)return [osec(b,o0+x),0];const L=lp?cl:A;return [osec(b,o0+x%L),Math.max(1,Math.floor(x/L+1e-9))]};// [audio seconds, which pass: 0 = the clip, 1.. = each loop]
   const st0={cl:L0,reps:R0,end};
   const o={fit:true,grow:true,id:b.id,s0:0,s1:V,sec:q=>q,nq:V,end,max:1024,min:1,lab:'#bLen',at,st:st0,get secV(){return o.s1*60/rsrc(b)},
     snaps:()=>{const L=lp0?L0:A,out=[A,L0];for(let k=L;k<=o.s1+L;k+=L)out.push(k);return out},
