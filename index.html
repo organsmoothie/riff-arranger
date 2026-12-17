@@ -1614,7 +1614,7 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  const shr=()=>{const on=up.matches&&pn.classList.contains('open'),was=document.body.classList.contains('shr');document.body.classList.toggle('shr',on);
    if(on){if(!was)scrollTo(0,0);const top=tli.getBoundingClientRect().top+scrollY,h=Math.max(70,innerHeight-pn.offsetHeight-top-6);document.documentElement.style.setProperty('--shrH',h+'px')}
    if(on!==was&&sel!=null)requestAnimationFrame(()=>{const i=blocks.findIndex(b=>b.id===sel),sc=$('#tlScroll'),x=starts[i]?.[0];if(x!=null&&(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-40))sc.scrollLeft=Math.max(0,x-40)})};
- new MutationObserver(shr).observe(pn,{attributes:true,attributeFilter:['class']});new ResizeObserver(shr).observe(pn);up.addEventListener('change',shr);addEventListener('resize',shr);
+ new MutationObserver(shr).observe(pn,{attributes:true,attributeFilter:['class']});{let qWas=false;new MutationObserver(()=>{const o=!$('#songBody').hidden;if(o){qWas=!$('#strip').hidden;if(qWas&&up.matches)qShow(false)}else if(qWas){qWas=false;qShow(true)}requestAnimationFrame(shr)}).observe($('#songBody'),{attributes:true,attributeFilter:['hidden']})}/* upright phones: opening Songs folds the riff list away so the timeline keeps some room; closing Songs brings the list back and refits the timeline above the sheet */new ResizeObserver(shr).observe(pn);up.addEventListener('change',shr);addEventListener('resize',shr);
  sheet.open=()=>{if(mm.matches)pn.classList.add('open')};
  /* upright phones: the Riffs / Browse panel always stays open; the timeline fits above it */
  const keepOpen=()=>{document.body.classList.toggle('pnFix',up.matches);if(up.matches&&!pn.classList.contains('open'))pn.classList.add('open')};
@@ -1699,7 +1699,7 @@ const qFlt=()=>qShow(fAct());// a filter changed: show what it lets through
 $('#q').addEventListener('focus',()=>qShow(true));
 $('#q').addEventListener('touchend',e=>{if($('#strip').hidden&&document.activeElement!==$('#q')){e.preventDefault();qShow(true)}});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();pickRiff(shown[0]);qShow(false);$('#q').blur()}else if(e.key==='Escape'){qShow(false);$('#q').blur()}});
-document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#bhB,#fltB,#ctx,#askDlg,#codeDlg,#tip'))qShow(false)});
+document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#bhB,#fltB,#ctx,#askDlg,#codeDlg,#tip,#songTog'))qShow(false)});
 $('#listFace').onclick=e=>{if($('#tour'))listMenu(e)};$('#listSel').onchange=e=>{bf.list=e.target.value;renderLists();renderBin();qFlt()};
 $('#whoSel').value=opt.who||'all';$('#whoSel').onchange=e=>{opt.who=e.target.value;save();renderBin();qFlt()};
 $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf.list,l=favs.lists.find(x=>x.id===id),it=[['New playlist…','',()=>newList()]];
