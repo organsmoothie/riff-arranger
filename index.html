@@ -430,9 +430,9 @@ button.lcd{cursor:pointer;min-width:64px}
 #tour{position:fixed;inset:0;z-index:60;pointer-events:none}#tour svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#tour .dim{fill:rgba(6,4,4,.78);pointer-events:visiblePainted}#tour .ring{pointer-events:none}#tourCard.busy{opacity:0;pointer-events:none}#tourCard .dots i.past{background:#7a3a1c}#tourCard{transition:top .25s,left .25s,opacity .2s}#tour .ring{fill:none;stroke:var(--or);stroke-width:2}
 #tour,#tourCard{animation:tIn .25s ease}@keyframes tIn{from{opacity:0}}
 #tourCard{position:fixed;z-index:61;width:min(340px,calc(100vw - 24px));background:var(--p);border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:12px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.6);transition:top .25s,left .25s}
-#tourCard .tst{font:500 12px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--or)}#tourCard h2{margin:2px 0 6px;font-size:20px}#tourCard p{margin:0 0 12px;color:var(--ink);font-size:14px;line-height:1.45}
-#tourCard .row{display:flex;gap:8px;align-items:center}#tourCard .dots{flex:1;display:flex;gap:5px}#tourCard .dots i{width:7px;height:7px;border-radius:50%;background:var(--ln)}#tourCard .dots i.on{background:var(--or)}
-#tourCard button{width:auto;margin:0;padding:0 14px}@media(max-width:700px),(pointer:coarse) and (max-height:520px){#tourCard{padding:10px 14px}#tourCard h2{font-size:17px;margin-bottom:4px}#tourCard p{font-size:13px;margin-bottom:8px}}#tourCard #tourSkip{border:0;background:none;color:var(--mu);padding:0 6px}
+#tourCard .tst{font:500 12px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--or)}#tourCard h2{margin:0 0 4px;font-size:20px}#tourCard p{margin:0;color:var(--ink);font-size:14px;line-height:1.45}
+#tourCard .hd{display:flex;gap:4px;align-items:center}#tourCard .hd .tst,#tourCard h2{flex:1}#tourCard .ar{border:0;background:none;padding:0 4px;height:30px;color:var(--mu)}#tourCard .ar.nx{color:#e8262e}#tourCard .ar:hover{color:var(--ink)}#tourCard .ar.nx:hover{color:#ff3b42}#tourCard #tourSkip{height:22px;min-height:0;font-size:12px}#tourCard .ar{min-height:0;min-width:0}#tourCard .dots{flex:1;display:flex;gap:5px}#tourCard .dots i{width:7px;height:7px;border-radius:50%;background:var(--ln)}#tourCard .dots i.on{background:var(--or)}
+#tourCard button{width:auto;margin:0;padding:0 14px}@media(max-width:700px),(pointer:coarse) and (max-height:520px){#tourCard{padding:10px 14px}#tourCard h2{font-size:17px;margin-bottom:4px}#tourCard p{font-size:13px}}#tourCard #tourSkip{border:0;background:none;color:var(--mu);padding:0 6px}
 .khb{display:flex;gap:4px}#askTour{font:600 16px Inter,sans-serif;color:var(--mu)}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){/* phones: no transport bar */
   :root{--sw:0px}body{padding-right:0}.tbar{display:none!important}
@@ -1930,12 +1930,12 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Your song',steps:[
   {h:'Select a riff',t:tt('Click the first riff to select it.','Tap the first riff to select it.'),el:[()=>blocks[0]?'.blk[data-id="'+blocks[0].id+'"]':'#tlScroll'],at:'right',prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}}]},
  {name:'Riffs',steps:[
-  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Now press → for the next riff.','Locked. Now tap → for the next riff.'):ph===1?'Keep rolling. Undo steps back. Heart the ones you like, then lock the one you want to use.':tt('Play it, then roll the dice (S) to try others.','Play it, then roll the dice to try others.')},
+  {h:'Find a riff you like',t:s=>{const ph=dph(s);return ph===2?tt('Locked. Press → for the next riff.','Locked. Tap → for the next riff.'):ph===1?'Keep rolling. Undo goes back. Heart ones you like, lock a keeper.':tt('Play it, then roll the dice (S).','Play it, then roll the dice.')},
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>dph(st.s)<2?'#bPlay':'#none',()=>dph(st.s)<2?'#bRnd':'#none',()=>dph(st.s)===1?'#sel [data-fav]':'#none',()=>dph(st.s)===1?'#undoB,#undo2':'#none',()=>dph(st.s)>=1?'#bLock':'#none',()=>dph(st.s)===2?'#bR':'#none'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}},
-  {h:'Choose one in Browse',t:'⇄ opens Browse to pick its replacement.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
+  {h:'Choose one in Browse',t:'⇄ picks its replacement in Browse.',el:['#bSwap',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:R,done:{click:'#bSwap'}}]},
  {name:'Browse',steps:[
   {h:'Find riffs',t:'Search, or filter by tempo, player or playlist.',el:['#bhB'],prep:PK,done:{click:'#tpoBtn,#listMenu',ev:'input',on:'#q'}},
-  {h:'Drop it in',t:tt('Browse with ‹ ›, heart favourites, then ⇄ drops one in.','Swipe to browse, heart favourites, then ⇄ drops one in.'),el:['#deck .rc','#deck .nav',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:PK,done:{click:'#binList [data-swapin]'}}]},
+  {h:'Drop it in',t:tt('Use ‹ ›, heart favourites, ⇄ drops one in.','Swipe, heart favourites, ⇄ drops one in.'),el:['#deck .rc','#deck .nav',()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none'],prep:PK,done:{click:'#binList [data-swapin]'}}]},
  {name:'Play and save',steps:[
   {h:'The big dice',t:'Rolls a new song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
   {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar'],prep:shut,done:{click:'#songTog'}}]}];
@@ -1946,7 +1946,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const popOpen=()=>POPS.map(q).filter(vis);
  const ov=document.createElement('div');ov.id='tour';ov.innerHTML='<svg aria-hidden="true"><path class="dim" fill-rule="evenodd"/><g></g></svg>';
  const cd=document.createElement('div');cd.id='tourCard';cd.setAttribute('role','dialog');cd.setAttribute('aria-labelledby','tourH');
- cd.innerHTML='<div class="tst" id="tourN"></div><h2 id="tourH"></h2><p id="tourT"></p><div class="row"><span class="dots" id="tourDots"></span><button id="tourSkip">Skip</button><button id="tourBack">Back</button><button id="tourNext" class="gen">Next</button></div>';
+ cd.innerHTML='<div class="hd"><span class="tst" id="tourN"></span><button id="tourSkip">Skip</button></div><div class="hd"><h2 id="tourH"></h2><button id="tourBack" class="ar" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="tourNext" class="ar nx" aria-label="Next"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><p id="tourT"></p>';
  document.body.append(ov,cd);let i=-1,raf=0,last='',st=null,hit=false,down=false,adv=0;
  const pd=()=>{down=true},pu=()=>{down=false};
  const onAct=e=>{if(!st||cd.contains(e.target))return;const d=st.done;
@@ -1972,7 +1972,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
     top=cov(m)<=cov(vh-ch-m)?m:vh-ch-m}}
   cd.style.top=Math.round(top)+'px';cd.style.left=Math.round(Math.min(Math.max(m,a.x),vw-cw-m))+'px';
   /* 'right': sit beside the first lit thing (the selected riff), so the Riffs box below stays in view */
-  cd.style.width='';if(st.at==='right'&&main.length){const es=st.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=es.find(e=>e.matches('.blk'))||es[0];if(e0){const r=e0.getBoundingClientRect(),l=r.right+m+4,w=Math.min(340,vw-l-m);if(w>=190){cd.style.width=w+'px';cd.style.left=Math.round(l)+'px';cd.style.top=Math.round(Math.max(m,Math.min(r.top,vh-cd.offsetHeight-m)))+'px'}}}};
+  cd.style.width='';if(st.at==='right'&&main.length){const es=st.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=es.find(e=>e.matches('.blk'))||es[0];if(e0){const r=e0.getBoundingClientRect(),l=r.right+m+4,w=Math.min(340,vw-l-m);if(w>=190){cd.style.width=w+'px';cd.style.left=Math.round(l)+'px';const h2=cd.offsetHeight,lim=main.filter(h=>h.y>r.top+4&&h.r>l&&h.x<l+w).reduce((v,h)=>Math.min(v,h.y-m),vh-m);cd.style.top=Math.round(Math.max(m,Math.min(r.top,lim-h2)))+'px'}}}};
  const go=(n,dir)=>{clearTimeout(adv);adv=0;
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end();if(n<0)n=0;
@@ -1980,8 +1980,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
   if(e0&&!isSheet()){const rs=els.map(e=>e.getBoundingClientRect()),t=Math.min(...rs.map(r=>r.top)),b=Math.max(...rs.map(r=>r.bottom)),vh=innerHeight;/* keep every target on screen together when they fit */
    if(b-t<vh-90){if(t<70||b>vh-10)scrollBy(0,(t+b)/2-vh/2-20)}else e0.scrollIntoView({block:'nearest'})}else if(e0)e0.scrollIntoView({block:'nearest'});
-  $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=typeof s.t==='function'?s.t(st.s):s.t;$('#tourBack').hidden=!i;$('#tourNext').textContent=i===flat.length-1?'Done':'Next';
-  $('#tourDots').innerHTML=P[s.pi].steps.map((_,j)=>`<i class="${j===s.si?'on':j<s.si?'past':''}"></i>`).join('');last=''};
+  $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=typeof s.t==='function'?s.t(st.s):s.t;$('#tourBack').style.visibility=i?'':'hidden';$('#tourNext').setAttribute('aria-label',i===flat.length-1?'Done':'Next');last=''};
  const kd=e=>{if(!cd.contains(document.activeElement)&&e.key!=='Escape')return;if(e.key==='Escape'){if(popOpen().length)return;end()}
   else if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft'){if(i)go(i-1,-1)}else return;e.preventDefault();e.stopPropagation()};
  const evs=[['click',onAct],['input',onAct],['change',onAct],['pointerdown',pd],['pointerup',pu],['pointercancel',pu],['keydown',kd]];
