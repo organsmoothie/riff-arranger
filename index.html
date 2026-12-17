@@ -2572,7 +2572,12 @@ function gdTrim(){
   let extra=gdRecent.filter(k=>!used.has(k));
   while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
 }
-{const _all=all;all=function(){try{edSync()}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
+/* Riffs with no audio anywhere (no recording loaded, not on Drive, not a cut or a consolidated riff): leftovers from songs or
+   saves made with files this device doesn't have. Once Drive has synced, they're dropped from the library unless the timeline
+   uses them, so they stop showing up blank in Browse and in the dice. Only this app's own data; recordings are never touched. */
+function ghostPurge(){if(!GD.synced||GD.busy)return;const used=new Set(blocks.map(b=>b.key));if(aud)used.add(aud.o.key);let n=0;
+  for(const [k,r] of riffs)if(!r.buf&&!r.lazy&&!r.demo&&!used.has(k)){riffs.delete(k);n++}if(n){save();if(!ghostPurge.t){ghostPurge.t=1;toast('Removed '+n+' riff'+(n>1?'s':'')+' with no audio from the library')}}}
+{const _all=all;all=function(){try{edSync()}catch(e){}try{ghostPurge()}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
 /* Preloading. Downloaded audio is kept in IndexedDB for good (meta in gd:<id>, audio in gda:<id>, so opening the app
    doesn't read every recording), and decoding a cached riff takes a blink. So:
    - the dice pick their next riffs ahead (pfQ) and those load, decoded, before you press it (Riffs dice: also time-stretched);
