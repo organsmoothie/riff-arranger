@@ -464,7 +464,7 @@ body.mvh .top{display:none}
 body.mvh .tlbar{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 10px}body.mvh .tlbar::-webkit-scrollbar{display:none}
 body.mvh .tlbar>span.sgw{display:flex;flex:none;min-width:0;order:0}body.mvh .tlbar .sbt{padding:0 6px 0 2px;min-height:36px;height:36px;font-size:14px;gap:6px;margin:0}body.mvh .tlbar .sbt #songCount{display:none}
 body.mvh .tlbar>span.popw{order:3;margin-left:0}body.mvh .tlbar #go{width:40px;min-height:36px;height:36px;padding:0;background:#2a0f10;border:1px solid var(--ac);color:var(--ink);box-shadow:none}body.mvh .tlbar #go svg{width:20px;height:20px}/* phones: the dice sits right of Save, lit like the search button */
-body.mvh .tlbar>span.popw{flex:none}body.mvh .tlbar>.loads{margin-left:auto}body.mvh section.tl>label.grid{position:absolute;right:12px;top:var(--gTop,78px);z-index:6;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;background:var(--bg);border:1px solid var(--ln);border-radius:6px;color:var(--ink);font:600 12px Inter,system-ui,sans-serif;box-shadow:-12px 0 10px var(--bg)}body.mvh section.tl>label.grid .ic{display:block;width:13px;height:13px}body.mvh section.tl>label.grid #gridSel{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}#gridFace{display:none}body.mvh #gridFace{display:inline;order:-1}/* phones: the grid snap is pinned at the right end of the tempo row, over any bpm text; tapping it opens the phone's list of grid sizes */
+body.mvh .tlbar>span.popw{flex:none}body.mvh .tlbar>.loads{margin-left:auto}section.tl>label.grid{position:absolute;right:12px;top:var(--gTop,78px);z-index:6;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;background:var(--bg);border:1px solid var(--ln);border-radius:6px;color:var(--ink);font:600 12px Inter,system-ui,sans-serif;box-shadow:-12px 0 10px var(--bg)}section.tl>label.grid .ic{display:block;width:13px;height:13px}section.tl>label.grid #gridSel{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}#gridFace{display:inline;order:-1}/* phones: the grid snap is pinned at the right end of the tempo row, over any bpm text; tapping it opens the phone's list of grid sizes */
 body.mvh .tlbar>.loads{order:4;display:flex;flex:none;width:auto;gap:4px}.sgtop{display:flex;align-items:flex-start;gap:8px}.sgtop #songFolders{flex:1;min-width:0}.sgtop .sga{display:flex;gap:4px;flex:none}.sgtop .sga button{min-height:36px;height:36px;width:36px;padding:0}/* phones: share and import live inside the song list */body.mvh .tlbar>.loads>*{min-height:36px;height:36px;width:34px;padding:0;flex:none}body.mvh .tlbar #gdName{display:none}
 body.mvh .tlbar>span.sbc{order:2;display:flex;flex:none;gap:4px;margin:0}body.mvh .tlbar>span.sbc>button{min-height:36px;height:36px;width:34px;padding:0}
 /* phones on their side: the timeline fills the space down to the sheet, the sheet opens up to the dice row, Export is an icon */
@@ -475,6 +475,14 @@ body.mvh .tlbar>.loads .exp{font-size:0;gap:0}body.mvh .tlbar>.loads .exp .ic{wi
 @media (max-width:700px) and (orientation:portrait){#pane .bh{column-gap:6px}.bh button.tplay,.bh .tmode button{width:40px!important;min-width:0;padding:0}.bh .tmode button{border-radius:8px!important}}
 @media (max-width:380px) and (orientation:portrait){#pane .bh .tab{font-size:19px}#pane .bh .tabs{gap:10px}#pane .bh{column-gap:4px}.bh button.tplay,.bh .tmode button{width:33px!important}}
 #selNote,#secNote{background:none!important;border:0!important;border-radius:0;padding:4px 0!important;box-shadow:none;outline:none;resize:none!important}#selNote:focus,#secNote:focus{outline:none;box-shadow:none}/* notes are typed straight under the divider */
+
+/* tidy-up pass: one lit look (blood red), one size per row, rarely used actions in the More menu */
+button.on,.seg button.on,.tbar .seg button.on{color:var(--ink);border-color:var(--ac);background:#2a0f10}
+.tmode button[data-m="move"].on{border-color:var(--ln);background:transparent}/* Move is the default tool, so it stays quiet; Cut and Select light up */
+#codeOut,#codeIn,#keysBtn,.sgtop .sga,#tlHelp{display:none!important}
+body:not(.mvh) section.tl>label.grid{right:max(16px,3vw)}
+.tbar .zm{position:static;width:auto;overflow:visible;pointer-events:auto;background:none;border:0;border-radius:0;box-shadow:none}/* the zoom slider, not the zoom bubble's floating style */
+@media(pointer:fine){.top .sbc>*,.top .sbc #songName{min-height:40px;height:40px}.top .sbc button.ib{width:40px}.top .loads>*{min-height:40px;height:40px}.top .loads button.ib{width:40px}}
 </style></head><body>
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
@@ -487,7 +495,7 @@ body.mvh .tlbar>.loads .exp{font-size:0;gap:0}body.mvh .tlbar>.loads .exp .ic{wi
     <button id="openDir" hidden data-ic="folder" title="Reload your riff folder (right-click to choose another)"><span id="dirName">Open riff folder</span></button>
     <label id="dirLbl" hidden><input type="file" id="dirIn" webkitdirectory multiple hidden></label>
     <button id="gdBtn"><span id="gdName">Google Drive</span></button>
-    <button id="expBtn" class="exp" data-ic="wave" aria-haspopup="menu" title="Export the tempo map as MIDI or the song as MP3">Export</button>
+    <button id="expBtn" class="ib" data-ic="more" aria-haspopup="menu" aria-label="More" title="More: share, import, export"></button>
     <button id="mapBtn" hidden class="exp" data-ic="tmap" title="Export the tempo map as MIDI (or text) for your DAW (T)">Export MIDI</button>
     <button id="wavBtn" hidden class="exp" data-ic="wave" title="Export the arrangement as an MP3 (muted riffs stay silent, no click)">Export audio</button>
   </div>
@@ -717,7 +725,7 @@ function renderTL(lite){
   blocks.forEach((b,i)=>{
     const r=riffs.get(b.key),bp=L[i].bpm,x=L[i].t*pps;const barPx=240/bp*pps,w=L[i].len*pps,c=col(bp);
     starts.push([x,w]);if(!lite){const wait=b.bpm&&r.buf&&!stretched(r,b.bpm,rsrc(b)),tags=[b.locked&&'Locked',b.muted&&'Muted'].filter(Boolean).join(' · ');
-    h+=`<div class="blk${audOn(b)?' trial':''}${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}${w>40?'<div class="eg l" data-eg="L" title="Drag to trim or extend the start"></div><div class="eg r" data-eg="R" title="Drag to trim or extend the end"></div>':''}</div>`;}
+    h+=`<div class="blk${audOn(b)?' trial':''}${r.tmap?' tm':''}${ms.has(b.id)?' on':''}${hasA(r)?'':' miss'}${b.muted?' mut':''}" data-id="${b.id}" style="left:${x}px;width:${Math.max(4,w-2)}px;--c:${c};--bar:${barPx}px;--beat:${barPx/4}px;--rep:${barPx*clen(b)/4}px;background-position:${-cph(b)*barPx/4}px 0" title="${esc(r.file)}">${r.tmap?tsegs(b,L[i].bt):''}${clipWave(r,b)}<b>${esc(r.label)}</b><span>${tstr(b)} bpm${b.bpm&&!r.tmap?' (from '+fmt(r.bpm)+')':''} · ${rx(clen(b)/4)} bar${clen(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-3?' ×'+rx(b.reps):''}</span>${hasA(r)?'':'<span>File not loaded</span>'}${wait?'<span>Stretching…</span>':''}${b.note?'<span class="nt">'+esc(b.note.split('\n')[0])+'</span>':''}${tags?'<i>'+tags+'</i>':''}${EDGES&&w>40?'<div class="eg l" data-eg="L" title="Drag to trim or extend the start"></div><div class="eg r" data-eg="R" title="Drag to trim or extend the end"></div>':''}</div>`;}
     for(const [p,t] of tchanges(b)){if(t===tLast)continue;tLast=t;const full=fmt(t)+' bpm',short=fmt(t),wf=tw(full),ws=tw(short);// crowded labels drop "bpm", then hide, so none cover another
       tLabs.push({i,x:x+bTime(b,p)*pps,c:col(t),full,short,wf,ws})}
   });
@@ -1568,10 +1576,10 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  const place=()=>{const up=false;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
  const tlb=document.querySelector('.tlbar'),pw=$('#go').closest('.popw'),pwHome=pw.parentNode,tm=$('#tmode'),tmHome=tm.parentNode,tmNext=tm.nextSibling;
  const sgw=$('#songTog').closest('.sgw'),sbc=$('.top .sbc'),lds=$('.top .loads'),sbh=sgw.parentNode,top=lds.parentNode,sb=$('#songBar'),sbNext=sb.nextElementSibling;
- const grd=tlb.querySelector('label.grid'),grdNext=grd.nextSibling,tlS=tlb.parentNode;
- const gTop=()=>{if(!document.body.classList.contains('mvh'))return;const t=$('#ruler').getBoundingClientRect().top-tlS.getBoundingClientRect().top;tlS.style.setProperty('--gTop',Math.round(t+1)+'px')};{const ro=new ResizeObserver(gTop);ro.observe($('#tlScroll'));ro.observe(tlS);ro.observe($('#songBar'))}addEventListener('resize',gTop);
+ const grd=tlb.querySelector('label.grid'),tlS=tlb.parentNode;tlS.append(grd);// the grid snap is pinned at the right end of the tempo row everywhere
+ const gTop=()=>{const t=$('#ruler').getBoundingClientRect().top-tlS.getBoundingClientRect().top;tlS.style.setProperty('--gTop',Math.round(t+1)+'px')};{const ro=new ResizeObserver(gTop);ro.observe($('#tlScroll'));ro.observe(tlS);ro.observe($('#songBar'))}addEventListener('resize',gTop);
  const sfd=$('#songFolders'),sfdNext=sfd.nextSibling,sgt=document.createElement('div'),sga=document.createElement('span'),cO=$('#codeOut'),cI=$('#codeIn');sgt.className='sgtop';sga.className='sga';sgt.append(sga);
- const moveHdr=on=>{document.body.classList.toggle('mvh',on);if(on){if(sgw.parentNode!==tlb){tlb.prepend(sgw);tlb.append(lds,sbc);tlb.after(sb);tlS.append(grd);sfd.before(sgt);sgt.prepend(sfd);sga.append(cO,cI)}gTop()}else if(sgw.parentNode!==sbh){sbh.prepend(sgw);sbh.append(sbc);top.append(lds);sbNext.before(sb);tlb.insertBefore(grd,grdNext);sfdNext.before(sfd);sgt.remove();sbc.append(cO,cI)}};// phones: dice, Songs, new and save on the left; share and import inside the song list// phones: Songs, the dice and the header buttons share one row, the song list opens under it
+ const moveHdr=on=>{document.body.classList.toggle('mvh',on);if(on){if(sgw.parentNode!==tlb){tlb.prepend(sgw);tlb.append(lds,sbc);tlb.after(sb);sfd.before(sgt);sgt.prepend(sfd);sga.append(cO,cI)}gTop()}else if(sgw.parentNode!==sbh){sbh.prepend(sgw);sbh.append(sbc);top.append(lds);sbNext.before(sb);sfdNext.before(sfd);sgt.remove();sbc.append(cO,cI)}};// phones: dice, Songs, new and save on the left; share and import inside the song list// phones: Songs, the dice and the header buttons share one row, the song list opens under it
  const moveBits=()=>{moveHdr(mm.matches);if(mm.matches){if(pw.parentNode!==tlb)sgw.after(pw);tmDock()}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
  const vars=()=>{place();moveBits();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px');requestAnimationFrame(lsFit)};// same space below the tab row as above it, clear of the phone's home bar
  const lsFit=()=>{if(!ls.matches)return;const tli=$('#tlInner'),q=tli.getBoundingClientRect(),below=tl.getBoundingClientRect().bottom-q.bottom;const peek=parseFloat(getComputedStyle(document.body).paddingBottom)||0;const h=Math.max(120,Math.floor(innerHeight-peek-(q.top+scrollY)-below));if(h!==Math.round(q.height)){document.documentElement.style.setProperty('--lsH',h+'px');if(typeof renderTL==='function'&&blocks.length)requestAnimationFrame(()=>renderTL())}};// phones on their side: the timeline takes the height down to the sheet
@@ -1785,7 +1793,8 @@ function resizeStart(o,D){const NB=o.cl*o.reps-D;if(D<0&&stretch1(o)){if(o.off+D
   if(D<0&&Math.abs(o.reps-1)<1e-4&&o.ph<1e-4)return {...o,off:o.off+D,cl:o.cl-D,reps:1};
   return NB>o.cl+1e-4||D<0?{...o,ph:o.ph+D,reps:NB/o.cl}:subClip(o,D,NB)}
 const edg=document.createElement('div');edg.id='edg';inner.appendChild(edg);
-function edgeAt(e){if(!blocks.length||e.pointerType==='touch')return null;/* touch trims in the mini timeline, not on the clip edges */const tc=e.pointerType==='touch',T=tc?16:7,x=e.clientX-inner.getBoundingClientRect().left,{L}=layout();// on touch: only the edges of selected riffs
+const EDGES=false;// clip-edge trimming on the timeline is off: trim in the Riffs mini timeline
+function edgeAt(e){if(!EDGES||!blocks.length||e.pointerType==='touch')return null;/* touch trims in the mini timeline, not on the clip edges */const tc=e.pointerType==='touch',T=tc?16:7,x=e.clientX-inner.getBoundingClientRect().left,{L}=layout();// on touch: only the edges of selected riffs
   for(let i=0;i<blocks.length;i++){const S=L[i].t*pps,E=S+L[i].len*pps,Z=Math.min(T,(E-S)/4),nx=L[i+1],shared=nx&&!blocks[i+1].gap&&Math.abs(nx.t*pps-E)<1;
     if(tc&&!ms.has(blocks[i].id)&&!(shared&&ms.has(blocks[i+1].id)))continue;
     if(shared&&Math.abs(x-E)<=T){const d=x-E;return Math.abs(d)<=(tc?6:2.5)?{m:'both',i}:d<0?{m:'R',i}:{m:'L',i:i+1}}
@@ -2455,7 +2464,11 @@ async function exportWav(){
   }catch(e){toast('Could not render the audio')}finally{btn.disabled=false}
 }
 $('#wavBtn').onclick=exportWav;
-$('#expBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();openCtx(r.left,r.bottom+6,[['Tempo map (MIDI)','T',()=>$('#mapBtn').click()],['Audio (MP3)','',()=>$('#wavBtn').click()]])};
+$('#expBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),has=blocks.length>0,it=[];// one overflow menu for the rarely used actions
+ if(has)it.push(['Share song','',()=>$('#codeOut').click()]);it.push(['Import song or playlist','',()=>$('#codeIn').click()]);
+ if(has)it.push(null,['Export tempo map (MIDI)','T',()=>$('#mapBtn').click()],['Export audio (MP3)','',()=>$('#wavBtn').click()]);
+ if(!TOUCH())it.push(null,['Keyboard shortcuts','?',()=>$('#keysBtn').click()]);
+ openCtx(Math.max(8,r.right-220),r.bottom+6,it)};
 function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 const fileBase=()=>songTitle().replace(/[\\/:*?"<>|]+/g,'').trim()||'song';
 $('#mapBtn').onclick=()=>{if(!blocks.length){toast('Nothing on the timeline yet');return}$('#mapTxt').textContent=mapText();$('#mapDlg').hidden=false;$('#mapMid').focus()};
