@@ -736,7 +736,7 @@ function renderSecs(){
   $('#secLane').innerHTML=S.map(s=>{const x=tAtBeat(s.s)*pps,w=tAtBeat(s.e)*pps-x;
     const R=blocks.slice(s.a,s.z),lk=R.length&&R.every(b=>b.locked),mu=R.length&&R.every(b=>b.muted);
     return `<div class="sg${cs&&cs.b===s.b?' on':''}${lk?' lk':''}${mu?' mut':''}" data-si="${s.k}" style="--sc:${sc(s.b.sec)};left:${x}px;width:${Math.max(14,w-2)}px" title="${esc(s.b.sec)}${lk?' (locked: stays when you randomise)':''}${mu?' (muted)':''}: click to select, drag to move its riffs, drag an edge to resize, Alt+click to split">${lk?'<span class="slk">'+I('lock')+'</span>':''}${esc(s.b.sec)}${s.b.sn?'<span class="sn">✎</span>':''}</div>`}).join('')
-    +(S.length||!blocks.length?'':`<button type="button" class="hint" data-namesec>${tapTxt('Sections: select riffs and press N (or click here) to name one','Sections: select riffs, then tap here to name them')}</button>`);
+    +(S.length||!blocks.length?'':`<button type="button" class="hint" data-defsec>+ Intro (4 bars) and Verse</button>`);
 }
 /* section menu: right-click a section bar, or ⋯ in Riffs while a section is selected (B = beat clicked, for Split here) */
 function secMenu(k,X,Y,B){const s=secSpans()[k];if(!s)return;const nb=secNb(s),cut=B!=null&&B>s.s+1e-6&&B<s.e-1e-6,PB=r4(beatAt(phNow()).beat),pcut=PB>s.s+1e-3&&PB<s.e-1e-3;
@@ -1254,6 +1254,10 @@ function randomiseSel(){const sb=selBlocks();if(!sb.length)return;const i0=block
   push();blocks=full.slice(i0,i1+1).map(b=>b);opt.len=rLen??blocks.length;try{randomise(true)}finally{opt.len=len}const out=blocks;blocks=full;
   out.forEach(b=>delete b.sx);keep.forEach(([x,o])=>{if(o)x.so=r4(o);else delete x.so;(out[0].sx||=[]).push(x)});if(out[0]!==h){if(h.gap){out[0].gap=h.gap;if(out.includes(h))delete h.gap}}
   blocks.splice(i0,i1-i0+1,...out);ms=new Set(out.map(b=>b.id));sel=out.at(-1).id;anchor=out[0].id;prune();all();save()}
+/* starter sections for a song that has none: Intro = the first 4 bars, Verse = from bar 5 on */
+function defSecs(){if(!blocks.length)return;const S=secSpans(),{L,endBeat}=layout();
+  if(S.length===1&&S[0].s<1e-6&&S[0].b.sec==='Intro'&&S[0].b.sl===16){if(endBeat>16+1e-6)secPut({sec:'Verse'},16,L);return}// a roll kept the Intro (on a locked riff) but lost the Verse
+  if(S.length)return;if(endBeat>16+1e-6){secPut({sec:'Intro',sl:16},0,L);secPut({sec:'Verse'},16,L)}else secPut({sec:'Intro'},0,L)}
 function randomise(scope){
   const keys=[...riffs.keys()];if(!keys.length)return;
   const G=tempoGroups(1),gi=new Map();G.forEach((g,i)=>g.keys.forEach(k=>gi.set(k,i)));
@@ -1298,6 +1302,7 @@ function randomise(scope){
       if(j>i){const dir=i>0&&bpmOf(blocks[i-1].key)>bpmOf(blocks[i].key)?-1:1;const run=blocks.slice(i,j+1).sort((a,b)=>dir*(bpmOf(a.key)-bpmOf(b.key)));blocks.splice(i,run.length,...run)}
       i=j+1}}
   if(scope)return;
+  defSecs();
   prune();
   all();save();
   const ch=tempoChanges();toast(ch?ch+' tempo change'+(ch>1?'s':''):'One tempo all the way');
@@ -1752,7 +1757,7 @@ function rulerMenu(e){
   it.push(['Play from here','',()=>play(Math.min(t,songLen()))]);openCtx(e.clientX,e.clientY,it);
 }
 $('#ruler').addEventListener('contextmenu',rulerMenu);
-$('#secLane').addEventListener('click',e=>{if(!e.target.closest('[data-namesec]'))return;if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click here','Tap a riff on the timeline first, then tap here'))});
+$('#secLane').addEventListener('click',e=>{if(e.target.closest('[data-defsec]')){push();defSecs();all();save();return}if(!e.target.closest('[data-namesec]'))return;if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click here','Tap a riff on the timeline first, then tap here'))});
 if(TOUCH())$('#tlHelp').textContent="Hold a riff until it lifts, then drag it. Tap ⋯ in the Riffs box for more. Long-press the ruler or a tempo to change the tempo.";
 {const L=$('#secLane');let dg=null,rz=null;
  const bounds=k=>{const S=secSpans(),B=new Set(S.map(s=>s.a));B.add(blocks.length);B.add(0);return [...B]};
