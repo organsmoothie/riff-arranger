@@ -610,7 +610,8 @@ const ICONS={filter:'<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>',check:'<path d="M
 ICONS.wave='<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0"/>';
 const I=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',I(el.dataset.ic)));
-function setSel(id){sel=id;anchor=id;selSec=null;ms=new Set(id!=null?[id]:[])}
+let freshId=null;/* a clip just added with the + after the last riff: riff changes apply in place while it stays selected */
+function setSel(id){if(id!==freshId)freshId=null;sel=id;anchor=id;selSec=null;ms=new Set(id!=null?[id]:[])}
 function prune(){ms=new Set([...ms].filter(id=>blocks.some(b=>b.id===id)));if(!ms.has(sel))sel=ms.size?[...ms].at(-1):null}
 
 const fmt=b=>Number.isInteger(b)?String(b):b.toFixed(1);
@@ -1061,6 +1062,7 @@ const audGet=b=>{const o={key:b.key};for(const f of AUDF)o[f]=b[f];return o};
 function audPut(b,o){b.key=o.key;for(const f of AUDF){if(o[f]===undefined)delete b[f];else b[f]=o[f]}}
 function audNote(b,k){const h=(recent.get(b.id)||[]).filter(x=>x!==b.key&&x!==k);h.unshift(b.key);recent.set(b.id,h.slice(0,5))}
 function audSet(b,k,fn){if(!b||!riffs.has(k))return;
+  if(b.id===freshId&&!audOn(b)){if(k===b.key)return;if(pv)stopPv();const g=k.startsWith('co:')&&coParse(k);/* a saved shaped clip: put its recipe on the recording, like Browse + does */if(g&&g.length===1){const c=g[0];b.key=c.key;for(const f of ['reps','src','off','cl','ph','bpm'])if(c[f]===undefined)delete b[f];else b[f]=c[f];audSet.co=b.id}else{b.key=k;fn&&fn(b);if(audSet.co===b.id){b.reps=1;audSet.co=null}}bk=k;all();save();audJump(b);return}/* a fresh clip: no try step, it just becomes the new riff */
   if(audOn(b)){if(k===b.key)return;if(k===aud.o.key)return audBack();aud.h.push(audGet(b))}else{audRevert();if(k===b.key)return;aud={id:b.id,o:audGet(b),h:[]}}
   if(pv)stopPv();b.key=k;fn&&fn(b);all();audJump(b)}
 function audRevert(){if(!aud)return;const b=blocks.find(x=>x.id===aud.id);if(b)audPut(b,aud.o);aud=null}// no render
@@ -1712,7 +1714,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#tpoPop').hidde
 
 const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
 /* + after the last riff: playhead to the end of the song, then Browse, whose + adds there */
-function addEndOpen(){/* Browse already showing a riff card: the + after the last riff adds that riff at the end, same as the card's +. Only once the playhead already sits at the end (the first tap goes there and opens Browse) */if(!playing&&Math.abs(cursor-songLen())<1e-3&&sel==null&&!ms.size&&bk&&riffs.has(bk)&&$('#strip').hidden&&!$('#binList').hidden&&(!matchMedia(PHONE).matches||$('#pane').classList.contains('open'))){if(playing)stop();audRevert();cursor=songLen();addRiff(bk);return}if(playing)stop();audRevert();cursor=songLen();setSel(null);opt.flt=false;setTab();all();if(matchMedia(PHONE).matches)$('#pane').classList.add('open')}
+function addEndOpen(){/* + after the last riff: adds a riff at the end straight away (the Browse card's riff, else the first in the list) and selects it. While it stays selected it's a fresh clip (freshId): ‹ ›, the dice and list picks change it in place, no ✓ / ✕ try step */
+  audRevert();const k=(bk&&riffs.has(bk)?bk:shown[0])||[...riffs.keys()].find(x=>!x.startsWith('co:'));if(!k)return;if(pv)stopPv();
+  const g=putRiff(k,songLen(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}
+  setSel(b.id);ms=new Set(g.map(x=>x.id));freshId=g.length===1?b.id:null;opt.flt=false;setTab();all();save();buzz(15);
+  if(matchMedia(PHONE).matches)$('#pane').classList.add('open');const sc=$('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})}
 $('#addEnd').onclick=addEndOpen;
 let dTap=null;// double-tap on a phone: a riff zooms to fit it, empty timeline fits the song
 lane.addEventListener('click',e=>{const el=e.target.closest('.blk'),tp=lastPT!=='mouse',now=Date.now(),dt=tp&&dTap&&now-dTap.t<350&&Math.hypot(e.clientX-dTap.x,e.clientY-dTap.y)<30;// by finger position: the first tap may scroll the timeline
@@ -2151,7 +2157,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const bstr=()=>JSON.stringify(blocks.map(b=>[b.id,b.key,b.reps,b.gap,b.off,b.cl,b.ph])),tstr0=()=>JSON.stringify(blocks.map(b=>b.bpm)),sstr=()=>JSON.stringify(blocks.map(b=>b.sec));
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
- const R=()=>{needSel();setTab();if(isSheet())pn.classList.add('open')},RL=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){qShow(false);setSel(blocks.at(-1).id);all()}setTab();if(isSheet())pn.classList.add('open')},B=()=>{if(ms.size){setSel(null);all()}opt.flt=true;setTab();if(isSheet())pn.classList.add('open')};
+ const R=()=>{needSel();setTab();if(isSheet())pn.classList.add('open')},FR=()=>{if(!blocks.some(b=>b.id===freshId))addEndOpen();else if(sel!==freshId){setSel(freshId);ms=new Set([freshId]);all()}},RL=()=>{freshId=null;/* from here the riff is in the song: the dice tries riffs with ✕ / ✓ */if(!blocks.some(b=>b.id===sel)&&blocks.length){qShow(false);setSel(blocks.at(-1).id);all()}setTab();if(isSheet())pn.classList.add('open')},B=()=>{if(ms.size){setSel(null);all()}opt.flt=true;setTab();if(isSheet())pn.classList.add('open')};
  const tt=tapTxt,lst=()=>!$('#strip').hidden&&!!$('#strip .lrow');const dph=s=>{if(!s)return 0;if(aud){s.rolled=true;s.k0??=aud.o.key}else if(s.rolled&&!s.used&&blocks.find(b=>b.id===sel)?.key!==s.k0)s.used=true;/* kept a new riff (Use ✓, Enter or another edit) */return blocks.find(b=>b.id===sel)?.locked?2:aud?1:s.used?3:s.rolled?1:0};/* dice step phase: 0 play+dice, 1 trying (undo, Use, ✕), 3 kept with Use ✓ (heart, lock), 2 locked (→) */
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const lk=()=>!!blocks.find(b=>b.id===sel)?.locked,sb0=()=>blocks.find(b=>b.id===sel),blk=()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none';
@@ -2170,20 +2176,17 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    el:[blk,'#sel [data-fav]',()=>{const it=$('#ctx').hidden?null:$('#ctx')._items,n=it?it.findIndex(x=>x&&/Interludes$/i.test(x[0].trim())):-1;return n>=0?'#ctx button[data-i="'+n+'"]':'#none'}],at:'right',
    prep:()=>{R();if(!plI()){favs.lists.push({id:'p'+Date.now().toString(36),name:'Interludes',keys:[]});favChanged()}pl.t0=Date.now();pl.k=q('#sel [data-fav]')?.dataset.fav},done:{ok:()=>{const d=(toggleIn.t||0)>pl.t0&&plIn();if(d)pl.k=q('#sel [data-fav]')?.dataset.fav;return d}}}]},
  {name:'Add',steps:[
-  {h:'Add a riff',t:tt('Click + after the last riff.','Tap + after the last riff.'),el:['#addEnd'],prep:()=>{shut();if(sel!=null){setSel(null);all()}const sc=q('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})},done:{click:'#addEnd'}},
-  {h:'Riff list',t:tt('Click the magnifier to open the list of riffs.','Tap the magnifier to open the list of riffs.'),el:['#tabR','#fltB'],box:'#pane',prep:()=>{if(cursor<songLen()-1e-3||sel!=null)addEndOpen();else{setTab();if(isSheet())pn.classList.add('open')}},done:{ok:()=>opt.flt&&!$('#strip').hidden}},
+  {h:'Add a riff',t:tt('Click + after the last riff. It adds a riff to the end of your song.','Tap + after the last riff. It adds a riff to the end of your song.'),el:['#addEnd'],prep:()=>{shut();if(sel!=null){setSel(null);all()}const sc=q('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})},done:{click:'#addEnd'}},
+  {h:'Riff list',t:tt('Your new riff is selected. Click the magnifier to open the list: whatever you pick goes into it.','Your new riff is selected. Tap the magnifier to open the list: whatever you pick goes into it.'),el:['#tabR','#fltB'],box:'#pane',prep:()=>{FR();qShow(false);opt.flt=false;setTab();all();if(isSheet())pn.classList.add('open')},done:{ok:()=>opt.flt&&!$('#strip').hidden}},
   {h:'Your playlists',t:tt('Click the heart and choose Interludes, where you saved your riff. Your likes and playlists live here.','Tap the heart and choose Interludes, where you saved your riff. Your likes and playlists live here.'),el:['#tabR','#listFace',()=>{const it=$('#ctx').hidden?null:$('#ctx')._items,n=it?it.findIndex(x=>x&&/^Interludes · /i.test(x[0].trim())):-1;return n>=0?'#ctx button[data-i="'+n+'"]':'#none'}],box:'#pane',fl:1,
-   prep:()=>{if(sel!=null){setSel(null);all()}if(!opt.flt){opt.flt=true;setTab()}if(bf.list!=='all'){bf.list='all';renderLists();renderBin()}qShow(true);if(isSheet())pn.classList.add('open')},skipIf:()=>!plI(),done:{ok:()=>bf.list===plI()?.id}},
-  {h:'Pick your riff',t:()=>{const r=svR();return r?tt('Click '+r.label+', the riff you just saved.','Tap '+r.label+', the riff you just saved.'):tt('Click a riff in the list.','Tap a riff in the list.')},
+   prep:()=>{FR();if(!opt.flt){opt.flt=true;setTab()}if(bf.list!=='all'){bf.list='all';renderLists();renderBin()}qShow(true);if(isSheet())pn.classList.add('open')},skipIf:()=>!plI(),done:{ok:()=>bf.list===plI()?.id}},
+  {h:'Pick your riff',t:()=>{const r=svR();return r?tt('Click '+r.label+', the riff you just saved. It goes straight into your new riff.','Tap '+r.label+', the riff you just saved. It goes straight into your new riff.'):tt('Click a riff in the list. It goes straight into your new riff.','Tap a riff in the list. It goes straight into your new riff.')},
    el:['#tabR',()=>svR()?'#strip .lrow[data-go="'+CSS.escape(pl.k)+'"]':'#strip'],box:'#pane',
-   prep:()=>{if(sel!=null){setSel(null);all()}if(!opt.flt){opt.flt=true;setTab()}if(svR()&&!shown.includes(pl.k)){bf.list='all';bf.t='all';bf.q='';$('#q').value='';renderLists();renderBin()}qShow(true);if(isSheet())pn.classList.add('open');
-     requestAnimationFrame(()=>svR()&&q('#strip .lrow[data-go="'+CSS.escape(pl.k)+'"]')?.scrollIntoView({block:'center'}))},done:{ok:()=>svR()?bk===pl.k&&$('#strip').hidden:!$('#strip .lrow')||$('#strip').hidden&&!!bk}},
-  {h:'Have a listen',t:tt('Press play to hear it.','Tap play to hear it.'),el:['#tabR','#binList [data-pv]'],box:'#pane',fl:1,prep:()=>{if(playing)stop();/* the song may still be looping from the Shape part: play must start the preview, not stop it */if(sel!=null){setSel(null);all()}qShow(false);setTab();if(isSheet())pn.classList.add('open')},done:{ok:()=>!!pv||!!playing}},
-  {h:'Next and previous',t:tt('Keep it playing and use ‹ › to hear other riffs.','Keep it playing and swipe the card, or tap ‹ ›, to hear other riffs.'),el:['#tabR','#binList .nav[data-step]'],box:'#pane',
-   prep:()=>{if(sel!=null){setSel(null);all()}if(shown.length<2&&bf.list!=='all'){const k=bk;bf.list='all';renderLists();renderBin();if(k&&bk!==k&&shown.includes(k)){bk=k;renderBin()}}qShow(false);setTab();if(isSheet())pn.classList.add('open')},skipIf:()=>shown.length<2&&bf.list==='all'&&riffs.size<2,done:{ok:s=>{s.k0??=bk;return bk!==s.k0}}},
-  {h:'Back to yours',t:()=>{const r=svR();return tt('Step back to '+(r?r.label:'the riff you picked')+' with ‹ or ›.','Swipe or tap ‹ › back to '+(r?r.label:'the riff you picked')+'.')},el:['#tabR','#binList .nav[data-step]'],box:'#pane',
-   prep:()=>{if(sel!=null){setSel(null);all()}qShow(false);setTab()},skipIf:()=>shown.length<2||!svR(),done:{ok:()=>bk===pl.k}},
-  {h:'Add it',t:tt('When you\'re ready, press either + to add it at the end: the one on the card or the one after your last riff.','When you\'re ready, tap either + to add it at the end: the one on the card or the one after your last riff.'),el:['#tabR','#binList [data-add]','#addEnd'],box:'#pane',fl:1,glow:'#binList .deck',prep:()=>{if(sel!=null){setSel(null);all()}if(!playing&&cursor<songLen()-1e-3){cursor=songLen();all()}qShow(false);setTab();if(isSheet())pn.classList.add('open')},done:{ok:s=>blocks.length>s.n}}]},
+   prep:()=>{FR();if(!opt.flt){opt.flt=true;setTab()}if(svR()&&!shown.includes(pl.k)){bf.list='all';bf.t='all';bf.q='';$('#q').value='';renderLists();renderBin()}qShow(true);if(isSheet())pn.classList.add('open');
+     requestAnimationFrame(()=>svR()&&q('#strip .lrow[data-go="'+CSS.escape(pl.k)+'"]')?.scrollIntoView({block:'center'}))},done:{ok:()=>$('#strip').hidden&&(svR()?bk===pl.k:true)}},
+  {h:'Have a listen',t:tt('Press play to hear it in your song.','Tap play to hear it in your song.'),el:['#tabR','#bPlay'],box:'#pane',fl:1,prep:()=>{if(playing)stop();FR();qShow(false);opt.flt=false;setTab();all();if(isSheet())pn.classList.add('open')},done:{ok:()=>!!playing}},
+  {h:'Try others',t:tt('Use ‹ › to hear other riffs in its place. It changes as you go, no extra + needed. Press → when you like one.','Swipe the card or tap ‹ › to hear other riffs in its place. It changes as you go, no extra + needed. Tap → when you like one.'),el:['#tabR','#sel .nav[data-pstep]'],box:'#pane',fl:1,
+   prep:()=>{FR();qShow(false);opt.flt=false;if(bf.list!=='all'){bf.list='all';renderLists()}/* the playlist may hold only your riff: step through them all */setTab();all();if(isSheet())pn.classList.add('open')},skipIf:()=>riffs.size<2,done:{}}]},
  {name:'Roll',steps:[
   {h:'Roll for a riff',t:s=>{dph(s);return aud?'Press ✕ or ✓ when ready.':tt('Not sure about it? Play it, then roll the dice (S).','Not sure about it? Play it, then roll the dice.')},
    el:[blk,'#bPlay','#bRnd',()=>aud?'#tryUse,#tryX':'#none'],at:'right',prep:RL,done:{ok:s=>{dph(s);return !!s.used}}}]},
@@ -2465,7 +2468,9 @@ async function pumpRB(){
  function fire(p){swallow=true;lpAt=Date.now();setTimeout(()=>{synth=true;try{p.t.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:p.x,clientY:p.y}))}finally{synth=false}getSelection().removeAllRanges();setTimeout(()=>swallow=false,400)},0)}
  document.addEventListener('pointerdown',start,true);document.addEventListener('pointermove',move,true);document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
  document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
- let sw=null;
+ let sw=null,sw2=null;
+ $('#sel').addEventListener('pointerdown',e=>{if(zvDown)return;if(e.pointerType!=='mouse'&&ms.size===1&&e.target.closest('.rc.big')&&!e.target.closest('.zv,button'))sw2={x:e.clientX,y:e.clientY}});/* swipe the Riffs card to step through riff numbers, like ‹ › */
+ $('#sel').addEventListener('pointerup',e=>{if(!sw2)return;const dx=e.clientX-sw2.x,dy=e.clientY-sw2.y;sw2=null;if(Math.abs(dx)>50&&Math.abs(dy)<40){swallow=true;setTimeout(()=>swallow=false,350);partRiff(dx<0?1:-1)}});
  $('#binList').addEventListener('pointerdown',e=>{if(zvDown)return;if(e.pointerType!=='mouse'&&e.target.closest('.rc.big'))sw={x:e.clientX,y:e.clientY}});
  $('#binList').addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;if(Math.abs(dx)>50&&Math.abs(dy)<40){swallow=true;setTimeout(()=>swallow=false,350);browse(dx<0?1:-1)}});
 }
