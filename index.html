@@ -62,7 +62,7 @@ button.on{border-color:var(--tan);background:#2a1e1a}
 #secLane .hint{position:absolute;left:8px;top:5px;font:inherit;font-size:12px;color:var(--mu);background:none;border:0;padding:0;min-height:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#secLane .hint:hover{color:var(--ink)}@media (hover:none) and (pointer:coarse){#ctx kbd{display:none}#secLane .hint{top:2px;line-height:20px}}
 .tempo{position:absolute;top:2px;font-size:13px;font-weight:700;padding-left:5px;border-left:2px solid var(--c);white-space:nowrap;color:var(--c)}
 .bn{position:absolute;top:26px;font-size:13px;color:var(--mu);padding-left:3px;border-left:1px solid #4a4048;height:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#lane{position:absolute;top:84px;bottom:0;left:0;right:0}
+#lane{position:absolute;top:84px;bottom:0;left:0;right:0}#addEnd{position:absolute;top:96px;bottom:14px;width:40px;min-width:0;padding:12px 0 0;display:grid;place-items:start center;border:1px dashed var(--ln);border-radius:8px;background:none;color:var(--mu);z-index:2;cursor:pointer}#addEnd:hover,#addEnd:focus-visible{border-color:var(--ink);color:var(--ink)}#addEnd[hidden]{display:none}
 #lane.rz,#lane.rz .blk,#secLane.rz,#secLane.rz .sg{cursor:ew-resize}#lane.rzb,#lane.rzb .blk,#secLane.rzb,#secLane.rzb .sg{cursor:col-resize}
 #tlInner.cutting,#tlInner.cutting *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='-1 -1 26 26' fill='none' stroke-linecap='round'%3E%3Cg stroke='%230b0909' stroke-width='4.5'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/g%3E%3Cg stroke='%23ece3d2' stroke-width='2'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/g%3E%3C/svg%3E") 13 13,crosshair!important}
 #dupB{position:fixed;z-index:40;pointer-events:none;width:18px;height:18px;margin:14px 0 0 10px;border-radius:50%;background:var(--or);color:#0b0909;font:700 16px/18px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #0b0909;display:none}
@@ -446,7 +446,7 @@ button.lcd{cursor:pointer;min-width:64px}
 @media (pointer:coarse) and (max-height:520px) and (orientation:landscape){.bh{flex-wrap:nowrap}.bh .bhc{flex:1 1 0;min-width:0;flex-wrap:nowrap}.bh .bhc>*{min-width:0;flex-shrink:1}.bh #undo2.tplay,.bh #redo2.tplay{display:none}.bh #play2.tplay{margin-left:auto}}/* landscape: undo and redo are already in the side strip */
 @media (max-width:700px) and (orientation:portrait){body.shr .top,body.shr .tbar,body.shr .secLane:empty{display:none}body.shr #tlInner{height:var(--shrH,200px)!important}}
 /* spotlight tour: a dimmed sheet with holes over the parts being explained, a caption card beside them */
-#tour{position:fixed;inset:0;z-index:60;pointer-events:none}#tour svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#tour .dim{fill:rgba(6,4,4,.78);pointer-events:visiblePainted}#tour .ring{pointer-events:none}#tip1{position:fixed;z-index:70;max-width:min(300px,calc(100vw - 16px));background:var(--p);border:1px solid var(--ln);border-top:2px solid var(--or);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.4;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tIn .2s ease;pointer-events:none}#pane.tdim :is(button,[role=button],select,input,.nav){opacity:.25;transition:opacity .2s}#pane.tdim .ton,#pane.tdim .ton :is(button,[role=button],select,input,.nav){opacity:1}:is(button,[role=button],.nav,select).tfl,.tfl :is(button,[role=button],.nav){animation:tFl 1.3s ease-in-out infinite}@keyframes tFl{0%,100%{color:var(--ink)}50%{color:#ff2a32}}.tfl svg,.tfl :is(button,[role=button],.nav) svg{animation:tGl 1.3s ease-in-out infinite}@keyframes tGl{0%,100%{filter:none}50%{filter:drop-shadow(0 0 3px rgba(224,29,37,.85))}}/* only the icon pulses, not the button's box */@media (prefers-reduced-motion:reduce){.tfl,.tfl *{animation:none!important}}#tourCard.busy{opacity:0;pointer-events:none}#tourCard .dots i.past{background:#7a3a1c}#tourCard{transition:top .25s,left .25s,opacity .2s}#tour .ring{fill:none;stroke:var(--or);stroke-width:2}
+#tour{position:fixed;inset:0;z-index:60;pointer-events:none}#tour svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#tour .dim{fill:rgba(6,4,4,.78);pointer-events:visiblePainted}#tour .ring{pointer-events:none}#tip1{position:fixed;z-index:70;max-width:min(300px,calc(100vw - 16px));background:var(--p);border:1px solid var(--ln);border-top:2px solid var(--or);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.4;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tIn .2s ease;pointer-events:none}#pane.tdim :is(button,[role=button],select,input,.nav):not(.rc,.ton){opacity:.25;transition:opacity .2s}#pane.tdim .ton,#pane.tdim .ton :is(button,[role=button],select,input,.nav){opacity:1}:is(button,[role=button],.nav,select).tfl,.tfl :is(button,[role=button],.nav){animation:tFl 1.3s ease-in-out infinite}@keyframes tFl{0%,100%{color:var(--ink)}50%{color:#ff2a32}}.tfl svg,.tfl :is(button,[role=button],.nav) svg{animation:tGl 1.3s ease-in-out infinite}@keyframes tGl{0%,100%{filter:none}50%{filter:drop-shadow(0 0 3px rgba(224,29,37,.85))}}/* only the icon pulses, not the button's box */@media (prefers-reduced-motion:reduce){.tfl,.tfl *{animation:none!important}}#tourCard.busy{opacity:0;pointer-events:none}#tourCard .dots i.past{background:#7a3a1c}#tourCard{transition:top .25s,left .25s,opacity .2s}#tour .ring{fill:none;stroke:var(--or);stroke-width:2}
 #tour,#tourCard{animation:tIn .25s ease}@keyframes tIn{from{opacity:0}}
 #tourCard{position:fixed;z-index:61;width:min(340px,calc(100vw - 24px));background:var(--p);border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:12px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.6);transition:top .25s,left .25s}
 #tourCard .tst{font:500 12px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--or)}#tourCard h2{margin:0 0 4px;font-size:20px}#tourCard p{margin:0;color:var(--ink);font-size:14px;line-height:1.45}
@@ -532,7 +532,7 @@ body.mvh #rndPop:not([style*="left"]){position:fixed;left:max(8px,env(safe-area-
     <span id="tlHelp">Drag riffs to move them on the grid. Drag a section's edge to resize it. Right-click the ruler to add a tempo change, or a tempo to change it.</span>
     <span id="total" class="stat"></span>
   </div>
-  <div id="tlScroll"><div id="tlInner"><div id="secLane"></div><div id="ruler"></div><div id="lane"></div><div id="empty">Drag riffs here, or roll the dice</div><div id="ph"></div><div id="ins"></div></div></div>
+  <div id="tlScroll"><div id="tlInner"><div id="secLane"></div><div id="ruler"></div><div id="lane"></div><div id="empty">Drag riffs here, or roll the dice</div><button id="addEnd" aria-label="Add a riff at the end" title="Add a riff at the end"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><div id="ph"></div><div id="ins"></div></div></div>
   <div id="tlGrip" title="Drag to resize the timeline (double-click to reset)" aria-label="Resize timeline"></div>
 </section>
 <main>
@@ -742,7 +742,7 @@ function renderTL(lite){
   if(!lite)$('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=$('#undo2').disabled=!undo.length;$('#redoB').disabled=$('#redo2').disabled=!redo.length;
   $('#tlInner').style.width=(end*pps+160)+'px';if(!lite)$('#zoom').min=minPps();
-  $('#empty').style.display=blocks.length?'none':'grid';
+  $('#empty').style.display=blocks.length?'none':'grid';{const a=$('#addEnd');a.hidden=!blocks.length;a.style.left=(end*pps+10)+'px'}
   const nb=Math.round(endBeat/4*100)/100;
   $('#total').textContent=blocks.length?`${blocks.length} riff${blocks.length>1?'s':''} · ${nb} bars · ${mmss(end)} · ${tempoChanges()} tempo change${tempoChanges()===1?'':'s'}`:'';
   if(!playing){$('#ph').style.left=Math.min(cursor,end)*pps+'px';lcd(Math.min(cursor,end))}
@@ -1694,6 +1694,9 @@ document.addEventListener('pointerdown',e=>{if(!$('#tpoPop').hidden&&!e.target.c
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#tpoPop').hidden){tpoShow(false);e.stopPropagation()}},true);
 
 const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
+/* + after the last riff: playhead to the end of the song, then Browse, whose + adds there */
+function addEndOpen(){if(playing)stop();audRevert();cursor=songLen();setSel(null);opt.flt=false;setTab();all();if(matchMedia(PHONE).matches)$('#pane').classList.add('open')}
+$('#addEnd').onclick=addEndOpen;
 let dTap=null;// double-tap on a phone: a riff zooms to fit it, empty timeline fits the song
 lane.addEventListener('click',e=>{const el=e.target.closest('.blk'),tp=lastPT!=='mouse',now=Date.now(),dt=tp&&dTap&&now-dTap.t<350&&Math.hypot(e.clientX-dTap.x,e.clientY-dTap.y)<30;// by finger position: the first tap may scroll the timeline
   const d0=dTap;dTap=tp&&!dt?{t:now,x:e.clientX,y:e.clientY,id:el?+el.dataset.id:-1}:null;
@@ -2142,6 +2145,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    done:{ok:s=>{const b=sb0(),d=!!b&&nbt(b)>=2*s.nb-.01;if(d&&pPop._k==='len')pPop.hidden=true;return d}}},
   {h:'Time stretch',t:s=>near(s)?'Stretched. It plays at the new tempo.':tt(`Click the tempo, then the number, and type ${fmt(tgt(s))} to play it ${s.bp*2<=400?'twice as fast':'at half speed'}.`,`Tap the tempo, then the number, and type ${fmt(tgt(s))} to play it ${s.bp*2<=400?'twice as fast':'at half speed'}.`),
    el:[blk,'#tNum','#pPop [data-a="type"]'],at:'right',prep:R,done:{ok:s=>{const d=near(s);if(d)pPop.hidden=true;return d}}},
+  {h:'Lock it',t:'Lock it so the dice leave it alone.',el:[blk,'#bLock'],at:'right',prep:R,done:{ok:lk}},
   {h:'Next riff',t:tt('Press → to go to the next riff.','Tap → for the next riff.'),el:[blk,'#bR'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}}]},
  {name:'Roll',steps:[
   {h:'Roll for a riff',t:s=>{dph(s);return aud?'Press ✕ or ✓ when ready.':tt('Play it, then roll the dice (S).','Play it, then roll the dice.')},
@@ -2149,11 +2153,13 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  {name:'Keep',steps:[
   {h:'Keep it',t:()=>lk()?tt('Locked. Press → for the next riff.','Locked. Tap → for the next riff.'):'Heart riffs you like. Lock the one to keep.',
    el:[()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none',()=>lk()?'#none':'#sel [data-fav]','#bLock',()=>lk()?'#bR':'#none'],at:'right',prep:R,done:{ok:s=>sel!==s.sel}}]},
- {name:'Build a song',steps:[
-  {h:'The big dice',t:'Rolls a new song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
+ {name:'Add',steps:[
+  {h:'Add a riff',t:tt('Click + after the last riff.','Tap + after the last riff.'),el:['#addEnd'],prep:()=>{shut();if(sel!=null){setSel(null);all()}const sc=q('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})},done:{click:'#addEnd'}},
+  {h:'Browse',t:tt('Flip with ‹ › or roll the dice, then press + to add it.','Flip with ‹ › or roll the dice, then tap + to add it.'),el:['#tabR','#binList .nav','#binList [data-rnd]','#binList [data-add]'],box:'#pane',prep:()=>{if(cursor<songLen()-1e-3||sel!=null)addEndOpen();else{setTab();if(isSheet())pn.classList.add('open')}},done:{ok:s=>blocks.length>s.n}}]},
+ {name:'Songs',steps:[
   {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
  const TABS={Shape:'#tabR',Roll:'#tabR',Keep:'#tabR'};/* light the tab name so it's clear which box you're in */
- const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:TABS[p.name]?'#pane':null,pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
+ const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:s.box||(TABS[p.name]?'#pane':null),pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
  const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
  const popOpen=()=>POPS.map(q).filter(vis);
