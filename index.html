@@ -1929,7 +1929,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(eg.on||eg.touch)tipAt(e.clientX,e.clientY,eg.m==='both'?rx(nbt(blocks[eg.i])/4)+' | '+rx(nbt(b)/4)+' bars':rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'))};
  const mqUpd=e=>{const ir=inner.getBoundingClientRect(),cx=e.clientX-ir.left,x0=Math.min(mq.x,cx),x1=Math.max(mq.x,cx),y0=Math.min(mq.y,e.clientY)-ir.top,y1=Math.max(mq.y,e.clientY)-ir.top;
    Object.assign(mqEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px',display:'block'});
-   const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1)n.add(b.id)});
+   const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1&&!b.locked)n.add(b.id)});/* box-select skips locked riffs */
    ms=n;const ids=[...n];sel=ids.length?ids.at(-1):null;anchor=ids[0]??null;lane.querySelectorAll('.blk').forEach(x=>x.classList.toggle('on',n.has(+x.dataset.id)))};
  /* hold near either side of the timeline while dragging and it keeps scrolling, faster the closer you are */
  const asTick=()=>{asR=0;const e=asE;if(!e||!(dg?.on||eg?.on||mq?.on))return;const r=sc.getBoundingClientRect(),z=48;let v=0;
@@ -2183,7 +2183,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const bstr=()=>JSON.stringify(blocks.map(b=>[b.id,b.key,b.reps,b.gap,b.off,b.cl,b.ph])),tstr0=()=>JSON.stringify(blocks.map(b=>b.bpm)),sstr=()=>JSON.stringify(blocks.map(b=>b.sec));
  const openSheet=t=>{setTab(t);if(isSheet())pn.classList.add('open')},shut=()=>pn.classList.remove('open');
  const needSel=()=>{if(!blocks.some(b=>b.id===sel)&&blocks.length){setSel(blocks[0].id);all()}};
- const R=()=>{needSel();setTab();if(isSheet())pn.classList.add('open')},FR=()=>{if(!blocks.some(b=>b.id===freshId))addEndOpen();else if(sel!==freshId){setSel(freshId);ms=new Set([freshId]);all()}},RL=()=>{freshId=null;/* from here the riff is in the song: the dice tries riffs with ✕ / ✓ */if(!blocks.some(b=>b.id===sel)&&blocks.length){qShow(false);setSel(blocks.at(-1).id);all()}setTab();if(isSheet())pn.classList.add('open')},B=()=>{if(ms.size){setSel(null);all()}opt.flt=true;setTab();if(isSheet())pn.classList.add('open')};
+ const R=()=>{needSel();setTab();if(isSheet())pn.classList.add('open')},UL=()=>{if(!blocks.some(b=>!b.locked)){const k=[...riffs.keys()].find(x=>!x.startsWith('co:')&&!riffs.get(x).demo)||[...riffs.keys()].find(x=>!x.startsWith('co:'));if(k){putRiff(k,songLen(),opt.grid);all()}}},FR=()=>{if(!blocks.some(b=>b.id===freshId))addEndOpen();else if(sel!==freshId){setSel(freshId);ms=new Set([freshId]);all()}},RL=()=>{freshId=null;/* from here the riff is in the song: the dice tries riffs with ✕ / ✓ */if(!blocks.some(b=>b.id===sel)&&blocks.length){qShow(false);setSel(blocks.at(-1).id);all()}setTab();if(isSheet())pn.classList.add('open')},B=()=>{if(ms.size){setSel(null);all()}opt.flt=true;setTab();if(isSheet())pn.classList.add('open')};
  const tt=tapTxt,lst=()=>!$('#strip').hidden&&!!$('#strip .lrow');const dph=s=>{if(!s)return 0;if(aud){s.rolled=true;s.dec=false;s.k0??=aud.o.key}else if(s.rolled)s.dec=true;/* ✓ or ✕ pressed: the step moves on to the lock */if(!aud&&s.rolled&&!s.used&&blocks.find(b=>b.id===sel)?.key!==s.k0)s.used=true;/* kept a new riff (Use ✓, Enter or another edit) */return blocks.find(b=>b.id===sel)?.locked?2:aud?1:s.used?3:s.rolled?1:0};/* dice step phase: 0 play+dice, 1 trying (undo, Use, ✕), 3 kept with Use ✓ (heart, lock), 2 locked (→) */
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const lk=()=>!!blocks.find(b=>b.id===sel)?.locked,sb0=()=>blocks.find(b=>b.id===sel),blk=()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none';
@@ -2197,6 +2197,8 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    done:{ok:s=>{const b=sb0(),d=!!b&&nbt(b)>=2*s.nb-.01;if(d&&pPop._k==='len')pPop.hidden=true;return d}}},
   {h:'Time stretch',t:s=>near(s)?'Stretched. It plays at the new tempo.':s.bp*2<=400?tt('Click the tempo, then ×2 to play it twice as fast.','Tap the tempo, then ×2 to play it twice as fast.'):tt('Click the tempo, then ×½ to play it at half speed.','Tap the tempo, then ×½ to play it at half speed.'),
    el:[blk,'#tNum',()=>'#pPop [data-a="'+(st.s.bp*2<=400?'Td':'Th')+'"]'],at:'right',prep:R,done:{ok:s=>{const d=near(s);if(d)pPop.hidden=true;return d}}},
+  {h:'Trim it',t:'Hold the red end line in the mini timeline, then drag it to cut the riff in half.',el:[blk,'#sel .zv .ze'],at:'right',fl:1,prep:()=>{R();const b=sb0();if(b&&!pl.nb)pl.nb=nbt(b)},done:{ok:()=>{const b=sb0();return !!b&&pl.nb>0&&nbt(b)<=pl.nb*.55}}},
+  {h:'Bring it back',t:'Now hold it and drag it back out to full length.',el:[blk,'#sel .zv .ze'],at:'right',fl:1,prep:R,done:{ok:()=>{const b=sb0();return !!b&&pl.nb>0&&nbt(b)>=pl.nb-.01}}},
   {h:'Lock it',t:'Lock it so the dice leave it alone.',el:[blk,'#bLock'],at:'right',prep:R,done:{ok:lk}},
   {h:'Save it to a playlist',t:()=>tt('Right-click the heart, then pick Interludes.','Hold the heart, then pick Interludes.'),
    el:[blk,'#sel [data-fav]',()=>{const it=$('#ctx').hidden?null:$('#ctx')._items,n=it?it.findIndex(x=>x&&/Interludes$/i.test(x[0].trim())):-1;return n>=0?'#ctx button[data-i="'+n+'"]':'#none'}],at:'right',
@@ -2210,16 +2212,18 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    prep:()=>{FR();if(!opt.flt){opt.flt=true;setTab()}if(svR()&&!shown.includes(pl.k)){bf.list='all';bf.t='all';bf.q='';$('#q').value='';renderLists();renderBin()}qShow(true);if(isSheet())pn.classList.add('open');
      requestAnimationFrame(()=>svR()&&q('#strip .lrow[data-go="'+CSS.escape(pl.k)+'"]')?.scrollIntoView({block:'center'}))},done:{ok:()=>$('#strip').hidden&&(svR()?bk===pl.k:true)}},
   {h:'Have a listen',t:tt('Press play.','Tap play.'),el:['#tabR','#bPlay'],box:'#pane',fl:1,prep:()=>{if(playing)stop();FR();qShow(false);opt.flt=false;setTab();all();if(isSheet())pn.classList.add('open')},done:{ok:()=>!!playing}},
-  {h:'Try others',t:tt('Use ‹ › to try other riffs. Press → when you like one.','Swipe or tap ‹ › to try other riffs. Tap → when you like one.'),el:['#tabR','#sel .nav[data-pstep]'],box:'#pane',fl:1,
-   prep:()=>{FR();qShow(false);opt.flt=false;if(bf.list!=='all'){bf.list='all';renderLists()}/* the playlist may hold only your riff: step through them all */setTab();all();if(isSheet())pn.classList.add('open')},skipIf:()=>riffs.size<2,done:{}}]},
- {name:'Roll',steps:[
-  {h:'Roll for a riff',t:s=>{dph(s);return aud?'Press ✕ or ✓ when ready.':s.dec?'Lock it to keep it, or roll again.':tt('Not sure about it? Play it, then roll the dice (S).','Not sure about it? Play it, then roll the dice.')},
-   el:[blk,'#bPlay','#bRnd',()=>aud?'#tryUse,#tryX':'#none',()=>!aud&&st?.s?.dec?'#bLock':'#none'],at:'right',prep:()=>{RL();const b=blocks.find(x=>x.id===sel);if(b?.locked){b.locked=false;all()}},done:{ok:s=>{dph(s);return !!s.dec&&!aud&&lk()}}}]},
+  {h:'Try others',t:tt('Use ‹ › or the dice (S) to try other riffs. Lock it when you\'re happy.','Swipe, tap ‹ › or roll the dice to try other riffs. Lock it when you\'re happy.'),el:['#tabR','#sel .nav[data-pstep]','#bRnd','#bLock'],box:'#pane',fl:1,
+   prep:()=>{FR();qShow(false);opt.flt=false;if(bf.list!=='all'){bf.list='all';renderLists()}/* the playlist may hold only your riff: step through them all */setTab();all();if(isSheet())pn.classList.add('open')},skipIf:()=>riffs.size<2,done:{ok:()=>lk()}}]},
  {name:'Build a song',steps:[
-  {h:'The big dice',t:'Fills out the rest of the song. Locked riffs stay.',el:['#go','#rndPop'],prep:shut,done:{click:'#go'}},
+  {h:'Tools',t:'Tap the tools button and switch to Cut.',el:['#tmode'],skipIf:()=>!TOUCH(),prep:()=>{shut();setTMode('move');UL();if(sel!=null)setSel(null);all();if(isSheet())pn.classList.add('open')},done:{ok:()=>opt.tmode==='cut'}},
+  {h:'Cut a riff',t:tt('Hold Alt and click the unlocked riff to cut it in two.','Tap the unlocked riff to cut it in two.'),el:[()=>blocks.filter(b=>!b.locked).map(b=>'.blk[data-id="'+b.id+'"]').join(',')||'#none'],prep:()=>{UL();if(opt.tmode!=='cut')setTMode('cut');pl.un=blocks.filter(b=>!b.locked).length},done:{ok:()=>blocks.filter(b=>!b.locked).length>pl.un}},
+  {h:'Select tool',t:'Cut goes back to Move after one cut. Tap the tools button until it shows Select.',el:['#tmode'],skipIf:()=>!TOUCH(),prep:()=>{if(isSheet())pn.classList.add('open')},done:{ok:()=>opt.tmode==='sel'}},
+  {h:'Select everything',t:tt('Drag from empty space across the whole song. Locked riffs stay out of it.','Drag across the whole song. Locked riffs stay out of it.'),el:['#lane'],prep:()=>{if(TOUCH()&&opt.tmode!=='sel')setTMode('sel');setSel(null);all()},done:{ok:()=>{const u=blocks.filter(b=>!b.locked);return u.length>0&&u.every(b=>ms.has(b.id))&&!down}}},
+  {h:'Delete',t:tt('Press remove (or Delete) to clear them.','Tap remove to clear them.'),el:['#bDel'],box:'#pane',prep:()=>{if(isSheet())pn.classList.add('open')},done:{ok:()=>!blocks.some(b=>!b.locked)}},
+  {h:'The big dice',t:'Fills out the rest of the song. Locked riffs stay.',el:['#go','#rndPop'],prep:()=>{shut();setTMode('move')},done:{click:'#go'}},
   {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
- const LOOP=new Set(['Shape','Roll']);/* parts on one riff: it slides left and play loops it */
- const TABS={Shape:'#tabR',Roll:'#tabR'};/* light the tab name so it's clear which box you're in */
+ const LOOP=new Set(['Shape']);/* parts on one riff: it slides left and play loops it */
+ const TABS={Shape:'#tabR'};/* light the tab name so it's clear which box you're in */
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:s.box||(TABS[p.name]?'#pane':null),pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
  const POPS=['#ctx','#askDlg','#codeDlg','#mapDlg','#keys','#rndPop','#pPop','#tpoPop'];
  const vis=e=>e&&!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
