@@ -501,7 +501,7 @@ body.mvh #rndPop:not([style*="left"]){position:fixed;left:max(8px,env(safe-area-
     <label hidden><input type="file" id="fileIn" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a" hidden></label>
     <button id="openDir" hidden data-ic="folder" title="Reload your riff folder (right-click to choose another)"><span id="dirName">Open riff folder</span></button>
     <label id="dirLbl" hidden><input type="file" id="dirIn" webkitdirectory multiple hidden></label>
-    <button id="helpBtn" class="ib" aria-label="Tour" title="Take the tour">?</button><button id="gdBtn"><span id="gdName">Google Drive</span></button>
+    <button id="helpBtn" class="ib" aria-label="Tour" title="Did dumb dumb forget? Take the tour">?</button><button id="gdBtn"><span id="gdName">Google Drive</span></button>
     <button id="expBtn" class="ib" data-ic="more" aria-haspopup="menu" aria-label="More" title="More: share, import, export"></button>
     <button id="mapBtn" hidden class="exp" data-ic="tmap" title="Export the tempo map as MIDI (or text) for your DAW (T)">Export MIDI</button>
     <button id="wavBtn" hidden class="exp" data-ic="wave" title="Export the arrangement as an MP3 (muted riffs stay silent, no click)">Export audio</button>
@@ -2291,7 +2291,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
  go(0,1);draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
-$('#helpBtn').onclick=()=>{if($('#tour'))return;confirmBox('Take the tour?','A quick hands-on walkthrough. Skip any time and your track comes back as it was.','Start tour',()=>{stop();tour(null)})};/* ? next to Drive: the tour any time, after a yes */
+$('#helpBtn').onclick=()=>{if($('#tour'))return;confirmBox('Did dumb dumb forget?','Quick hands-on tour of how this thing works. Bail any time, your track stays safe.','Teach me',()=>{stop();tour(null)})};/* ? next to Drive: the tour any time, after a yes */
 /* one-off tips: shown once per device, next to the thing they're about, the first time you meet it (not during the tour). Any tap closes them */
 function tipOnce(k,sel,txt){let seen={};try{seen=JSON.parse(localStorage.getItem('riffArranger.tips'))||{}}catch(e){}if(seen[k]||$('#tour'))return;
   setTimeout(()=>{const el=document.querySelector(sel);if(!el||!el.getClientRects().length||$('#tour'))return;seen[k]=1;$('#tip1')?.remove();try{localStorage.setItem('riffArranger.tips',JSON.stringify(seen))}catch(e){}
