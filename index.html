@@ -431,6 +431,7 @@ button.lcd{cursor:pointer;min-width:64px}
   .tbar #posNow{grid-column:1/-1;width:auto;min-width:0;font-size:12px;padding:0 2px}.tbar #go{width:100%}
   #pane{position:fixed;left:0;right:var(--sw);bottom:0;z-index:19;max-height:min(64vh,560px);overflow-y:auto;overscroll-behavior:contain;background:#141010;border-top:1px solid var(--ln);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.55);padding:14px 12px max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));transform:translateY(calc(100% - var(--peek,58px)));transition:transform .22s ease}
   #pane.open{transform:none}
+  body.pnFix #pane{transition:none}body.pnFix #pane::before{display:none}body.pnFix #pane .bh{touch-action:auto}
   #pane::before{content:'';position:absolute;top:5px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#4a3c36}
   #pane .bh{touch-action:none}
   .top .brand,.foot,.tlbar>span:not(.stat){display:none}.top{padding-left:max(12px,env(safe-area-inset-left))}
@@ -1595,9 +1596,9 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  const lsFit=()=>{if(!ls.matches)return;const tli=$('#tlInner'),q=tli.getBoundingClientRect(),below=tl.getBoundingClientRect().bottom-q.bottom;const peek=parseFloat(getComputedStyle(document.body).paddingBottom)||0;const h=Math.max(120,Math.floor(innerHeight-peek-(q.top+scrollY)-below));if(h!==Math.round(q.height)){document.documentElement.style.setProperty('--lsH',h+'px');if(typeof renderTL==='function'&&blocks.length)requestAnimationFrame(()=>renderTL())}};// phones on their side: the timeline takes the height down to the sheet
  addEventListener('resize',()=>requestAnimationFrame(lsFit));
  const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
- pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
+ pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches||up.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
  let sy=null;pn.addEventListener('pointerdown',e=>{if(mm.matches&&(e.target===pn||(e.target.closest('.bh')&&!e.target.closest('button,input,select,.tab'))))sy=e.clientY});
- addEventListener('pointerup',e=>{if(sy==null)return;const d=e.clientY-sy;sy=null;if(d<-25)pn.classList.add('open');else if(d>25)pn.classList.remove('open');else if(Math.abs(d)<8)pn.classList.toggle('open');buzz(6)});
+ addEventListener('pointerup',e=>{if(sy==null)return;const d=e.clientY-sy;sy=null;if(up.matches)return;if(d<-25)pn.classList.add('open');else if(d>25)pn.classList.remove('open');else if(Math.abs(d)<8)pn.classList.toggle('open');buzz(6)});
  document.addEventListener('gesturestart',e=>e.preventDefault());// iOS: no page pinch-zoom
  /* upright phone with the sheet open: the timeline shrinks into the space above it, without the header and transport */
  const up=matchMedia('(max-width:700px) and (orientation:portrait)'),tli=$('#tlInner');
@@ -1607,6 +1608,9 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
    if(on!==was&&sel!=null)requestAnimationFrame(()=>{const i=blocks.findIndex(b=>b.id===sel),sc=$('#tlScroll'),x=starts[i]?.[0];if(x!=null&&(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-40))sc.scrollLeft=Math.max(0,x-40)})};
  new MutationObserver(shr).observe(pn,{attributes:true,attributeFilter:['class']});new ResizeObserver(shr).observe(pn);up.addEventListener('change',shr);addEventListener('resize',shr);
  sheet.open=()=>{if(mm.matches)pn.classList.add('open')};
+ /* upright phones: the Riffs / Browse panel always stays open; the timeline fits above it */
+ const keepOpen=()=>{document.body.classList.toggle('pnFix',up.matches);if(up.matches&&!pn.classList.contains('open'))pn.classList.add('open')};
+ new MutationObserver(keepOpen).observe(pn,{attributes:true,attributeFilter:['class']});up.addEventListener('change',keepOpen);mm.addEventListener('change',()=>setTimeout(keepOpen));keepOpen();
 }
 function setTMode(m){opt.tmode=m;document.querySelectorAll('#tmode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});inner.classList.toggle('m-cut',m==='cut');inner.classList.toggle('m-sel',m==='sel')}
 $('#tmode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const O=['move','cut','sel'];setTMode(b.dataset.m===opt.tmode?O[(O.indexOf(opt.tmode)+1)%3]:b.dataset.m);buzz(6);save()});
