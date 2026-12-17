@@ -2281,7 +2281,12 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=typeof s.t==='function'?s.t(st.s):s.t;$('#tourBack').style.visibility=i?'':'hidden';$('#tourNext').setAttribute('aria-label',i===flat.length-1?'Done':'Next');last=''};
  const kd=e=>{if(!cd.contains(document.activeElement)&&e.key!=='Escape')return;if(e.key==='Escape'){if(popOpen().length)return;end()}
   else if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft'){if(i)go(i-1,-1)}else return;e.preventDefault();e.stopPropagation()};
- const evs=[['click',onAct],['input',onAct],['change',onAct],['pointerdown',pd],['pointerup',pu],['pointercancel',pu],['keydown',kd]];
+ /* during the tour only this step's controls (and the tour box, any open prompt or menu, stop and the sheet grip) can be used: every other control is untouchable */
+ const ACT='button,input,select,textarea,a,label,[role=button],[role=option],[role=menuitem],.blk,.lrow,.nav,.zv,[data-fav],[data-go],#ruler,#secLane,#addEnd',SYS='#tourCard,'+POPS.join(',')+',#stop,#tlGrip';
+ const guard=e=>{if(!st)return;const t=e.target;if(!t||!t.closest||t.closest(SYS))return;
+  if(st.el.flatMap(x=>qa(typeof x==='function'?x():x)).some(el=>el.contains(t)))return;
+  if(e.type!=='contextmenu'&&!t.closest(ACT))return;e.preventDefault();e.stopImmediatePropagation()};
+ const evs=[['pointerdown',guard],['mousedown',guard],['touchstart',guard],['click',guard],['dblclick',guard],['contextmenu',guard],['click',onAct],['input',onAct],['change',onAct],['pointerdown',pd],['pointerup',pu],['pointercancel',pu],['keydown',kd]];
  evs.forEach(([t,f])=>document.addEventListener(t,f,true));
  const end=keep=>{cancelAnimationFrame(raf);fitPps.k=0;autoZoom.hard=1;opt.autoFit=true;tourLoop=false;pn.classList.remove('tdim');document.querySelectorAll('.ton').forEach(e=>e.classList.remove('ton','tfl'));document.querySelectorAll('.tbx').forEach(e=>e.classList.remove('tbx'));clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
   stop();POPS.forEach(s=>{const e=q(s);if(e&&s!=='#tpoPop'&&s!=='#rndPop')e.hidden=true});try{rndShow(false)}catch(e){}try{tpoShow(false)}catch(e){}
