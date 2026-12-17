@@ -454,7 +454,7 @@ button.lcd{cursor:pointer;min-width:64px}
 @media (max-width:700px) and (orientation:portrait){body.shr .top,body.shr .tbar,body.shr .secLane:empty{display:none}body.shr #tlInner{height:var(--shrH,200px)!important}}
 /* spotlight tour: a dimmed sheet with holes over the parts being explained, a caption card beside them */
 #tour{position:fixed;inset:0;z-index:60;pointer-events:none}#tour svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#tour .dim{fill:rgba(6,4,4,.78);pointer-events:visiblePainted}#tour .ring{pointer-events:none}#tip1{position:fixed;z-index:70;max-width:min(300px,calc(100vw - 16px));background:var(--p);border:1px solid var(--ln);border-top:2px solid var(--or);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.4;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tIn .2s ease;pointer-events:none}#pane.tdim :is(button,[role=button],select,input,.nav):not(.rc,.ton){opacity:.25;transition:opacity .2s}#pane.tdim .ton,#pane.tdim .ton :is(button,[role=button],select,input,.nav){opacity:1}#strip .lrow.tfl,#binList .deck.tbx{animation:tRow 1.3s ease-in-out infinite}
-.zv .ze.tfl{animation:tZe 1.1s ease-in-out infinite}.zv .ze.tfl i{animation:tZi 1.1s ease-in-out infinite;transform-origin:right bottom}/* tour: the mini timeline end line glows and its grab tab swells */
+.zv .ze.tfl{animation:tZe 1.1s ease-in-out infinite}html.zvh .zv .ze.tfl,html.zvh .zv .ze.tfl i{animation:none}.zv .ztg{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;pointer-events:none;z-index:3;animation:tZg .8s ease-in-out infinite}@keyframes tZg{0%,100%{opacity:.35;box-shadow:0 0 2px #ff2a32}50%{opacity:1;box-shadow:0 0 10px 2px #ff2a32}}.zv .ze.tfl i{animation:tZi 1.1s ease-in-out infinite;transform-origin:right bottom}/* tour: the mini timeline end line glows and its grab tab swells */
 @keyframes tZe{0%,100%{filter:none}50%{filter:drop-shadow(0 0 5px #ff2a32) drop-shadow(0 0 2px rgba(255,255,255,.7))}}@keyframes tZi{0%,100%{transform:none}50%{transform:scale(1.4)}}@keyframes tRow{50%{border-color:#ff2a32;box-shadow:0 0 0 2px rgba(255,42,50,.45)}}/* the riff to pick pulses in the list */#pane .lsw #listSel,#pane #whoSel{opacity:0!important}html:has(#tour) #pane .lsw #listSel{pointer-events:none}/* in the tour the heart opens listMenu, so Interludes can pulse *//* the see-through selects over the heart and people buttons stay invisible in the tour */#pane.tdim :is(#whoFace,#listFace):not(.ton){opacity:.25;transition:opacity .2s}:is(button,[role=button],.nav,select).tfl,.tfl :is(button,[role=button],.nav){animation:tFl 1.3s ease-in-out infinite}@keyframes tFl{0%,100%{color:var(--ink)}50%{color:#ff2a32}}.tfl svg,.tfl :is(button,[role=button],.nav) svg{animation:tGl 1.3s ease-in-out infinite}@keyframes tGl{0%,100%{filter:none}50%{filter:drop-shadow(0 0 3px rgba(224,29,37,.85))}}/* only the icon pulses, not the button's box */@media (prefers-reduced-motion:reduce){.tfl,.tfl *,.tbx{animation:none!important}#tourCard{transition:none!important}}#tourCard.busy{opacity:0;pointer-events:none}#tourCard .dots i.past{background:#7a3a1c}#tourCard{transition:top .8s cubic-bezier(.65,0,.35,1),left .8s cubic-bezier(.65,0,.35,1),opacity .2s}#tour .ring{fill:none;stroke:var(--or);stroke-width:2}
 #tour,#tourCard{animation:tIn .25s ease}@keyframes tIn{from{opacity:0}}
 #tourCard{position:fixed;z-index:61;width:min(340px,calc(100vw - 24px));background:var(--p);border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:12px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.6);transition:top .8s cubic-bezier(.65,0,.35,1),left .8s cubic-bezier(.65,0,.35,1),opacity .2s}/* a slow eased glide between spots */
@@ -855,7 +855,7 @@ function wave(r){
 }
 /* zoom view: the big Browse and Riffs cards show the recording with a bar ruler under it. Zoom with − + (+ zooms on the end), Ctrl+wheel or pinch;
    drag the waveform (when zoomed) or wheel sideways to scroll; drag the orange end handle, or click the ruler, to set the length (beat grid, Shift = 1/16) */
-const ZV={b:{id:null,z:1,c:.5},r:{id:null,z:1,c:.5}};let zvEat=false,zvDown=false,zvHeld=false,zvStale=false;// zvHeld: a mini timeline handle is being dragged, so the boxes hold still (a re-render mid-drag made the handle run away)
+const ZV={b:{id:null,z:1,c:.5},r:{id:null,z:1,c:.5}};let zvEat=false,zvDown=false,zvHeld=false,zvStale=false;const zvFree=()=>{if(!zvHeld)return;zvHeld=false;if(zvStale){zvStale=false;requestAnimationFrame(()=>{if(!zvHeld){renderBin();renderSel()}})}};// zvHeld: a mini timeline handle is being dragged, so the boxes hold still (a re-render mid-drag made the handle run away)
 function peaksH(r){const B=r.buf;if(!B)return null;if(r._ph&&r._phb===B)return r._ph;const C=chans(B),L=B.length,n=Math.max(160,Math.min(6000,Math.round(B.duration*120))),st=L/n,out=new Float32Array(n);let mx=1e-6;
   for(let i=0;i<n;i++){let m=0;const a=Math.floor(i*st),z=Math.min(L,Math.floor((i+1)*st));for(let j=a;j<z;j+=2)for(const x of C){const v=Math.abs(x[j]);if(v>m)m=v}out[i]=m;if(m>mx)mx=m}
   for(let i=0;i<n;i++)out[i]/=mx;r._phb=B;return r._ph=out}
@@ -919,7 +919,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    pts.set(e.pointerId,e.clientX);zvDn={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,bx,touch:e.pointerType!=='mouse'};
    {/* the start and end tabs only move after a press-and-hold, so a stray touch or click can't resize the clip */
     const hs=e.target.closest('.zst')&&S.o.trim?'.zst':e.target.closest('.ze')?'.ze':null;
-    if(hs){e.preventDefault();e.stopPropagation();if(bx==='r'&&blocks.find(x=>x.id===S.o.id)?.locked){lkMsg();zvEat=true;return}zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');
+    if(hs){e.preventDefault();e.stopPropagation();if(bx==='r'&&blocks.find(x=>x.id===S.o.id)?.locked){lkMsg();zvEat=true;return}zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');zvHeld=true;/* hold the boxes still while arming too: a re-render in those 350 ms detached the handle */
      g={t:'arm',bx,el,s,x0:e.clientX,y0:e.clientY,ev:e,tb,want:hs==='.zst'?'start':'end',touch:e.pointerType!=='mouse'};
      g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');zvHeld=true;if(playing)stop();stopPv();buzz(15);
        if(!el.isConnected){g=null;zvDown=false;zvHeld=false;renderBin();renderSel();return}if(a.want==='start'){g={t:'start',bx,el,s,d:0,touch:a.touch,tb:a.tb};zvStart(ev)}else{g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:a.touch,tb:a.tb};zvEnd(ev)}},350);return}}
@@ -953,7 +953,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    else{const d=g.el.querySelector('.zd');if(d){const W=+d.closest('svg').dataset.w;d.setAttribute('x',W*x/100);d.setAttribute('width',Math.max(0,W-W*x/100))}}
    const lb=document.querySelector(o.lab);if(lb)lb.textContent=rx(q/4)+' bar'+(q/4>1?'s':'');zvBar(g.el,ZV[g.bx]);zvBub(zi.left+zi.width*x/100,zvTxt(o,q))};
  document.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,e.clientX);if(!g)return;
-   if(g.t==='arm'){g.ev=e;if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>8){clearTimeout(g.tm);g.tb?.classList.remove('hold');g=null;zvDown=false;if(!up.hint){up.hint=1;toast('Hold the tab, then drag to resize')}}return}
+   if(g.t==='arm'){g.ev=e;if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>8){clearTimeout(g.tm);g.tb?.classList.remove('hold');g=null;zvDown=false;zvFree();if(!up.hint){up.hint=1;toast('Hold the tab, then drag to resize')}}return}
    if((g.t==='end'||g.t==='start')&&!g.el.isConnected){up(e);return}
    if(g.t==='end'){zvEnd(e);return}
    if(g.t==='start'){zvStart(e);return}
@@ -964,7 +964,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
      if(L&&L.bx===zvDn.bx&&now-L.t<330&&Math.abs(e.clientX-L.x)<30){zvLast=null;zvDbl=now;zvEat=true;if(g?.t==='pan')g.moved=true;// double-tap: zoom in there, or back to fit
        const bx=zvDn.bx,S=ZV[bx],el=zvEl(bx),sc=el?.querySelector('.zs');if(sc){const sr=sc.getBoundingClientRect(),px=e.clientX-sr.left;if(S.z>1.05)zvZoom(bx,1,.5,sr.width/2);else zvZoom(bx,4,(sc.scrollLeft+px)/sc.scrollWidth,px)}}
      else zvLast={bx:zvDn.bx,t:now,x:e.clientX}}
-   zvDn=null;if(!g)return;const h=g;if(h.t==='arm'){clearTimeout(h.tm);h.tb?.classList.remove('hold');g=null;zvDown=false;zvEat=true;return}h.tb?.classList.remove('armed');if(h.ti){clearInterval(h.ti);h.ti=0}if(zvHeld){zvHeld=false;if(zvStale){zvStale=false;requestAnimationFrame(()=>{if(!zvHeld){renderBin();renderSel()}})}}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
+   zvDn=null;if(!g)return;const h=g;if(h.t==='arm'){clearTimeout(h.tm);h.tb?.classList.remove('hold');g=null;zvDown=false;zvEat=true;zvFree();return}h.tb?.classList.remove('armed');if(h.ti){clearInterval(h.ti);h.ti=0}if(zvHeld){zvHeld=false;if(zvStale){zvStale=false;requestAnimationFrame(()=>{if(!zvHeld){renderBin();renderSel()}})}}if(h.t==='pin'&&pts.size)return;g=null;zvDown=false;
    if(h.t==='pan'&&!h.moved&&ZV[h.bx].o.tap){const o=ZV[h.bx].o,zi=h.el.querySelector('.zi').getBoundingClientRect();zvEat=true;o.tap(Math.max(0,(e.clientX-zi.left)/zi.width)*(o.s1-o.s0))}
    const zm=h.el.querySelector('.zm');if(zm)zm.hidden=true;
    if(h.t==='start'){zvEat=true;ZV[h.bx].o.trim.set(h.d)}
@@ -2221,7 +2221,12 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
    done:{ok:s=>{const b=sb0(),d=!!b&&nbt(b)>=2*s.nb-.01;if(d&&pPop._k==='len')pPop.hidden=true;return d}}},
   {h:'Time stretch',t:s=>near(s)?'Stretched. It plays at the new tempo.':s.bp*2<=400?tt('Click the tempo, then ×2 to play it twice as fast.','Tap the tempo, then ×2 to play it twice as fast.'):tt('Click the tempo, then ×½ to play it at half speed.','Tap the tempo, then ×½ to play it at half speed.'),
    el:[blk,'#tNum',()=>'#pPop [data-a="'+(st.s.bp*2<=400?'Td':'Th')+'"]'],at:'right',prep:R,done:{ok:s=>{const d=near(s);if(d)pPop.hidden=true;return d}}},
-  {h:'Trim it',t:'Hold the red end line in the mini timeline, then drag it to cut the riff in half.',el:[blk,'#sel .zv .ze'],at:'right',fl:1,prep:()=>{R();const b=sb0();if(b&&!pl.nb)pl.nb=nbt(b)},done:{ok:()=>{const b=sb0();return !!b&&pl.nb>0&&nbt(b)<=pl.nb*.55}}},
+  {h:'Trim it',t:'Hold the red end line in the mini timeline, then drag it to the glowing line to cut the riff in half.',el:[blk,'#sel .zv .ze'],at:'right',fl:1,prep:()=>{R();const b=sb0();if(b&&!pl.nb)pl.nb=nbt(b);pl.tg=Math.max(1,Math.round(pl.nb/2))},
+   tick:()=>{/* while the end line is held it stops pulsing and a pulsing line shows where to drop it; let go anywhere else and it pulses again */
+    const h=zvHeld||!!q('#sel .zv .hold,#sel .zv .armed'),ze=q('#sel .zv .ze'),o=ZV.r.o;document.documentElement.classList.toggle('zvh',!!h);let g=q('.ztg');
+    if(!h||!ze||!o||!pl.tg){g?.remove();return}if(!g||g.parentNode!==ze.parentNode){g?.remove();g=document.createElement('u');g.className='ztg';ze.parentNode.appendChild(g)}
+    g.style.left=(o.sec(pl.tg)/(o.s1-o.s0)*100)+'%'},
+   done:{ok:()=>{const b=sb0();return !!b&&!!pl.tg&&!zvHeld&&Math.abs(nbt(b)-pl.tg)<=.26}}},
   {h:'Lock it',t:'Lock it so the dice leave it alone.',el:[blk,'#bLock'],at:'right',prep:R,done:{ok:lk}},
   {h:'Save it to a playlist',t:()=>tt('Right-click the heart, then pick Interludes.','Hold the heart, then pick Interludes.'),
    el:[blk,'#sel [data-fav]',()=>{const it=$('#ctx').hidden?null:$('#ctx')._items,n=it?it.findIndex(x=>x&&/Interludes$/i.test(x[0].trim())):-1;return n>=0?'#ctx button[data-i="'+n+'"]':'#none'}],at:'right',
@@ -2273,6 +2278,7 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
   if(LOOP.has(P[st.pi].name)&&sel!=null&&sel!==st.ls){st.ls=sel;const e=q('.blk[data-id="'+sel+'"]'),sc=q('#tlScroll');/* the riff you're on slides to the far left, leaving the rest of the timeline for this card */
    if(e&&sc){const dx=e.getBoundingClientRect().left-sc.getBoundingClientRect().left-8;if(Math.abs(dx)>4)sc.scrollTo({left:Math.max(0,sc.scrollLeft+dx),behavior:'smooth'})}}
   cd.classList.toggle('busy',pops.length>0);if(typeof st.t==='function'){const tx=st.t(st.s);if($('#tourT').textContent!==tx){$('#tourT').textContent=tx;last=''}}
+  if(st.tick)st.tick(st.s);
   if(!adv&&isDone()&&!pops.length&&!down){adv=setTimeout(()=>{adv=0;go(i+1,1)},120)}
   const k=vw+','+vh+'|'+rs.concat([{x:-1,y:-1,r:-1,b:-1}],ring).map(r=>[r.x,r.y,r.r,r.b].map(Math.round).join()).join('|');if(k===last)return;last=k;
   const rr=r=>{const w=r.r-r.x,h=r.b-r.y,c=Math.min(10,w/2,h/2);return`M${r.x+c},${r.y}H${r.r-c}Q${r.r},${r.y} ${r.r},${r.y+c}V${r.b-c}Q${r.r},${r.b} ${r.r-c},${r.b}H${r.x+c}Q${r.x},${r.b} ${r.x},${r.b-c}V${r.y+c}Q${r.x},${r.y} ${r.x+c},${r.y}Z`};
@@ -2305,7 +2311,7 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
    if(!pos){let best=1e18;for(const c of [clp(ax-W/2,A.b+g),clp(ax-W/2,A.y-H-g),clp(A.r+g,ay-H/2),clp(A.x-W-g,ay-H/2),clp(A.r+g,A.y),clp(A.x-W-g,A.y),clp(A.r-W,A.b+g),clp(A.x,A.b+g),clp(A.r-W,A.y-H-g),clp(A.x,A.y-H-g)]){
      const sc=cover(c)*50+gap(c)*3+(P0?Math.hypot(c[0]-P0[0],c[1]-P0[1])*.3:0);if(sc<best){best=sc;pos=c}}}
    draw.pos=pos;cd.style.left=pos[0]+'px';cd.style.top=pos[1]+'px'}};
- const go=(n,dir)=>{clearTimeout(adv);adv=0;
+ const go=(n,dir)=>{clearTimeout(adv);adv=0;q('.ztg')?.remove();document.documentElement.classList.remove('zvh');
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end(true);if(n<0)n=0;if(!isSheet()){scrollTo({top:0});/* computer: keep the timeline in view, unless this step's button sits below the fold (short windows): then scroll just enough to show it */requestAnimationFrame(()=>{if(!st||i!==n)return;let b=0;for(const x of st.el)for(const e of qa(typeof x==='function'?x():x))if(!e.matches('#tabR,#none,#pane,#strip')&&vis(e))b=Math.max(b,e.getBoundingClientRect().bottom);if(b>innerHeight-8)scrollTo({top:b-innerHeight+40})})}
   i=n;const s=flat[i];hit=false;tourLoop=LOOP.has(P[s.pi].name);
@@ -2322,7 +2328,7 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
   if(e.type!=='contextmenu'&&!t.closest(ACT))return;e.preventDefault();e.stopImmediatePropagation()};
  const evs=[['pointerdown',guard],['mousedown',guard],['touchstart',guard],['click',guard],['dblclick',guard],['contextmenu',guard],['click',onAct],['input',onAct],['change',onAct],['pointerdown',pd],['pointerup',pu],['pointercancel',pu],['keydown',kd]];
  evs.forEach(([t,f])=>document.addEventListener(t,f,true));
- const end=keep=>{cancelAnimationFrame(raf);fitPps.k=0;autoZoom.hard=1;opt.autoFit=true;tourLoop=false;pn.classList.remove('tdim');document.querySelectorAll('.ton').forEach(e=>e.classList.remove('ton','tfl'));document.querySelectorAll('.tbx').forEach(e=>e.classList.remove('tbx'));clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
+ const end=keep=>{cancelAnimationFrame(raf);q('.ztg')?.remove();document.documentElement.classList.remove('zvh');fitPps.k=0;autoZoom.hard=1;opt.autoFit=true;tourLoop=false;pn.classList.remove('tdim');document.querySelectorAll('.ton').forEach(e=>e.classList.remove('ton','tfl'));document.querySelectorAll('.tbx').forEach(e=>e.classList.remove('tbx'));clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
   stop();POPS.forEach(s=>{const e=q(s);if(e&&s!=='#tpoPop'&&s!=='#rndPop')e.hidden=true});try{rndShow(false)}catch(e){}try{tpoShow(false)}catch(e){}
   audRevert();rpl=null;if(keep!==true){/* skipped: put the old track back */restore(was.snap);loadedId=was.lid;songNotes=was.notes;$('#songNotes').value=was.notes;$('#songName').value=was.name;undo=undo.slice(0,was.u);redo=was.redo;setTab(was.tab)}/* finished: keep the tour's track, unsaved (undo still steps back to the old one) */
   if($('#q').value!==was.q){$('#q').value=was.q;$('#q').dispatchEvent(new Event('input'))}qShow(false);
