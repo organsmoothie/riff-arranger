@@ -672,10 +672,15 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 /* ---------- undo ---------- */
 const snap=()=>{const b=aud&&blocks.find(x=>x.id===aud.id),n=b&&audGet(b);if(b)audPut(b,aud.o);try{return snap0()}finally{if(b)audPut(b,n)}};// a riff being tried isn't kept
 const snap0=()=>JSON.stringify({b:blocks,r:[...riffs.values()].map(r=>[r.key,r.bpm,r.bars]),s:[...ms],sel,anchor});
-function push(){undo.push(snap());aud=null;if(undo.length>150)undo.shift();redo=[]}
+/* locked riffs: nothing edits them (tempo, length, trims, swaps, splits, moves, deletes); mute, notes and unlock still work. push() notes each locked riff's clip, all() puts back anything an edit changed */
+const LKF=['key','reps','off','cl','ph','bpm','src'];let lkSnap=null;
+function lkMsg(){const n=performance.now();if(n-(lkMsg.t||0)<1500)return;lkMsg.t=n;toast('Locked. Unlock it to change it.')}
+function lkAny(bs){if(bs.some(b=>b?.locked)){lkMsg();return true}return false}
+function lkGuard(){const S=lkSnap;lkSnap=null;if(!S)return;let n=0;blocks.forEach(b=>{const o=S.get(b.id);if(!o||!b.locked)return;if(LKF.some(f=>(b[f]??null)!==(o[f]??null))){LKF.forEach(f=>{if(o[f]==null)delete b[f];else b[f]=o[f]});n++}});if(n)lkMsg()}
+function push(){lkSnap=new Map(blocks.filter(b=>b.locked).map(b=>[b.id,Object.fromEntries(LKF.map(f=>[f,b[f]??null]))]));undo.push(snap());aud=null;if(undo.length>150)undo.shift();redo=[]}
 function restore(s){const o=JSON.parse(s);blocks=o.b;for(const [k,bpm,bars] of o.r){const r=riffs.get(k);if(r){r.bpm=bpm;r.bars=bars}}blocks=blocks.filter(b=>riffs.has(b.key));if(o.s){ms=new Set(o.s);sel=o.sel;anchor=o.anchor}prune();if(!playing&&ms.size)cursor=startOf(firstSel());all()}
-function doUndo(){if(aud)return audUndo();if(!undo.length)return;redo.push(snap());restore(undo.pop())}
-function doRedo(){audRevert();if(!redo.length)return;undo.push(snap());restore(redo.pop())}
+function doUndo(){lkSnap=null;if(aud)return audUndo();if(!undo.length)return;redo.push(snap());restore(undo.pop())}
+function doRedo(){lkSnap=null;audRevert();if(!redo.length)return;undo.push(snap());restore(redo.pop())}
 
 /* ---------- demo riffs (synthesised) ---------- */
 function demoBuf(bpm,bars,seed){
@@ -798,7 +803,7 @@ function secMenu(k,X,Y,B){const s=secSpans()[k];if(!s)return;const nb=secNb(s),c
 function secNb(cs){const S=secSpans().filter(s=>s.z>s.a),k=S.findIndex(s=>s.b===cs.b);return {p:k>0?S[k-1]:null,n:k>=0&&k<S.length-1?S[k+1]:null}}
 function secStep(d){const cs=curSec();if(!cs)return false;const s=secNb(cs)[d<0?'p':'n'];if(s){selectSection(s.k);const x=tAtBeat(s.s)*pps,sc=$('#tlScroll');if(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-80)sc.scrollLeft=x-40}return true}
 function secMove(d){const cs=curSec();if(!cs)return false;const s=secNb(cs)[d<0?'p':'n'];if(s){selSec=cs.b;moveSection(cs.k,d<0?s.a:s.z);selSec=cs.b;all()}return true}
-function moveSection(k,to){
+function moveSection(k,to){{const sp=secSpans()[k];if(sp&&lkAny(blocks.slice(sp.a,sp.z)))return}
   const S=secSpans(),s=S[k];if(!s||s.z<=s.a)return;
   if(to>=s.a&&to<=s.z)return;
   push();const chunk=blocks.slice(s.a,s.z),rest=blocks.slice(0,s.a).concat(blocks.slice(s.z));
@@ -910,7 +915,7 @@ function zvBeat(o,s){let a=0,z=Math.max(o.nq,o.max)+8;for(let i=0;i<40;i++){cons
    pts.set(e.pointerId,e.clientX);zvDn={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,bx,touch:e.pointerType!=='mouse'};
    {/* the start and end tabs only move after a press-and-hold, so a stray touch or click can't resize the clip */
     const hs=e.target.closest('.zst')&&S.o.trim?'.zst':e.target.closest('.ze')?'.ze':null;
-    if(hs){e.preventDefault();e.stopPropagation();zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');
+    if(hs){e.preventDefault();e.stopPropagation();if(bx==='r'&&blocks.find(x=>x.id===S.o.id)?.locked){lkMsg();zvEat=true;return}zvDown=true;try{el.setPointerCapture(e.pointerId)}catch{}const tb=el.querySelector(hs);tb?.classList.add('hold');
      g={t:'arm',bx,el,s,x0:e.clientX,y0:e.clientY,ev:e,tb,want:hs==='.zst'?'start':'end',touch:e.pointerType!=='mouse'};
      g.tm=setTimeout(()=>{if(g?.t!=='arm')return;const a=g,ev=a.ev;a.tb?.classList.remove('hold');a.tb?.classList.add('armed');zvHeld=true;if(playing)stop();stopPv();buzz(15);
        if(!el.isConnected){g=null;zvDown=false;zvHeld=false;renderBin();renderSel();return}if(a.want==='start'){g={t:'start',bx,el,s,d:0,touch:a.touch,tb:a.tb};zvStart(ev)}else{g={t:'end',bx,el,s,q:S.o.end,gq:S.o.end,touch:a.touch,tb:a.tb};zvEnd(ev)}},350);return}}
@@ -1062,7 +1067,7 @@ const audOn=b=>!!(aud&&b&&aud.id===b.id&&blocks.includes(b));
 const audGet=b=>{const o={key:b.key};for(const f of AUDF)o[f]=b[f];return o};
 function audPut(b,o){b.key=o.key;for(const f of AUDF){if(o[f]===undefined)delete b[f];else b[f]=o[f]}}
 function audNote(b,k){const h=(recent.get(b.id)||[]).filter(x=>x!==b.key&&x!==k);h.unshift(b.key);recent.set(b.id,h.slice(0,5))}
-function audSet(b,k,fn){if(!b||!riffs.has(k))return;
+function audSet(b,k,fn){if(!b||!riffs.has(k))return;if(b.locked){lkMsg();return}
   if(b.id===freshId&&!audOn(b)){if(k===b.key)return;stopPv();const g=k.startsWith('co:')&&coParse(k);/* a saved shaped clip: put its recipe on the recording, like Browse + does */if(g&&g.length===1){const c=g[0];b.key=c.key;for(const f of ['reps','src','off','cl','ph','bpm'])if(c[f]===undefined)delete b[f];else b[f]=c[f];audSet.co=b.id}else{b.key=k;fn&&fn(b);if(audSet.co===b.id){b.reps=1;audSet.co=null}}bk=k;all();save();audJump(b);return}/* a fresh clip: no try step, it just becomes the new riff */
   if(audOn(b)){if(k===b.key)return;if(k===aud.o.key)return audBack();aud.h.push(audGet(b))}else{audRevert();if(k===b.key)return;aud={id:b.id,o:audGet(b),h:[]}}
   stopPv();b.key=k;fn&&fn(b);all();audJump(b)}
@@ -1144,7 +1149,7 @@ function preview(k){
 }
 function barsAsk(k){const r=riffs.get(k);if(!r)return;const d=r.dur||r.buf?.duration,full=d?fullBars(r,d):r.bars;
   ask('Riff length','How many bars '+r.label+' lasts before it loops'+(d?'. The whole recording is '+rx(full)+' bars; leave it empty for that':'')+'. Riffs already on the timeline keep their length.',rx(r.bars),v=>{v=String(v).trim();push();if(!v||(d&&Math.abs(parseFloat(v)-full)<1e-6))delete bfix[k];else{const n=parseFloat(v.replace(',','.'));if(!(n>0&&n<=256)){toast('Length must be more than 0 bars');return}bfix[k]=r4(n)}all();save()})}
-function swapIn(k){if(!ms.size||!riffs.has(k))return;const old=selBlocks()[0].key,back=!!rpl;rpl=null;
+function swapIn(k){if(!ms.size||!riffs.has(k))return;if(lkAny(selBlocks()))return;const old=selBlocks()[0].key,back=!!rpl;rpl=null;
   if(ms.size===1)return audSet(selBlocks()[0],k,freshClip);
   push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
@@ -1220,7 +1225,7 @@ function setSrcClip(b,v){if(!(v>=20&&v<=400))return;const r=riffs.get(b.key),old
   all();save();toast('This clip is now treated as recorded at '+fmt(v)+' bpm')}
 const isCut=b=>!!(b.cl||b.off||b.ph||b.src);
 function setSrc(k,v,b){const r=riffs.get(k);if(!r||!(v>=20&&v<=400))return;push();tfix[k]=v;applySrc(r,v);if(b)delete b.bpm;all();save();toast(r.label+' is now treated as recorded at '+fmt(v)+' bpm')}
-function all(){secNorm();for(const k in tfix){const r=riffs.get(k);if(r&&r.bpm!==tfix[k])applySrc(r,tfix[k])}tmApply();fixBars();if(playing&&blocks.length&&sig()!==playing.sig)replan();autoZoom();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
+function all(){lkGuard();secNorm();for(const k in tfix){const r=riffs.get(k);if(r&&r.bpm!==tfix[k])applySrc(r,tfix[k])}tmApply();fixBars();if(playing&&blocks.length&&sig()!==playing.sig)replan();autoZoom();renderTL();renderBin();renderSel();renderOpts();renderNotes()}
 
 /* ---------- band songs (shared) ---------- */
 let me=null,loadedId=null,delArm=null;
@@ -1315,7 +1320,7 @@ function edit(fn){const b=blocks.find(b=>b.id===sel);if(!b)return;push();fn(b);a
 const selBlocks=()=>blocks.filter(b=>ms.has(b.id));
 const firstSel=()=>selBlocks()[0]?.id??null;
 function lastSelIdx(){let j=-1;blocks.forEach((b,i)=>{if(ms.has(b.id))j=i});return j}
-function delSel(){if(!ms.size)return;push();const i=blocks.findIndex(b=>ms.has(b.id));blocks=blocks.filter(b=>!ms.has(b.id));setSel(blocks[Math.min(i,blocks.length-1)]?.id??null);all();save()}
+function delSel(){if(!ms.size)return;if(selBlocks().some(b=>b.locked)){lkMsg();const ul=selBlocks().filter(b=>!b.locked);if(!ul.length)return;ms=new Set(ul.map(b=>b.id))}push();const i=blocks.findIndex(b=>ms.has(b.id));blocks=blocks.filter(b=>!ms.has(b.id));setSel(blocks[Math.min(i,blocks.length-1)]?.id??null);all();save()}
 function copySel(){if(!ms.size)return false;clip=selBlocks().map(b=>({...bdata(b),locked:false,sec:undefined,sn:undefined}));toast(clip.length+' riff'+(clip.length>1?'s':'')+' copied');return true}
 function pasteAt(idx,items){const nb=items.filter(c=>riffs.has(c.key)).map(c=>({...c,id:nid++}));if(!nb.length)return;push();blocks.splice(idx,0,...nb);ms=new Set(nb.map(b=>b.id));sel=nb.at(-1).id;anchor=nb[0].id;all();save()}
 function paste(){if(!clip.length){toast('Nothing copied yet');return}const j=lastSelIdx();pasteAt(j<0?blocks.length:j+1,clip)}
@@ -1369,7 +1374,7 @@ function setSecReps(N){const cs=secOn();if(!cs)return false;N=Math.max(1,Math.mi
 function reps(d){if(!ms.size)return;{const cs=secOn();if(cs){setSecReps(secRep(cs).n+d);return}}push();selBlocks().forEach(b=>b.reps=Math.min(16,Math.max(1,b.reps+d)));all();save()}
 function lockSel(){if(!ms.size)return;push();const v=selBlocks().some(b=>!b.locked);selBlocks().forEach(b=>b.locked=v);all();save()}
 function nudge(d){
-  if(!ms.size)return;
+  if(!ms.size)return;if(lkAny(selBlocks()))return;
   if(secOn()&&secMove(d))return;// a whole section hops past its neighbour section
   if(ms.size===1){const i=blocks.findIndex(b=>b.id===sel),b=blocks[i],nx=blocks[i+1],g=opt.grid;
     if(d<0&&b.gap>0){place(b,{j:i,gap:Math.max(0,b.gap-g)},false);if(!playing)cursor=startOf(b.id);all();save();return}
@@ -1660,6 +1665,7 @@ function tlH(){$('#tlInner').style.height=opt.tlH?opt.tlH+'px':''}
 {const g=$('#tlGrip');let y0,h0;g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);y0=e.clientY;h0=$('#tlInner').offsetHeight;g.classList.add('on');document.body.classList.add('rsz')});g.addEventListener('pointermove',e=>{if(y0==null)return;opt.tlH=Math.round(Math.max(150,Math.min(innerHeight*.85,h0+(g.offsetTop<20?y0-e.clientY:e.clientY-y0))));tlH()});/* upright phones: the grip is on top, drag up to grow */const up=()=>{if(y0==null)return;y0=null;g.classList.remove('on');document.body.classList.remove('rsz');save()};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('dblclick',()=>{delete opt.tlH;tlH();save()})}
 const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songBar').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
 $('#songTog').onclick=()=>{songShow($('#songBody').hidden);save()};
+document.addEventListener('pointerdown',e=>{if(!opt.songsOpen||e.target.closest?.('#songBar,#songTog,#askDlg,#ctx,#codeDlg,#tip,#tip1,#toast,#tour'))return;songShow(false);save()},true);/* using anything outside the song list folds it away */
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw,#bRnd'))rndShow(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rndPop').hidden){rndShow(false);e.stopPropagation()}},true);
 
@@ -1868,7 +1874,7 @@ function cutAt(cx,g){const t=Math.max(0,(cx-inner.getBoundingClientRect().left)/
   return {i:-1,t}}
 function cutShow(on,shift){inner.classList.toggle('cutting',!!on);if(!on||!cutPt){cutEl.style.display='none';return}const c=cutAt(cutPt,shift?.25:opt.grid);cutEl.className=c.ok?'on':'';cutEl.style.left=c.t*pps+'px';cutEl.style.display='block'}
 function splitAt(cx,g){const c=cutAt(cx,g);if(!c.ok)return false;return splitBeat(c.i,c.X-layout().L[c.i].bt)}
-function splitBeat(i,D){const b=blocks[i],L=layout().L[i],o=clipOf(b);if(!b||!(D>1e-6&&D<L.beats-1e-6))return false;
+function splitBeat(i,D){if(blocks[i]?.locked){lkMsg();return false}const b=blocks[i],L=layout().L[i],o=clipOf(b);if(!b||!(D>1e-6&&D<L.beats-1e-6))return false;
   push();const nb={...bdata(b),id:nid++,locked:b.locked};delete nb.gap;delete nb.sx;clipSet(nb,subClip(o,D,L.beats-D));clipSet(b,subClip(o,0,D));b.src=nb.src=rsrc(b);// halves of a cut are their own clips
   blocks.splice(i+1,0,nb);setSel(nb.id);all();save();return true}
 inner.addEventListener('pointermove',e=>{cutPt=e.clientX;cutShow(e.altKey,e.shiftKey)});
@@ -1943,6 +1949,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(d.ctrl&&d.p){const cp=d.grp.map((b,k)=>{const c={...bdata(b),id:nid++,locked:false};delete c.sx;if(!k)delete c.gap;return c});{// insert the copies; whatever they land on moves forward to sit right after them, keeping the gaps after it
      const L0=layout().L,nx=blocks[d.p.j],nxStart=nx?L0[d.p.j].bt:0;push();blocks.splice(d.p.j,0,...cp);setGap(cp[0],d.p.gap);
      if(nx){const L2=layout().L,e=L2[d.p.j+cp.length-1];setGap(nx,Math.max(0,nxStart-(e.bt+e.beats)))}}ms=new Set(cp.map(b=>b.id));sel=cp.at(-1).id;anchor=cp[0].id;if(!playing)cursor=startOf(cp[0].id);all();save();toast('Duplicated '+cp.length+' riff'+(cp.length>1?'s':''));return}
+   if(d.p&&d.grp.some(b=>b.locked)){lkMsg();renderTL();return}
    if(d.p&&place(d.grp,d.p,false)){if(d.grp.length===1&&!ms.has(d.grp[0].id))setSel(d.grp[0].id);if(!playing)cursor=startOf(d.grp[0].id);all();save()}else renderTL()};
  lane.addEventListener('pointerup',end);lane.addEventListener('pointercancel',end);
  lane.addEventListener('click',e=>{if(moved){moved=false;e.stopImmediatePropagation()}},true);
