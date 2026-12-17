@@ -980,7 +980,7 @@ const listKeys=id=>id==='all'?null:new Set(id==='liked'?favs.liked:(favs.lists.f
 function heart(k){const on=isLiked(k),ls=listsOf(k).map(l=>l.name);return `<button class="heart${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Unlike':'Like'}" title="${on?'Liked':'Like'}${ls.length?' · in '+esc(ls.join(', ')):''}. Right-click to add to a playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg></button>`}
 function favChanged(){save();renderBin();renderSel();renderLists()}
 function toggleLike(k){edNew(k);const i=favs.liked.indexOf(k);if(i>=0)favs.liked.splice(i,1);else favs.liked.push(k);favChanged()}
-function toggleIn(l,k){edNew(k);const i=l.keys.indexOf(k);if(i>=0)l.keys.splice(i,1);else{l.keys.push(k);if(!isLiked(k))favs.liked.push(k)}favChanged();toast((i>=0?'Removed from ':'Added to ')+l.name)}
+function toggleIn(l,k){edNew(k);const i=l.keys.indexOf(k);if(i>=0&&$('#tour')){toast('Already in '+l.name);return}/* in the tour, picking a playlist it's already in does nothing */if(i>=0)l.keys.splice(i,1);else{l.keys.push(k);if(!isLiked(k))favs.liked.push(k)}favChanged();toast((i>=0?'Removed from ':'Added to ')+l.name)}
 function newList(k){ask('New playlist','Name it, like "Breakdowns", "Slow riffs" or "For the new song".','',v=>{v=v.trim().slice(0,40);if(!v)return;const l={id:'p'+Date.now().toString(36),name:v,keys:k?[k]:[]};favs.lists.push(l);if(k&&!isLiked(k))favs.liked.push(k);favChanged();if(k)toast('Added to '+v)})}
 function favMenu(e,k){const it=[[isLiked(k)?'♥ Liked (remove)':'♡ Add to Liked','',()=>toggleLike(k)],null];
   favs.lists.forEach(l=>it.push([(l.keys.includes(k)?'✓ ':'   ')+l.name,'',()=>toggleIn(l,k)]));it.push(['New playlist…','',()=>newList(k)]);openCtx(e.clientX,e.clientY,it)}
@@ -1625,7 +1625,7 @@ $('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#dirIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#zoom').oninput=e=>{const sc=$('#tlScroll'),t=(sc.scrollLeft+sc.clientWidth/2)/pps;zoomTo(+e.target.value,sc.getBoundingClientRect().left+sc.clientWidth/2,t)};// keeps the middle of the view still
 /* the timeline fits the song by default and keeps fitting as it changes, until you zoom by hand; Fit turns it back on */
-const fitPps=()=>{const tot=songLen(),ph=matchMedia(PHONE).matches;return tot?Math.min(160,Math.max(1,($('#tlScroll').clientWidth-(ph?70:100))*($('#tour')?(ph?.42:.5):1)/tot)):pps};/* during the tour on a computer the song fits the left half, so the tour box sits to the right of the riffs */// long songs on a phone go below the old floor of 6 so the whole song still fits
+const fitPps=()=>{const tot=songLen(),ph=matchMedia(PHONE).matches;return tot?Math.min(160,Math.max(1,($('#tlScroll').clientWidth-(ph?70:100))*($('#tour')?(fitPps.k||(ph?.42:.5)):1)/tot)):pps};/* during the tour on a computer the song fits the left half, so the tour box sits to the right of the riffs */// long songs on a phone go below the old floor of 6 so the whole song still fits
 function autoZoom(){$('#fit').classList.toggle('on',opt.autoFit!==false);if(opt.autoFit===false)return;const np=fitPps();if(Math.abs(np-pps)>1e-6){pps=np;$('#zoom').value=pps;$('#tlScroll').scrollLeft=0}}
 function zoomRiff(id){const i=blocks.findIndex(b=>b.id===id),L=layout().L[i];if(!L)return;const sc=$('#tlScroll');
   pps=Math.min(160,Math.max(6,(sc.clientWidth-60)/L.len));opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();
@@ -2148,6 +2148,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const tt=tapTxt,lst=()=>!$('#strip').hidden&&!!$('#strip .lrow');const dph=s=>{if(!s)return 0;if(aud){s.rolled=true;s.k0??=aud.o.key}else if(s.rolled&&!s.used&&blocks.find(b=>b.id===sel)?.key!==s.k0)s.used=true;/* kept a new riff (Use ✓, Enter or another edit) */return blocks.find(b=>b.id===sel)?.locked?2:aud?1:s.used?3:s.rolled?1:0};/* dice step phase: 0 play+dice, 1 trying (undo, Use, ✕), 3 kept with Use ✓ (heart, lock), 2 locked (→) */
  /* steps: h title, t text, el targets, prep, done: {click:selector} | {ev:'input'|'change', on:selector} | {ok:()=>bool}; skipIf */
  const lk=()=>!!blocks.find(b=>b.id===sel)?.locked,sb0=()=>blocks.find(b=>b.id===sel),blk=()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none';
+ const pl={},plI=()=>favs.lists.find(l=>/^interludes$/i.test(l.name.trim())),plIn=()=>{const l=plI(),k=q('#sel [data-fav]')?.dataset.fav;return!!(l&&k&&l.keys.includes(k))};/* the Interludes playlist step: adding a riff that's already there does nothing */
  const tgt=s=>s.bp*2<=400?s.bp*2:s.bp/2,near=s=>{const b=sb0();return!!b&&Math.abs(eb(b)-tgt(s))<.5};
  const P=[
  {name:'Shape',steps:[
@@ -2157,7 +2158,10 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    done:{ok:s=>{const b=sb0(),d=!!b&&nbt(b)>=2*s.nb-.01;if(d&&pPop._k==='len')pPop.hidden=true;return d}}},
   {h:'Time stretch',t:s=>near(s)?'Stretched. It plays at the new tempo.':s.bp*2<=400?tt('Click the tempo, then ×2 to play it twice as fast.','Tap the tempo, then ×2 to play it twice as fast.'):tt('Click the tempo, then ×½ to play it at half speed.','Tap the tempo, then ×½ to play it at half speed.'),
    el:[blk,'#tNum',()=>'#pPop [data-a="'+(st.s.bp*2<=400?'Td':'Th')+'"]'],at:'right',prep:R,done:{ok:s=>{const d=near(s);if(d)pPop.hidden=true;return d}}},
-  {h:'Lock it',t:'Lock it so the dice leave it alone.',el:[blk,'#bLock'],at:'right',prep:R,done:{ok:lk}}]},
+  {h:'Lock it',t:'Lock it so the dice leave it alone.',el:[blk,'#bLock'],at:'right',prep:R,done:{ok:lk}},
+  {h:'Save it to a playlist',t:()=>pl.inA?'It’s already in Interludes, so there’s nothing to add. Press →.':tt('Right-click the heart, then pick Interludes.','Hold the heart, then pick Interludes.'),
+   el:[blk,'#sel [data-fav]',()=>{const it=$('#ctx').hidden?null:$('#ctx')._items,n=it?it.findIndex(x=>x&&/Interludes$/i.test(x[0].trim())):-1;return n>=0?'#ctx button[data-i="'+n+'"]':'#none'}],at:'right',
+   prep:()=>{R();if(!plI()){favs.lists.push({id:'p'+Date.now().toString(36),name:'Interludes',keys:[]});favChanged()}pl.inA=plIn()},done:{ok:()=>!pl.inA&&plIn()}}]},
  {name:'Add',steps:[
   {h:'Add a riff',t:tt('Click + after the last riff.','Tap + after the last riff.'),el:['#addEnd'],prep:()=>{shut();if(sel!=null){setSel(null);all()}const sc=q('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})},done:{click:'#addEnd'}},
   {h:'Riff list',t:tt('Click the magnifier to open the list of riffs.','Tap the magnifier to open the list of riffs.'),el:['#tabR','#fltB'],box:'#pane',prep:()=>{if(cursor<songLen()-1e-3||sel!=null)addEndOpen();else{setTab();if(isSheet())pn.classList.add('open')}},done:{ok:()=>opt.flt&&!$('#strip').hidden}},
@@ -2218,7 +2222,7 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
    if(best&&best[1]-best[0]>=ch+m*2)top=best[0]+(best[1]-best[0]-ch)/2;else{/* nowhere clear: top or bottom, whichever hides less of the lit areas */
     const cov=y=>main.reduce((n,r)=>n+Math.max(0,Math.min(r.b,y+ch)-Math.max(r.y,y))*Math.max(0,Math.min(r.r,Math.min(Math.max(m,a.x),vw-cw-m)+cw)-Math.max(r.x,Math.min(Math.max(m,a.x),vw-cw-m))),0);
     top=cov(m)<=cov(vh-ch-m)?m:vh-ch-m}}
-  cd.style.width='';{/* the box sits on the timeline just right of the riffs (the song fits the left half during the tour), on phones too */const bs=qa('#lane .blk,#addEnd').filter(vis);if(tr&&bs.length){const cw0=Math.min(340,vw-24),rx=Math.max(...bs.map(e=>e.getBoundingClientRect().right))+(isSheet()?8:24),t0=Math.max(m,tr.top+4),w=Math.min(cw0,vw-m-rx);
+  cd.style.width='';{/* the box sits on the timeline just right of the riffs (the song fits the left half during the tour), on phones too */const bs=qa('#lane .blk').filter(vis),ae=q('#addEnd');if(tr&&bs.length){const cw0=Math.min(340,vw-24),R0=Math.max(...bs.map(e=>e.getBoundingClientRect().right)),R1=vis(ae)?Math.max(R0,ae.getBoundingClientRect().right):R0,g=isSheet()?8:24,rx=Math.min(cw0,vw-m-R1-g)>=170?R1+g:R0+g,t0=Math.max(m,tr.top+4),w=Math.min(cw0,vw-m-rx);
    if(w>=170){if(w<cw0)cd.style.width=w+'px';const h2=cd.offsetHeight;if(t0+h2<=vh-m)tlPos=[Math.round(rx),Math.round(t0)];else cd.style.width=''}}}
   {/* when the page itself moved (scroll, sheet opening), the box moves with it instead of gliding */const ty=tr?Math.round(tr.top):0;cd.style.transition=draw.ty!=null&&ty!==draw.ty?'none':'';draw.ty=ty}
   cd.style.top=Math.round(tlPos?tlPos[1]:top)+'px';cd.style.left=(tlPos?tlPos[0]:Math.round(Math.min(Math.max(m,a.x),vw-cw-m)))+'px';
@@ -2227,7 +2231,8 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
  const go=(n,dir)=>{clearTimeout(adv);adv=0;
   while(n>=0&&n<flat.length){const s=flat[n];try{s.prep?.()}catch(e){}if(!(s.skipIf&&s.skipIf()))break;n+=dir}
   if(n>=flat.length)return end(true);if(n<0)n=0;if(!isSheet())scrollTo({top:0});/* computer: keep the timeline in view */
-  i=n;const s=flat[i];hit=false;tourLoop=LOOP.has(P[s.pi].name);{const b=sb0();st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor,sel,nb:b?nbt(b):0,bp:b?eb(b):0}}}
+  i=n;const s=flat[i];hit=false;tourLoop=LOOP.has(P[s.pi].name);
+  {/* Shape part: the zoom holds still (the riff takes about a third of the timeline), so ×2 length and ×2 tempo show on the timeline */const K=P[s.pi].name==='Shape'?(isSheet()?.27:.33):0;if(fitPps.k!==K){fitPps.k=K;opt.autoFit=true;fit()}if(K)opt.autoFit=false}{const b=sb0();st={...s,s:{b:bstr(),t:tstr0(),s:sstr(),n:blocks.length,c:cursor,sel,nb:b?nbt(b):0,bp:b?eb(b):0}}}
   const els=s.el.map(x=>q(typeof x==='function'?x():x)).filter(vis),e0=els[0];
   if(e0&&isSheet())e0.scrollIntoView({block:'nearest'});
   $('#tourN').textContent=(s.pi+1)+' of '+P.length+' · '+P[s.pi].name;$('#tourH').textContent=s.h;$('#tourT').textContent=typeof s.t==='function'?s.t(st.s):s.t;$('#tourBack').style.visibility=i?'':'hidden';$('#tourNext').setAttribute('aria-label',i===flat.length-1?'Done':'Next');last=''};
@@ -2235,13 +2240,13 @@ function tour(after){if($('#tour'))return;const T=TOUCH(),pn=$('#pane'),dlg=$('#
   else if(e.key==='ArrowRight')go(i+1,1);else if(e.key==='ArrowLeft'){if(i)go(i-1,-1)}else return;e.preventDefault();e.stopPropagation()};
  const evs=[['click',onAct],['input',onAct],['change',onAct],['pointerdown',pd],['pointerup',pu],['pointercancel',pu],['keydown',kd]];
  evs.forEach(([t,f])=>document.addEventListener(t,f,true));
- const end=keep=>{cancelAnimationFrame(raf);tourLoop=false;pn.classList.remove('tdim');document.querySelectorAll('.ton').forEach(e=>e.classList.remove('ton','tfl'));clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
+ const end=keep=>{cancelAnimationFrame(raf);fitPps.k=0;tourLoop=false;pn.classList.remove('tdim');document.querySelectorAll('.ton').forEach(e=>e.classList.remove('ton','tfl'));clearTimeout(adv);ov.remove();cd.remove();evs.forEach(([t,f])=>document.removeEventListener(t,f,true));
   stop();POPS.forEach(s=>{const e=q(s);if(e&&s!=='#tpoPop'&&s!=='#rndPop')e.hidden=true});try{rndShow(false)}catch(e){}try{tpoShow(false)}catch(e){}
   audRevert();rpl=null;if(keep!==true){/* skipped: put the old track back */restore(was.snap);loadedId=was.lid;songNotes=was.notes;$('#songNotes').value=was.notes;$('#songName').value=was.name;undo=undo.slice(0,was.u);redo=was.redo;setTab(was.tab)}/* finished: keep the tour's track, unsaved (undo still steps back to the old one) */
   if($('#q').value!==was.q){$('#q').value=was.q;$('#q').dispatchEvent(new Event('input'))}qShow(false);
   all();save();renderSongs();fit();pn.classList.toggle('open',keep===true?pn.classList.contains('open'):was.open&&isSheet());openBrowse();if(after&&keep!==true)after()};
  $('#tourNext').onclick=()=>go(i+1,1);$('#tourBack').onclick=()=>i&&go(i-1,-1);$('#tourSkip').onclick=end;
- go(0,1);opt.autoFit=true;fit();draw()}
+ go(0,1);draw()}
 $('#askTour').onclick=()=>tour(tourAfter);
 /* one-off tips: shown once per device, next to the thing they're about, the first time you meet it (not during the tour). Any tap closes them */
 function tipOnce(k,sel,txt){let seen={};try{seen=JSON.parse(localStorage.getItem('riffArranger.tips'))||{}}catch(e){}if(seen[k]||$('#tour'))return;
