@@ -202,6 +202,8 @@ input[type=number],input[type=text],input[type=search]{font:inherit;font-size:16
 #songList .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;color:var(--ink);font-size:14px;text-align:left}
 #songList .srow:hover{background:#1c1614}#songList .srow b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#songList .srow span{color:var(--mu);font-size:13px;white-space:nowrap}#songList .srow.cur b{color:var(--or);font-weight:600}
 #songList .song{margin:0}
+#songList .srow.wv{position:relative;min-height:52px;height:52px;overflow:hidden;isolation:isolate}#songList .srow.wv>svg{position:absolute;inset:5px 8px;width:calc(100% - 16px);height:calc(100% - 10px);z-index:-1;opacity:.5;pointer-events:none}#songList .srow.wv path{stroke-width:1.6px;vector-effect:non-scaling-stroke;fill:none}
+#songList .srow.wv b,#songList .srow.wv span{text-shadow:0 0 3px #0b0909,0 0 8px #0b0909,0 1px 2px #000}#songList .srow.wv b{font-family:Oswald,sans-serif;font-size:17px;font-weight:600;letter-spacing:.2px}#songList .srow.wv:hover>svg{opacity:.8}#songList .srow.cur>svg{opacity:.75}
 #songFolders{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;width:min(640px,100%)}
 #songFolders .sfd{min-height:30px;padding:0 12px;font-size:13px;border-radius:15px;background:none;color:var(--mu);border:1px solid var(--ln)}
 #songFolders .sfd span{color:var(--mu);font-size:12px;margin-left:2px}
@@ -1156,7 +1158,7 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;if(lkAny(selBlocks()))retur
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
 const addRiff=k=>{const g=putRiff(k,phNow(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save()};
 
-function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
+function songsShut(){if(opt.songsOpen){songShow(false);renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
 function setTab(){const r=ms.size>0,f=!!opt.flt;opt.tab=r?'r':'b';const t=$('#tabR');t.textContent=r&&!f?(secOn()?'Section':'Riffs'):'Browse';/* the search row open = browsing, even with a riff selected */$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=!f;$('#pane').classList.toggle('flt',f);const fb=$('#fltB');fb.setAttribute('aria-expanded',f);if(!f)qShow(false);tmDock();zvSync()}// one box: the selected riff (Riffs), or every riff when nothing is selected (Browse)
@@ -1250,14 +1252,22 @@ function payload(name){
   return {name,by:me,at:Date.now(),fd:curFolder(),notes:songNotes,blocks:blocks.map(bdata),
     riffs:keys.map(k=>{const r=riffs.get(k);return{key:r.key,file:r.file,label:r.label,num:r.num,bpm:r.bpm,bars:r.bars,...(r.tmap?{tmap:r.tmap}:{}),...(r.rec?{rec:r.rec}:{})}})};
 }
+// a saved song's whole timeline as one waveform, each riff in its tempo colour (for the song list rows), kept per song
+function songWave(id,s){const bs=s.blocks.filter(b=>riffs.has(b.key)).map((b,i)=>({...b,id:-1-i})),sig=(s.at||0)+'|'+bs.length+'|'+bs.filter(b=>peaks(riffs.get(b.key))).length,c=songWave.c||=new Map(),o=c.get(id);if(o&&o[0]===sig)return o[1];
+  const sv=blocks,N=200;let h='';blocks=bs;try{const {L,end}=layout();if(end>0){const P=new Map();
+    bs.forEach((b,i)=>{const r=riffs.get(b.key),pk=peaks(r),c=col(eb(b)),x0=Math.floor(L[i].t/end*N),x1=Math.max(x0+1,Math.ceil((L[i].t+L[i].len)/end*N)),D=r.buf?.duration||r.dur||rlen(r)||1,CL=clen(b),RB=per(b),o0=boff(b),ph=cph(b);let d=P.get(c)||'';
+      for(let x=x0;x<Math.min(N,x1);x++){const t=Math.min(L[i].len,Math.max(0,(x+.5)/N*end-L[i].t)),p=bBeat(b,t),q=(o0+((ph+p)%CL))%RB,v=pk?pk[Math.max(0,Math.min(pk.length-1,Math.floor(osec(b,q)/D*pk.length)))]:.08,hh=Math.max(.5,(b.muted?.3:1)*v*9);d+=`M${x+.5} ${(10-hh).toFixed(1)}v${(2*hh).toFixed(1)}`}
+      P.set(c,d)});
+    h=`<svg viewBox="0 0 ${N} 20" preserveAspectRatio="none" aria-hidden="true">${[...P].map(([c,d])=>`<path d="${d}" style="stroke:${c}"/>`).join('')}</svg>`}}catch(e){h=''}finally{blocks=sv}
+  c.set(id,[sig,h]);return h}
 function renderSongs(){
   const list=listSongs(),cur=loadedId&&songs[loadedId];
-  tlH();$('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen;$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
+  tlH();if(!songShow.r){$('#songBody').hidden=!opt.songsOpen;$('#songBar').hidden=!opt.songsOpen}$('#songTog').setAttribute('aria-expanded',!!opt.songsOpen);
   $('#songCount').textContent=list.length?`${list.length}${cur?' · '+cur.name:''}`:'';$('#songTog').title=cur?'Song: '+cur.name+'. Click for your saved songs':'Your saved songs';
   $('#songNote').textContent=(SH_URL?'Songs, likes and playlists are shared with everyone who uses this site. ':'Songs save on this computer. ')+'Right-click (or long-press) a song to share, rename, move, duplicate or delete it, or drag it onto a folder.';
   const cf=curFolder(),inF=list.filter(x=>fdOf(x.s)===cf);
   $('#songFolders').innerHTML=folders().map(f=>{const n=list.filter(x=>fdOf(x.s)===f).length;return `<button class="sfd${f===cf?' on':''}" data-fd="${esc(f)}" title="Songs in ${esc(f)}'s folder. Drop a song here to move it">${esc(f)}${n?` <span>${n}</span>`:''}</button>`}).join('');
-  $('#songList').innerHTML=inF.length?inF.map(({id,s})=>`<button class="srow song${id===loadedId?' cur':''}" draggable="true" data-load="${esc(id)}"><b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
+  $('#songList').innerHTML=inF.length?inF.map(({id,s})=>`<button class="srow song wv${id===loadedId?' cur':''}" draggable="true" data-load="${esc(id)}">${songWave(id,s)}<b>${esc(s.name)}</b><span>${s.blocks.length} riff${s.blocks.length===1?'':'s'}${s.at?' · '+ago(s.at):''}</span></button>`).join('')
     :`<p class="small">${list.length?'No songs in '+esc(cf)+"'s folder yet. Songs you save now go here.":'No songs saved yet. Build an arrangement and press Save.'}</p>`;
 }
 function saveSong(named){
@@ -1619,8 +1629,8 @@ const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape)
  const shr=()=>{const on=up.matches&&pn.classList.contains('open'),was=document.body.classList.contains('shr');document.body.classList.toggle('shr',on);
    if(on){if(!was)scrollTo(0,0);const top=tli.getBoundingClientRect().top+scrollY,h=Math.max(70,innerHeight-pn.offsetHeight-top-6);document.documentElement.style.setProperty('--shrH',h+'px')}
    if(on!==was&&sel!=null)requestAnimationFrame(()=>{const i=blocks.findIndex(b=>b.id===sel),sc=$('#tlScroll'),x=starts[i]?.[0];if(x!=null&&(x<sc.scrollLeft||x>sc.scrollLeft+sc.clientWidth-40))sc.scrollLeft=Math.max(0,x-40)})};
- new MutationObserver(shr).observe(pn,{attributes:true,attributeFilter:['class']});{let qWas=false;new MutationObserver(()=>{const o=!$('#songBody').hidden;if(o){qWas=!$('#strip').hidden;if(qWas&&up.matches)qShow(false)}else if(qWas){qWas=false;qShow(true)}requestAnimationFrame(shr)}).observe($('#songBody'),{attributes:true,attributeFilter:['hidden']})}/* upright phones: opening Songs folds the riff list away so the timeline keeps some room; closing Songs brings the list back and refits the timeline above the sheet */new ResizeObserver(shr).observe(pn);up.addEventListener('change',shr);addEventListener('resize',shr);
- sheet.open=()=>{if(mm.matches)pn.classList.add('open')};
+ new MutationObserver(shr).observe(pn,{attributes:true,attributeFilter:['class']});new MutationObserver(()=>requestAnimationFrame(shr)).observe($('#songBody'),{attributes:true,attributeFilter:['hidden']});/* Songs opened or closed: refit the timeline above the sheet */new ResizeObserver(shr).observe(pn);up.addEventListener('change',shr);addEventListener('resize',shr);
+ sheet.open=()=>{if(mm.matches)pn.classList.add('open')};sheet.shr=shr;
  /* upright phones: the Riffs / Browse panel always stays open; the timeline fits above it */
  const keepOpen=()=>{document.body.classList.toggle('pnFix',up.matches);if(up.matches&&!pn.classList.contains('open'))pn.classList.add('open')};
  new MutationObserver(keepOpen).observe(pn,{attributes:true,attributeFilter:['class']});up.addEventListener('change',keepOpen);mm.addEventListener('change',()=>setTimeout(keepOpen));keepOpen();
@@ -1663,7 +1673,17 @@ $('#roll').onclick=()=>{if($('#rndPop')._at)randomiseSel();else randomise();rndS
 document.addEventListener('mouseover',e=>{if(e.target.closest?.('#go')){const g=$('#go');g.removeAttribute('data-tip');g.title=g._t||'Randomise (R)'}},true);
 function tlH(){$('#tlInner').style.height=opt.tlH?opt.tlH+'px':''}
 {const g=$('#tlGrip');let y0,h0;g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);y0=e.clientY;h0=$('#tlInner').offsetHeight;g.classList.add('on');document.body.classList.add('rsz')});g.addEventListener('pointermove',e=>{if(y0==null)return;opt.tlH=Math.round(Math.max(150,Math.min(innerHeight*.85,h0+(g.offsetTop<20?y0-e.clientY:e.clientY-y0))));tlH()});/* upright phones: the grip is on top, drag up to grow */const up=()=>{if(y0==null)return;y0=null;g.classList.remove('on');document.body.classList.remove('rsz');save()};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);g.addEventListener('dblclick',()=>{delete opt.tlH;tlH();save()})}
-const songShow=o=>{opt.songsOpen=o;$('#songBody').hidden=!o;$('#songBar').hidden=!o;$('#songTog').setAttribute('aria-expanded',o);if(o)grow($('#songNotes'))};
+/* Songs opens and closes with a smooth ramp (eased height + fade); upright phones refit the timeline every frame so it glides with it */
+const songShow=o=>{opt.songsOpen=o;const sb=$('#songBar'),bd=$('#songBody'),S=sb.style;$('#songTog').setAttribute('aria-expanded',o);cancelAnimationFrame(songShow.r);songShow.r=0;
+  const h0=sb.hidden||bd.hidden?0:sb.getBoundingClientRect().height;S.height=S.overflow=S.opacity=S.paddingTop=S.paddingBottom=S.boxSizing='';
+  {const up=matchMedia('(max-width:700px) and (orientation:portrait)').matches;/* upright phones: the riff list folds away while Songs is open, so the timeline keeps some room, and comes back as Songs starts closing */
+   if(o&&!h0){songShow.q=!$('#strip').hidden;if(songShow.q&&up)qShow(false)}else if(!o&&songShow.q){songShow.q=false;qShow(true)}}
+  if(o){sb.hidden=bd.hidden=false;grow($('#songNotes'))}const hf=o?sb.getBoundingClientRect().height:Math.max(h0,1),h1=o?hf:0;
+  const fin=()=>{songShow.r=0;S.height=S.overflow=S.opacity=S.paddingTop=S.paddingBottom=S.boxSizing='';if(!o)sb.hidden=bd.hidden=true;sheet.shr?.()};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(h1-h0)<2){fin();return}
+  const t0=performance.now(),D=320,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;S.overflow='hidden';S.boxSizing='border-box';
+  const step=now=>{const k=Math.min(1,(now-t0)/D),h=h0+(h1-h0)*ease(k),f=Math.min(1,h/hf);S.height=h+'px';S.paddingTop=S.paddingBottom=6*f+'px';S.opacity=Math.min(1,f*1.25);sheet.shr?.();if(k<1)songShow.r=requestAnimationFrame(step);else fin()};
+  songShow.r=requestAnimationFrame(step)};
 $('#songTog').onclick=()=>{songShow($('#songBody').hidden);save()};
 document.addEventListener('pointerdown',e=>{if(!opt.songsOpen||e.target.closest?.('#songBar,#songTog,#askDlg,#ctx,#codeDlg,#tip,#tip1,#toast,#tour'))return;songShow(false);save()},true);/* using anything outside the song list folds it away */
 document.addEventListener('pointerdown',e=>{if(!$('#rndPop').hidden&&!e.target.closest('.popw,#bRnd'))rndShow(false)});
