@@ -123,7 +123,13 @@ select{font:inherit;font-size:16px;background:#0f0c0b;color:var(--ink);border:1p
 .rc.big .rt span{font-size:18px}
 .rc.big .ra button{min-height:44px}
 .strip{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-height:212px;overflow:auto;padding:2px}
-#pbody{position:relative}#strip{position:absolute;left:0;right:0;top:-6px;z-index:14;padding:10px;background:var(--p);border:1px solid var(--ln);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}#strip[hidden]{display:none}#strip .strip{margin:0;max-height:min(50vh,420px)}#strip:empty::after{content:"No riffs match";color:var(--mu);font-size:14px}
+#pbody{position:relative}#strip{overflow-y:auto;overscroll-behavior:contain;border-radius:10px;min-height:120px}#strip[hidden]{display:none}#pbody.lst>#binList,#pbody.lst>#selWrap{display:none!important}#strip:empty::after{content:"No riffs match";color:var(--mu);font-size:14px}
+#strip .lst{display:flex;flex-direction:column;gap:6px;padding:2px}/* the filtered riffs as a list of waveforms (pick one for the normal view) */
+.lrow{display:grid;grid-template-columns:minmax(80px,32%) 1fr;align-items:center;gap:10px;min-height:54px;height:54px;padding:4px 8px 4px 10px;border:1px solid var(--ln);border-left:4px solid var(--c);border-radius:8px;background:var(--p);width:100%;margin:0;text-align:left;flex:none;content-visibility:auto;contain-intrinsic-size:auto 54px}
+.lrow .ln{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.15}.lrow .ln b{font-family:Oswald,sans-serif;font-size:17px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lrow .ln span{font-size:12px;color:var(--c);font-weight:600}
+.lrow svg{width:100%;height:40px;display:block;background:#0f0c0b;border-radius:5px}.lrow path{stroke:var(--c);stroke-width:1.6px;vector-effect:non-scaling-stroke;fill:none}.lrow.cur{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}.lrow.pv path{stroke:var(--or)}
+#pane.flt #selNoteWrap{display:none}@media (pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px){#pane.flt .bh #bhB{flex-wrap:nowrap;gap:6px}#pane.flt #bhB #q{flex:1 1 0;min-width:70px;max-width:none}#pane.flt #bhB>*{flex-shrink:0}#pane.flt #bhB #whoSel{width:auto}#pane.flt .rc.big .zv .wf{height:60px}#pane.flt .rc.big{padding:10px 14px}}/* filter view: no notes, so nothing needs scrolling */
+.bh #play2{display:none!important}/* play is on the riff card (plays from that riff, stop goes back to its start) */
 .pip{min-height:40px;padding:0 10px 0 8px;gap:8px;font-size:14px;border-left:4px solid var(--c);border-radius:6px}
 .pip span{color:var(--c);font-size:13px;font-weight:600}
 .pip b{font-weight:600}
@@ -452,6 +458,15 @@ button.lcd{cursor:pointer;min-width:64px}
   .bh .tmode{order:1;margin-left:auto;display:inline-flex;gap:0}.bh .tmode button{width:44px;height:40px;flex:none;border-radius:8px!important}.bh .tmode button:not(.on){display:none}
   .bh #undo2.tplay,.bh #redo2.tplay{display:inline-flex;margin-left:0}}
 @media (pointer:fine){.bh .tmode{display:none}.bh #undo2.tplay{margin-left:auto}}
+/* phones: the header's buttons share the dice row. Songs at the far left, the dice next to it, the rest pushed right */
+body.mvh .top{display:none}
+body.mvh .tlbar{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 10px}body.mvh .tlbar::-webkit-scrollbar{display:none}
+body.mvh .tlbar>span.sgw{display:flex;flex:none;min-width:0;order:0}body.mvh .tlbar .sbt{padding:0 6px 0 2px;min-height:36px;height:36px;font-size:14px;gap:6px;margin:0}body.mvh .tlbar .sbt #songCount{display:none}
+body.mvh .tlbar>span.popw{order:1;margin-left:0}
+body.mvh .tlbar label.grid{order:2;margin-left:auto;gap:0;flex:none}body.mvh .tlbar label.grid .ic{display:none}body.mvh .tlbar #gridSel{min-height:36px;height:36px;padding:0 6px;font-size:13px;width:auto;background-image:none;text-align:center}
+body.mvh .tlbar>.loads{order:3;display:flex;flex:none;width:auto;gap:4px}body.mvh .tlbar>.loads>*{min-height:36px;height:36px;width:34px;padding:0;flex:none}body.mvh .tlbar #gdName{display:none}
+body.mvh .tlbar>span.sbc{order:4;display:flex;flex:none;gap:4px;margin:0}body.mvh .tlbar>span.sbc>button{min-height:36px;height:36px;width:34px;padding:0}
+@media (max-width:380px){body.mvh .tlbar>.loads>*,body.mvh .tlbar>span.sbc>button{width:31px}body.mvh .tlbar{gap:3px;padding:6px 8px}body.mvh .tlbar .sbt{font-size:12px;gap:4px}body.mvh .tlbar #go{width:44px}}/* the smallest phones scroll the row sideways */
 #bL .arw,#bR .arw{width:24px;height:24px;stroke-width:2.8;margin:0;vertical-align:middle}
 @media (max-width:700px) and (orientation:portrait){#pane .bh{column-gap:6px}.bh button.tplay,.bh .tmode button{width:40px!important;min-width:0;padding:0}.bh .tmode button{border-radius:8px!important}}
 @media (max-width:380px) and (orientation:portrait){#pane .bh .tab{font-size:19px}#pane .bh .tabs{gap:10px}#pane .bh{column-gap:4px}.bh button.tplay,.bh .tmode button{width:33px!important}}
@@ -931,8 +946,8 @@ const listsOf=k=>favs.lists.filter(l=>l.keys.includes(k));
 const listKeys=id=>id==='all'?null:new Set(id==='liked'?favs.liked:(favs.lists.find(l=>l.id===id)?.keys||[]));
 function heart(k){const on=isLiked(k),ls=listsOf(k).map(l=>l.name);return `<button class="heart${on?' on':''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on?'Unlike':'Like'}" title="${on?'Liked':'Like'}${ls.length?' · in '+esc(ls.join(', ')):''}. Right-click to add to a playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg></button>`}
 function favChanged(){save();renderBin();renderSel();renderLists()}
-function toggleLike(k){const i=favs.liked.indexOf(k);if(i>=0)favs.liked.splice(i,1);else favs.liked.push(k);favChanged()}
-function toggleIn(l,k){const i=l.keys.indexOf(k);if(i>=0)l.keys.splice(i,1);else{l.keys.push(k);if(!isLiked(k))favs.liked.push(k)}favChanged();toast((i>=0?'Removed from ':'Added to ')+l.name)}
+function toggleLike(k){edNew(k);const i=favs.liked.indexOf(k);if(i>=0)favs.liked.splice(i,1);else favs.liked.push(k);favChanged()}
+function toggleIn(l,k){edNew(k);const i=l.keys.indexOf(k);if(i>=0)l.keys.splice(i,1);else{l.keys.push(k);if(!isLiked(k))favs.liked.push(k)}favChanged();toast((i>=0?'Removed from ':'Added to ')+l.name)}
 function newList(k){ask('New playlist','Name it, like "Breakdowns", "Slow riffs" or "For the new song".','',v=>{v=v.trim().slice(0,40);if(!v)return;const l={id:'p'+Date.now().toString(36),name:v,keys:k?[k]:[]};favs.lists.push(l);if(k&&!isLiked(k))favs.liked.push(k);favChanged();if(k)toast('Added to '+v)})}
 function favMenu(e,k){const it=[[isLiked(k)?'♥ Liked (remove)':'♡ Add to Liked','',()=>toggleLike(k)],null];
   favs.lists.forEach(l=>it.push([(l.keys.includes(k)?'✓ ':'   ')+l.name,'',()=>toggleIn(l,k)]));it.push(['New playlist…','',()=>newList(k)]);openCtx(e.clientX,e.clientY,it)}
@@ -985,10 +1000,10 @@ function renderBin(){
     h=ban+`<div class="deck" style="--c:${col(r.bpm)}"><button class="nav" data-step="-1" aria-label="Previous riff" ${shown.length>1?'':'disabled'}>‹</button>
     <div class="rc big${pv?.k===r.key?' pv':''}" role="button" tabindex="0" draggable="true" data-k="${esc(r.key)}" title="${esc(r.file)}">${zvBrowse(r)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b><span>${r.noBpm?'? bpm':rtstr(r)+' bpm'}</span></div><span class="lenrow"><button class="blen" data-bars title="Change this riff's length">${rx(r.bars)} bar${r.bars>1?'s':''}</button>${r.key in bfix?`<button class="lrst" data-brst aria-label="Reset the length" title="Back to the recording's own length"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>`:''}</span><div class="ra"><button data-pv aria-label="${on?'Stop preview':'Preview'}" title="${on?'Stop preview':'Preview (loops in time)'}" ${hasA(r)?'':'disabled'}>${on?I('stop'):I('play')}</button><button data-add aria-label="Add at the playhead" title="Add at the playhead">${I('plus')}</button><button class="dz" data-rnd aria-label="Random riff" title="Preview a random riff (D)" ${shown.length>1?'':'disabled'}>${I('dice')}</button></div></div>
     <button class="nav" data-step="1" aria-label="Next riff" ${shown.length>1?'':'disabled'}>›</button></div>`;
-    hs=`<div class="strip" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="pip${x.key===ck?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===ck}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><b>${esc(x.label)}</b><span>${x.noBpm?'?':fmt(x.bpm)}</span></button>`).join('')}</div>`;
+    hs=$('#strip').hidden?'':`<div class="lst" role="listbox" aria-label="Riffs">${list.map(x=>`<button class="lrow${x.key===ck?' cur':''}${pv?.k===x.key?' pv':''}" data-go="${esc(x.key)}" role="option" aria-selected="${x.key===ck}" style="--c:${col(x.bpm)}" title="${esc(x.file)}"><span class="ln"><b>${esc(x.label)}</b><span>${x.noBpm?'? bpm':fmt(x.bpm)+' bpm'} · ${rx(x.bars)} bar${x.bars>1?'s':''}</span></span>${miniWave(x)}</button>`).join('')}</div>`;
   }
   const hadFocus=$('#binList').contains(document.activeElement)&&!document.activeElement.matches('textarea,input');
-  $('#strip').innerHTML=hs;
+  if(!$('#strip').hidden||!hs)$('#strip').innerHTML=hs;
   $('#deck').innerHTML=h||(riffs.size?'<p class="small">No riffs match.</p>':'<p class="small">No riffs yet. Use Add recordings or drop files anywhere on the page.</p>');
   $('#fltB').classList.toggle('act',fAct());zvSync('b');if(hadFocus)$('#binList .rc.big')?.focus({preventScroll:true});
   const all=[...riffs.values()],demo=all.some(r=>r.demo),miss=all.some(r=>!hasA(r));
@@ -996,7 +1011,11 @@ function renderBin(){
     miss?'Some riffs are remembered from last time but their audio is not loaded. Drop the files again to hear them.':
     '';
 }
-function rndRiff(){if(ms.size===1)return swap();const pool=offPool(shown.filter(k=>k!==bk));if(!pool.length)return;const k=diceTake('b',pool,browsePick);bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
+// a light waveform for the list rows (48 bars from the riff's stored peaks), kept per riff
+function miniWave(r){const pk=peaks(r),c=miniWave.c||=new Map(),o=c.get(r.key);if(o&&o[0]===pk)return o[1];
+  let d='';if(pk){const n=96;for(let i=0;i<n;i++){let m=0;for(let j=Math.floor(i*pk.length/n);j<Math.floor((i+1)*pk.length/n);j++)m=Math.max(m,pk[j]);const h=Math.max(.5,m*9);d+=`M${i+.5} ${(10-h).toFixed(1)}v${(2*h).toFixed(1)}`}}else d='M0 10H96';
+  const h=`<svg viewBox="0 0 96 20" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"${pk?'':' stroke-dasharray="2 2"'}/></svg>`;c.set(r.key,[pk,h]);return h}
+function rndRiff(){if(ms.size===1)return swap();const pool=offPool(shown.filter(k=>k!==bk));if(!pool.length)return;const k=diceTake('b',pool,browsePick);recAdd(k);bk=k;if(hasA(riffs.get(k)))preview(k);else renderBin();$('#binList .rc.big')?.focus({preventScroll:true})}
 /* audition: the dice, ‹ › and the recent riffs try riffs in the selected slot. The first try saves the original; every roll is its own undo step;
    holding or right-clicking the dice puts the original back, as one more undo step. Selecting something else (or any other edit) keeps the current riff. */
 let aud=null,rpl=null;const recent=new Map();// recent: block id -> riff keys that were in that slot, newest first
@@ -1025,6 +1044,27 @@ function partRiff(d){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)retur
   const order=[...new Set([...shown,b.key])].map(k=>riffs.get(k)).filter(r=>r&&who(r)===w).sort((a,c)=>(a.num??1e9)-(c.num??1e9)||a.label.localeCompare(c.label)||a.bpm-c.bpm).map(r=>r.key);
   if(order.length<2){toast(fAct()?'No other riffs by this player match the filters':'No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];audSet(b,k,x=>{delete x.bpm})}
 function hasA(r){return !!(r&&(r.buf||r.lazy))}
+/* Edited riffs. Hearting a cut or trimmed clip (or adding it to a playlist) saves that cut as its own riff in the library, next to the
+   original. The key is the recipe, 'ed:<riff key>|<from s>|<to s>|<bpm>', so likes and playlists carry it to every device and its audio is
+   sliced from the original when needed (edAudio). The recording itself, on Drive or on disk, is never changed. */
+function edKey(b){const r=riffs.get(b.key);if(!r)return b.key;const off=boff(b),cl=clen(b);if(off<1e-4&&Math.abs(cl-rbt(b))<1e-4)return b.key;
+  const D=r.buf?.duration||r.dur||rlen(r);let a=osec(b,off),z=Math.min(D,osec(b,Math.min(off+cl,per(b)))),k=r.key;if(r.ed){k=r.ed.k;a+=r.ed.a;z+=r.ed.a}
+  if(!(z-a>.05))return b.key;let bpm=rsrc(b);if(r.tmap){const s=rsrc(b)/r.bpm;for(const [q,t] of r.tmap)if(q*s<=off+1e-6)bpm=t*s}
+  return 'ed:'+k+'|'+a.toFixed(3)+'|'+z.toFixed(3)+'|'+(Math.round(bpm*100)/100)}
+function edParse(k){if(!k.startsWith('ed:'))return null;const p=k.slice(3).split('|');if(p.length<4)return null;const bpm=+p.pop(),z=+p.pop(),a=+p.pop();return z>a&&bpm>0?{k:p.join('|'),a,z,bpm}:null}
+function edBits(k){const e=edParse(k);return e?{lazy:k,ed:{k:e.k,a:e.a,z:e.z},dur:e.z-e.a}:{}}
+function edFill(r){const e=r.ed,o=riffs.get(e.k);if(!o)return;const b0=e.a*r.bpm/60,b1=e.z*r.bpm/60;
+  r.label=o.label+' (bar'+(b1-b0>4+1e-3?'s ':' ')+rx(1+b0/4)+(b1-b0>4+1e-3?'–'+rx(b1/4):'')+')';r.file=o.file;r.num=o.num;
+  if(!r.peaks&&!r.buf){const pk=peaks(o),D=o.buf?.duration||o.dur;if(pk&&D){const i0=e.a/D*pk.length,i1=Math.min(pk.length,e.z/D*pk.length),out=[];let mx=1e-6;
+    for(let i=0;i<160;i++){const j0=Math.floor(i0+(i1-i0)*i/160),j1=Math.max(j0+1,Math.floor(i0+(i1-i0)*(i+1)/160));let m=0;for(let j=j0;j<j1&&j<pk.length;j++)m=Math.max(m,pk[j]);out.push(m);mx=Math.max(mx,m)}r.peaks=out.map(v=>v/mx)}}}
+function edMake(k){let r=riffs.get(k);if(r)return r;const e=edParse(k);if(!e||!riffs.has(e.k))return null;const o=riffs.get(e.k),d=e.z-e.a;
+  r={key:k,file:o.file,label:o.label,num:o.num,bpm:e.bpm,bars:Math.max(.25,Math.round(d*e.bpm/60)/4),noBpm:false,note:'',buf:null,...(o.demo?{demo:true}:{}),...edBits(k)};edFill(r);riffs.set(k,r);return r}
+function edSync(){for(const k of [...favs.liked,...favs.lists.flatMap(l=>l.keys)])if(k.startsWith('ed:')&&!riffs.has(k))edMake(k);
+  for(const [k,r] of riffs)if(k.startsWith('ed:')){if(!r.ed)Object.assign(r,edBits(k));if(r.ed&&(r.label===r.key||!r.peaks)&&riffs.has(r.ed.k))edFill(r)}}
+async function edAudio(r){const o=riffs.get(r.ed.k);const buf=o&&(o.buf||await gdNeed(o,true));if(!buf)throw Object.assign(new Error('missing'),{why:'the riff it was cut from isn\'t loaded'});
+  const sr=buf.sampleRate,s0=Math.min(buf.length-1,Math.round(r.ed.a*sr)),s1=Math.min(buf.length,Math.round(r.ed.z*sr)),n=Math.max(1,s1-s0),out=ac().createBuffer(buf.numberOfChannels,n,sr);
+  for(let c=0;c<buf.numberOfChannels;c++)out.copyToChannel(buf.getChannelData(c).subarray(s0,s0+n),c);return out}
+const edNew=k=>{if(!k.startsWith('ed:')||riffs.has(k))return;const r=edMake(k);if(r)toast('Saved '+r.label+' as its own riff. The original stays as it is')};
 // offline: only riffs whose audio is on this device can play, so the dice skip the rest
 function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
 function offPool(keys){const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
@@ -1051,7 +1091,7 @@ const addRiff=k=>{const r=riffs.get(k);if(!r)return;const b={id:nid++,key:k,reps
 function songsShut(){if(opt.songsOpen){opt.songsOpen=false;renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
 {let t0=0,x0=0,y0=0;document.addEventListener('pointerdown',e=>{sheet.tap=false;t0=Date.now();x0=e.clientX;y0=e.clientY},true);document.addEventListener('pointerup',e=>{sheet.tap=Date.now()-t0<400&&Math.hypot(e.clientX-x0,e.clientY-y0)<12},true)}// phones: opens the Riffs / Browse sheet (set up with the events)
-function setTab(){const r=ms.size>0,f=!!opt.flt;opt.tab=r?'r':'b';const t=$('#tabR');t.textContent=r?'Riffs':'Browse';$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=!f;const fb=$('#fltB');fb.setAttribute('aria-expanded',f);if(!f)$('#strip').hidden=true;tmDock();zvSync()}// one box: the selected riff (Riffs), or every riff when nothing is selected (Browse)
+function setTab(){const r=ms.size>0,f=!!opt.flt;opt.tab=r?'r':'b';const t=$('#tabR');t.textContent=r?'Riffs':'Browse';$('#selWrap').hidden=!r;$('#more2').classList.toggle('off',!r);$('#bhR').hidden=!r;$('#binList').hidden=r;$('#bhB').hidden=!f;$('#pane').classList.toggle('flt',f);const fb=$('#fltB');fb.setAttribute('aria-expanded',f);if(!f)qShow(false);tmDock();zvSync()}// one box: the selected riff (Riffs), or every riff when nothing is selected (Browse)
 function renderSel(){
   if(aud&&(ms.size!==1||sel!==aud.id||!blocks.some(x=>x.id===aud.id))){audRevert();return all()}
   setTab();if(sel!=null&&sel!==renderSel.last){songsShut();if(lastPT==='touch'&&!sheet.quiet&&sheet.tap)sheet.open()}renderSel.last=sel;
@@ -1068,7 +1108,7 @@ function renderSel(){
   else if(!b){$('#bhR').innerHTML='';tmDock();el.innerHTML=box('var(--mu)','<div class="rt"><b>Select a riff on timeline</b></div>',' none')}
   else{
   const r=riffs.get(b.key),bp=eb(b);
-  el.innerHTML=(audOn(b)?`<div class="trybar"><span>Trying <b>${esc(r.label)}</b> · was ${esc(riffs.get(aud.o.key)?.label||'')}</span><button id="tryX" aria-label="Put the original back" title="Put ${esc(riffs.get(aud.o.key)?.label||'the original')} back (Esc)">✕</button><button id="tryUse" title="Keep this riff (Enter)">${I('check')}Use</button></div>`:'')+box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(r.key)}</b>${tpo(tstr(b)+' bpm')}</div><span class="lenrow"><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(nbt(b)/4)} bars. Change the length">${rx(nbt(b)/4)} bar${nbt(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-6?' <span class="cutof">'+rx(clen(b)/4)+'-bar loop ×'+rx(b.reps)+'</span>':clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${b.cl||b.off||b.ph||b.reps!==1?`<button id="bRst" class="lrst" aria-label="Reset the length" title="Back to the whole recording, played once (${rx(rbt(b)/4)} bars)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>`:''}</span>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
+  el.innerHTML=(audOn(b)?`<div class="trybar"><span>Trying <b>${esc(r.label)}</b> · was ${esc(riffs.get(aud.o.key)?.label||'')}</span><button id="tryX" aria-label="Put the original back" title="Put ${esc(riffs.get(aud.o.key)?.label||'the original')} back (Esc)">✕</button><button id="tryUse" title="Keep this riff (Enter)">${I('check')}Use</button></div>`:'')+box(col(bp),`${zvRiffs(r,b)}<div class="rt"><b>${esc(r.label)}${heart(edKey(b))}</b>${tpo(tstr(b)+' bpm')}</div><span class="lenrow"><button id="bLen" class="blen" aria-haspopup="dialog" title="Change the length" aria-label="${rx(nbt(b)/4)} bars. Change the length">${rx(nbt(b)/4)} bar${nbt(b)/4>1?'s':''}${Math.abs(b.reps-1)>1e-6?' <span class="cutof">'+rx(clen(b)/4)+'-bar loop ×'+rx(b.reps)+'</span>':clen(b)<rbt(b)-1e-6?' <span class="cutof">cut from '+rx(rbt(b)/4)+'</span>':''}</button>${b.cl||b.off||b.ph||b.reps!==1?`<button id="bRst" class="lrst" aria-label="Reset the length" title="Back to the whole recording, played once (${rx(rbt(b)/4)} bars)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>`:''}</span>${acts(b.locked,b.muted,true,'×'+rx(b.reps))}`)}
   $('#noteSlot').appendChild(noteWrap);zvSync('r');
 }
 
@@ -1196,7 +1236,7 @@ function loadSong(s,id){
   stop();push();
   const keys=new Set(s.riffs.map(r=>r.key));
   if(s.riffs.some(r=>!riffs.get(r.key)?.demo))for(const [k,r] of [...riffs])if(r.demo&&!keys.has(k))riffs.delete(k);
-  for(const m of s.riffs){if(!m.key.startsWith('cn:')){const v=tmClean((m.tmap||[]).slice(1));if(v.length)tmfix[m.key]=v;else delete tmfix[m.key]}const r=riffs.get(m.key);if(r){r.bpm=m.bpm;r.bars=m.bars;r.noBpm=false}else riffs.set(m.key,{...m,noBpm:false,buf:null,...(m.key.startsWith('cn:')?{lazy:m.key}:{})})}
+  for(const m of s.riffs){if(!m.key.startsWith('cn:')){const v=tmClean((m.tmap||[]).slice(1));if(v.length)tmfix[m.key]=v;else delete tmfix[m.key]}const r=riffs.get(m.key);if(r){r.bpm=m.bpm;r.bars=m.bars;r.noBpm=false}else riffs.set(m.key,{...m,noBpm:false,buf:null,...(m.key.startsWith('cn:')?{lazy:m.key}:edBits(m.key))})}
   songNotes=s.notes||'';$('#songNotes').value=songNotes;
   blocks=s.blocks.filter(b=>riffs.has(b.key)).map(b=>({...b,id:nid++}));
   loadedId=id;$('#songName').value=s.name;setSel(null);cursor=0;all();save();fit();
@@ -1299,8 +1339,12 @@ function confirmBox(title,help,ok,cb){const d=$('#askDlg');d.classList.remove('m
 function ask(title,help,val,cb){const d=$('#askDlg');d.classList.remove('mid');$('#askTour').hidden=true;$('#askAlt').hidden=true;$('#askIn').style.display='';$('#askOk').textContent='OK';$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').value=val;d.hidden=false;d._cb=cb;setTimeout(()=>{$('#askIn').focus();$('#askIn').select()},0)}
 function startOf(id){const i=blocks.findIndex(b=>b.id===id);return i<0?0:layout().L[i].t}
 
-function wpick(arr,prev,f){
-  const w=arr.map(x=>opt.smooth&&prev!=null?Math.exp(-Math.abs(f(x)-prev)/12):1);
+/* the dice remember what they rolled lately (this device): a riff rolled in the last ~half of the library comes up much less, fading back in */
+let rolled=[];try{rolled=JSON.parse(localStorage.getItem('riffArranger.recent')||'[]').map(String)}catch(e){}
+function recW(k){const i=rolled.lastIndexOf(k);if(i<0)return 1;const age=rolled.length-1-i,R=Math.max(4,Math.min(80,Math.round(riffs.size*.5)));return age>=R?1:.04+.96*(age/R)**2}
+function recAdd(ks){for(const k of [].concat(ks)){if(!k)continue;const i=rolled.indexOf(k);if(i>=0)rolled.splice(i,1);rolled.push(k)}if(rolled.length>200)rolled=rolled.slice(-200);try{localStorage.setItem('riffArranger.recent',JSON.stringify(rolled))}catch(e){}}
+function wpick(arr,prev,f,g){
+  const w=arr.map(x=>(opt.smooth&&prev!=null?Math.exp(-Math.abs(f(x)-prev)/12):1)*(g?g(x):1));
   let s=w.reduce((a,b)=>a+b,0)*Math.random();
   for(let i=0;i<arr.length;i++)if((s-=w[i])<=0)return i;
   return arr.length-1;
@@ -1345,17 +1389,17 @@ function randomise(scope){
         if(cur==null||left<=0||(opt.once&&!avail(cur).length&&others.length)){
           // a tempo change: favour bigger and less-visited groups
           const c=others.length?others:[cur??0];
-          cur=wrand(c,j=>(opt.once?avail(j).length:G[j].keys.length)+.5);
+          cur=wrand(c,j=>(opt.once?avail(j):G[j].keys).reduce((a,k)=>a+recW(k),0)+.5);
           const size=opt.once?avail(cur).length:G[cur].keys.length;
           left=opt.once?Math.min(5,Math.max(1,size)):2+Math.floor(Math.random()*Math.max(1,Math.min(4,size+1)));
         }
         pool=avail(cur);if(!pool.length)pool=G[cur].keys;left--;
       }else{pool=keys.filter(k=>!(opt.once&&used.has(k)));if(!pool.length)pool=keys}
       const last=out[out.length-1]?.key,p2=pool.filter(k=>k!==last);if(p2.length)pool=p2;
-      const k=pool[Math.floor(Math.random()*pool.length)];used.add(k);
+      const k=wrand(pool,recW);used.add(k);
       out.push({id:nid++,key:k,reps:newReps(),locked:false});
     }
-    blocks=out;
+    blocks=out;recAdd(out.filter(b=>!b.locked).map(b=>b.key));
   }
   if(opt.smooth){// inside each tempo section, keep exact tempos together (110,110,115 not 110,115,110)
     let i=0;while(i<blocks.length){let j=i;while(j+1<blocks.length&&!blocks[j+1].locked&&!blocks[i].locked&&gi.get(blocks[j+1].key)===gi.get(blocks[i].key))j++;
@@ -1371,7 +1415,7 @@ function tempoChanges(){let c=0;for(let i=1;i<blocks.length;i++)if(eb(blocks[i])
 function swap(){
   const i=blocks.findIndex(b=>b.id===sel);if(i<0)return;const b=blocks[i];
   const pool=swapPool(b);if(!pool.length){toast(fAct()?'No other riffs match the filters':'Add another riff to swap with');return}
-  audSet(b,diceTake(b.id,pool,swapPick(b)));// the next pick was chosen (and loaded) ahead, see pfRun
+  const k=diceTake(b.id,pool,swapPick(b));recAdd(k);audSet(b,k);// the next pick was chosen (and loaded) ahead, see pfRun
 }
 
 /* ---------- playback ---------- */
@@ -1379,7 +1423,7 @@ function swap(){
 function setPartBtn(){const b=document.getElementById('bPlay');if(b){const on=!!playing;b.innerHTML=I(on?'stop':'play');b.classList.toggle('on',on);b.setAttribute('aria-label',on?'Stop':'Play from this riff');b.title=on?'Stop':'Play from this riff';if(on)b.disabled=false;else if(ms.size!==1)b.disabled=true}
   const p=document.querySelector('#binList [data-pv]');if(p){const k=p.closest('.rc')?.dataset.k,on=!!playing||pv?.k===k;p.innerHTML=I(on?'stop':'play');p.setAttribute('aria-label',playing?'Stop':on?'Stop preview':'Preview')}}
 /* Riffs play button: first press loops this riff (loop icon); the next lets it carry on down the timeline (stop icon); the next stops */
-function playPart(){if(playing){stop();return}const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;play.noCount=true;play(startOf(b.id))}
+function playPart(){if(playing){stop();if(ms.size===1&&blocks.some(x=>x.id===sel)){cursor=startOf(sel);renderTL();lcd(cursor)}return}const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;cursor=startOf(b.id);play.noCount=true;play(cursor)}// stop doesn't pause mid-song: the playhead goes back to the riff's start
 /* keep the screen awake while the song plays */
 let wLock=null;const wake=async on=>{try{if(on&&!wLock&&navigator.wakeLock){wLock=await navigator.wakeLock.request('screen');wLock.addEventListener('release',()=>{wLock=null})}else if(!on&&wLock){const l=wLock;wLock=null;await l.release()}}catch(e){}};
 function setPlayBtn(on){wake(!!on);for(const b of [$('#play'),$('#play2')]){b.innerHTML=I(on?'pause':'play');b.classList.toggle('on',on);b.setAttribute('aria-label',on?'Pause':'Play')}}
@@ -1473,13 +1517,15 @@ $('#play').onclick=toggle;$('#play2').onclick=toggle;
 $('#undoB').onclick=$('#undo2').onclick=doUndo;$('#redoB').onclick=$('#redo2').onclick=doRedo;
 /* phones: Riffs / Browse is a sheet over the bottom; tap a tab or the handle (or swipe it) to open or close it */
 /* phones: the edit tool (Move/Cut/Select) sits first in the Riffs button row, where the repeat button was; with nothing selected (or in Browse) it goes back to the tab row */
-function tmDock(){const tm=tmDock.el||=$('#tmode'),bh=$('#pane .bh'),R=$('#bhR');if(!tm||!bh||!matchMedia(PHONE).matches)return;if(!R.hidden&&R.children.length){if(R.firstChild!==tm)R.prepend(tm)}else if(tm.parentNode!==bh)bh.insertBefore(tm,$('#undo2'))}
+function tmDock(){const tm=tmDock.el||=$('#tmode'),bh=$('#pane .bh');if(!tm||!bh||!matchMedia(PHONE).matches)return;if(tm.parentNode!==bh||tm.nextSibling!==$('#undo2'))bh.insertBefore(tm,$('#undo2'))}// phones: the edit tool sits next to undo
 const PHONE='(pointer:coarse) and (max-height:520px) and (orientation:landscape),(max-width:700px)';// the sheet layout
 {const pn=$('#pane'),tb=$('#tbar'),bh=pn.querySelector('.bh'),mm=matchMedia(PHONE),ls=matchMedia('(pointer:coarse) and (max-height:520px) and (orientation:landscape)');
  const pm=matchMedia('(max-width:700px)'),mn=$('main'),tl=document.querySelector('section.tl');
  const place=()=>{const up=false;mn.classList.toggle('up',up);if(up&&mn.nextElementSibling!==tl)tl.before(mn);else if(!up&&tl.nextElementSibling!==mn)tl.after(mn)};// phones upright: Riffs / Browse above the timeline
  const tlb=document.querySelector('.tlbar'),pw=$('#go').closest('.popw'),pwHome=pw.parentNode,tm=$('#tmode'),tmHome=tm.parentNode,tmNext=tm.nextSibling;
- const moveBits=()=>{if(mm.matches){if(pw.parentNode!==tlb)tlb.appendChild(pw);tmDock()}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
+ const sgw=$('#songTog').closest('.sgw'),sbc=$('.top .sbc'),lds=$('.top .loads'),sbh=sgw.parentNode,top=lds.parentNode,sb=$('#songBar'),sbNext=sb.nextElementSibling;
+ const moveHdr=on=>{document.body.classList.toggle('mvh',on);if(on){if(sgw.parentNode!==tlb){tlb.prepend(sgw);tlb.append(lds,sbc);tlb.after(sb)}}else if(sgw.parentNode!==sbh){sbh.prepend(sgw);sbh.append(sbc);top.append(lds);sbNext.before(sb)}};// phones: Songs, the dice and the header buttons share one row, the song list opens under it
+ const moveBits=()=>{moveHdr(mm.matches);if(mm.matches){if(pw.parentNode!==tlb)sgw.after(pw);tmDock()}else{if(pw.parentNode!==pwHome)pwHome.appendChild(pw);if(tm.parentNode!==tmHome)tmHome.insertBefore(tm,tmNext)}};// phones have no transport bar: the dice sits on the grid row, the edit tool in the tab row
  const vars=()=>{place();moveBits();const R=document.documentElement.style;R.setProperty('--tbh','0px');const tt=pn.querySelector('.tabs'),p2=$('#play2'),bot=Math.max(tt.offsetTop+tt.offsetHeight,p2.offsetParent?p2.offsetTop+p2.offsetHeight:0);R.setProperty('--peek',mm.matches?`calc(${bot+tt.offsetTop}px + env(safe-area-inset-bottom))`:'0px')};// same space below the tab row as above it, clear of the phone's home bar
  const ro=new ResizeObserver(vars);ro.observe(tb);ro.observe(bh);mm.addEventListener('change',()=>{pn.classList.remove('open');vars()});pm.addEventListener('change',vars);ls.addEventListener('change',vars);vars();
  pn.querySelector('.tabs').addEventListener('click',e=>{if(!mm.matches)return;const t=e.target.closest('.tab');if(!t)return;const was=t.classList.contains('on'),op=pn.classList.contains('open');setTimeout(()=>pn.classList.toggle('open',!(was&&op)),0)},true);
@@ -1564,14 +1610,17 @@ $('#binList').addEventListener('dragend',()=>{dragKey=null});
 $('#selNote').addEventListener('input',e=>{const ta=e.target,t=ta._t;if(!t||!(t.kind==='sec'?blocks.some(b=>b.sx?.includes(t.b)):blocks.includes(t.b)))return;const v=ta.value.slice(0,2000);if(t.kind==='sec'){if(v)t.b.sn=v;else delete t.b.sn}else{if(v)t.b.note=v;else delete t.b.note}clearTimeout(ta._h);ta._h=setTimeout(()=>{save();renderTL()},400)});
 $('#selNote').addEventListener('input',e=>grow(e.target));
 $('#songNotes').addEventListener('input',e=>{grow(e.target);songNotes=e.target.value.slice(0,5000);clearTimeout(e.target._h);e.target._h=setTimeout(save,400)});
-$('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin();qShow(true)});
-const qShow=o=>{$('#strip').hidden=!o};
+$('#q').addEventListener('input',e=>{bf.q=e.target.value;renderBin();qShow(true);if(!$('#strip').hidden)renderBin()});
+function qShow(o){const s=$('#strip'),pb=$('#pbody');if(!s||!pb)return;o=!!o&&!!opt.flt;if(o===!s.hidden)return;
+  if(o){const pn=$('#pane'),mx=parseFloat(getComputedStyle(pn).maxHeight);let h=pb.offsetHeight;if(mx>0&&matchMedia(PHONE).matches)h=mx-(pb.getBoundingClientRect().top-pn.getBoundingClientRect().top)-parseFloat(getComputedStyle(pn).paddingBottom)-2;s.style.height=Math.max(160,h)+'px'}/* fills the sheet on phones, so only the list scrolls */s.hidden=!o;pb.classList.toggle('lst',o);
+  if(o){renderBin();requestAnimationFrame(()=>s.querySelector('.lrow.cur')?.scrollIntoView({block:'nearest'}))}else zvSync()}// the filtered riffs as a list in the box; picking one goes back to the card
+const qFlt=()=>qShow(fAct());// a filter changed: show what it lets through
 $('#q').addEventListener('focus',()=>qShow(true));
 $('#q').addEventListener('touchend',e=>{if($('#strip').hidden&&document.activeElement!==$('#q')){e.preventDefault();qShow(true)}});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();pickRiff(shown[0]);qShow(false);$('#q').blur()}else if(e.key==='Escape'){qShow(false);$('#q').blur()}});
-document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#q'))qShow(false)});
-$('#listSel').onchange=e=>{bf.list=e.target.value;renderLists();renderBin()};
-$('#whoSel').value=opt.who||'all';$('#whoSel').onchange=e=>{opt.who=e.target.value;save();renderBin()};
+document.addEventListener('pointerdown',e=>{if(!$('#strip').hidden&&!e.target.closest('#strip,#bhB,#fltB,#ctx,#askDlg,#codeDlg,#tip'))qShow(false)});
+$('#listSel').onchange=e=>{bf.list=e.target.value;renderLists();renderBin();qFlt()};
+$('#whoSel').value=opt.who||'all';$('#whoSel').onchange=e=>{opt.who=e.target.value;save();renderBin();qFlt()};
 $('#listMenu').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),id=bf.list,l=favs.lists.find(x=>x.id===id),it=[['New playlist…','',()=>newList()]];
   if(id==='liked'||l)it.push(['Share '+(l?'"'+l.name+'"':'Liked riffs')+'…','',()=>shareList(id)]);
   if(l)it.push(['Rename…','',()=>ask('Rename playlist','',l.name,v=>{v=v.trim().slice(0,40);if(v){l.name=v;favChanged()}})],null,['Delete playlist…','',()=>confirmBox('Delete "'+l.name+'"?','The riffs stay; only the playlist goes. This can\'t be undone.','Delete',()=>{favs.lists=favs.lists.filter(x=>x!==l);bf.list='all';favChanged()})]);
@@ -1581,7 +1630,7 @@ document.addEventListener('click',e=>{const h=e.target.closest('[data-fav]');if(
 document.addEventListener('contextmenu',e=>{const h=e.target.closest('[data-fav]');if(!h)return;e.stopPropagation();e.preventDefault();favMenu(e,h.dataset.fav)},true);
 const tpoShow=o=>{const pp=$('#tpoPop');pp.hidden=!o;$('#tpoBtn').setAttribute('aria-expanded',o);if(o){pp.style.right='0';const r=pp.getBoundingClientRect();if(r.left<8)pp.style.right=(r.left-8)+'px'}};// keep the popup on screen
 $('#tpoBtn').onclick=e=>{e.stopPropagation();tpoShow($('#tpoPop').hidden)};
-$('#tpoPop').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;bf.t=b.dataset.tk;tpoShow(false);renderBin()});
+$('#tpoPop').addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b)return;bf.t=b.dataset.tk;tpoShow(false);renderBin();qFlt()});
 document.addEventListener('pointerdown',e=>{if(!$('#tpoPop').hidden&&!e.target.closest('.tpw'))tpoShow(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#tpoPop').hidden){tpoShow(false);e.stopPropagation()}},true);
 
@@ -2462,6 +2511,7 @@ async function gdFetchAudio(id){
   throw Object.assign(new Error('download'),{why:'download '+(last?.code||'failed')});
 }
 async function gdAudio(r){
+  if(r.lazy.startsWith('ed:'))return edAudio(r);
   if(r.lazy.startsWith('cn:')){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){if(r.rec)return consRebuild(r);throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
   const id=r.lazy.slice(3);let c=null;try{c=await kv(r.lazy)}catch(e){}
   let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)||(c?.a?await kv('gda:'+id):null)}catch(e){ab=null}
@@ -2486,7 +2536,7 @@ function gdTrim(){
   let extra=gdRecent.filter(k=>!used.has(k));
   while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
 }
-{const _all=all;all=function(){_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
+{const _all=all;all=function(){try{edSync()}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
 /* Preloading. Downloaded audio is kept in IndexedDB for good (meta in gd:<id>, audio in gda:<id>, so opening the app
    doesn't read every recording), and decoding a cached riff takes a blink. So:
    - the dice pick their next riffs ahead (pfQ) and those load, decoded, before you press it (Riffs dice: also time-stretched);
@@ -2506,7 +2556,7 @@ function diceTake(slot,pool,pick){const q=pfQ[slot]||[];while(q.length){const k=
 function diceFill(slot,pool,pick,n){const q=pfQ[slot]=(pfQ[slot]||[]).filter(k=>pool.includes(k));
   for(let t=0;q.length<n&&t<20;t++){const left=pool.filter(x=>!q.includes(x));if(!left.length)break;q.push(pick(left))}return q}
 const swapPool=b=>{const o=aud&&aud.id===b.id?aud.o.key:null,all0=(fAct()?shown:[...riffs.keys()]).filter(k=>k!==b.key),p=all0.filter(k=>k!==o);return offPool(p.length?p:all0)},swapPrev=b=>{const i=blocks.indexOf(b);return i>0?bpmOf(blocks[i-1].key):(blocks[i+1]?bpmOf(blocks[i+1].key):null)};
-const swapPick=b=>pool=>pool[wpick(pool,swapPrev(b),bpmOf)],browsePick=pool=>pool[Math.floor(Math.random()*pool.length)];
+const swapPick=b=>pool=>pool[wpick(pool,swapPrev(b),bpmOf,recW)],browsePick=pool=>wrand(pool,recW);
 function pfPlan(){clearTimeout(pfT);pfT=setTimeout(pfRun,350)}
 function pfRun(){
   const t=netTier();if(!t||document.hidden)return;
@@ -2781,7 +2831,7 @@ function shStart(){if(!SH_URL||!gdWeb)return;try{const b=JSON.parse(localStorage
 /* ---------- start ---------- */
 let st=null;try{st=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(st&&st.favs&&Array.isArray(st.favs.liked))favs={liked:st.favs.liked.map(String),lists:(st.favs.lists||[]).filter(l=>l&&l.id).map(l=>({id:String(l.id),name:String(l.name||'Playlist'),keys:(l.keys||[]).map(String)}))};
-if(st&&st.opt)Object.assign(opt,st.opt);setTMode(opt.tmode||'move');setTab();$('#tabR').onclick=()=>{songsShut()};$('#fltB').onclick=()=>{opt.flt=!opt.flt;setTab();save();if(opt.flt&&!TOUCH())$('#q').focus({preventScroll:true})};opt.countIn=false;opt.ring=false;opt.autoFit=true;
+if(st&&st.opt)Object.assign(opt,st.opt);setTMode(opt.tmode||'move');setTab();$('#tabR').onclick=()=>{songsShut()};$('#fltB').onclick=()=>{opt.flt=!opt.flt;setTab();save();if(opt.flt&&fAct())qShow(true);else if(opt.flt&&!TOUCH())$('#q').focus({preventScroll:true})};opt.countIn=false;opt.ring=false;opt.autoFit=true;
 if(st&&st.songs)for(const k in st.songs){const v=st.songs[k];songs[Array.isArray(v)?'l'+k:k]=clean(Array.isArray(v)?{name:k,blocks:v,riffs:[]}:v)}
 if(st&&st.bfix&&typeof st.bfix==='object')for(const k in st.bfix){const v=+st.bfix[k];if(v>0&&v<=256)bfix[k]=v}
 if(st&&st.tmfix&&typeof st.tmfix==='object')for(const k in st.tmfix){const v=tmClean(st.tmfix[k]);if(v.length)tmfix[k]=v}
@@ -2789,7 +2839,7 @@ if(st&&st.tfix&&typeof st.tfix==='object')for(const k in st.tfix){const v=+st.tf
 if(st&&st.pps)pps=st.pps;
 if(st&&st.songNotes)songNotes=st.songNotes;$('#songNotes').value=songNotes;if(st&&st.songName)$('#songName').value=st.songName;if(st&&st.loadedId&&songs[st.loadedId])loadedId=st.loadedId;
 const real=st&&st.riffs&&st.riffs.some(r=>!r.demo);
-if(real){for(const r of st.riffs)if(!r.demo)riffs.set(r.key,{...r,buf:null,...(r.key.startsWith('cn:')?{lazy:r.key}:{})})}
+if(real){for(const r of st.riffs)if(!r.demo)riffs.set(r.key,{...r,buf:null,...(r.key.startsWith('cn:')?{lazy:r.key}:edBits(r.key))})}
 else makeDemo();
 try{navigator.storage?.persist?.()}catch(e){}
 if(st&&st.blocks)blocks=st.blocks.filter(b=>riffs.has(b.key)).map(b=>({...b,id:nid++}));
