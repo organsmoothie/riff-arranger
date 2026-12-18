@@ -1951,7 +1951,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(eg.on||eg.touch)tipAt(e.clientX,e.clientY,eg.m==='both'?rx(nbt(blocks[eg.i])/4)+' | '+rx(nbt(b)/4)+' bars':rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'))};
  const mqUpd=e=>{const ir=inner.getBoundingClientRect(),cx=e.clientX-ir.left,x0=Math.min(mq.x,cx),x1=Math.max(mq.x,cx),y0=Math.min(mq.y,e.clientY)-ir.top,y1=Math.max(mq.y,e.clientY)-ir.top;
    Object.assign(mqEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px',display:'block'});
-   const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1&&!b.locked)n.add(b.id)});/* box-select skips locked riffs */
+   const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1)n.add(b.id)});/* box-select takes locked riffs too, so they can be duplicated; delete and move still leave them alone */
    ms=n;const ids=[...n];sel=ids.length?ids.at(-1):null;anchor=ids[0]??null;lane.querySelectorAll('.blk').forEach(x=>x.classList.toggle('on',n.has(+x.dataset.id)))};
  /* hold near either side of the timeline while dragging and it keeps scrolling, faster the closer you are */
  const asTick=()=>{asR=0;const e=asE;if(!e||!(dg?.on||eg?.on||mq?.on))return;const r=sc.getBoundingClientRect(),z=48;let v=0;
