@@ -5,7 +5,7 @@ Browser app for the band **To the Grave** (Sydney deathcore) that arranges riff 
 ## Deploy
 - Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). Push every change straight to `main`.
 - No build step: files are served as they are, and `file://` must work too.
-- The user also keeps a copy at `C:\Users\nicmc\Desktop\RIFF ARRANGER` (not a git clone). Keep it in step after each change (`index.html`, `sw.js`, `css/`, `js/`, `vendor/`, `assets/`).
+- `C:\Users\nicmc\Desktop\RIFF ARRANGER` is a git clone of `main`: work there, commit, push; `git pull` if it falls behind. Old snapshots go in `archive/` (gitignored).
 - `sw.js` is network first with an offline fallback. Its `PRECACHE` must list every file the app needs: add new `js/`/`css/` files there (and to `index.html`) and bump `C`.
 
 ## Names the user uses
