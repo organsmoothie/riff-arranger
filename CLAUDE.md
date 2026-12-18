@@ -1,24 +1,20 @@
-# Riff arranger: notes for Claude
+# Riff arranger: project notes
 
-Browser app for the band **To the Grave** (Sydney deathcore) that arranges riff recordings into songs. The user (organ, guitarist/producer) reads the app, not the code.
+Browser app for the band **To the Grave** (Sydney deathcore) that arranges riff recordings into songs.
 
 ## Deploy
-- Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). Push every change straight to `main`.
+- Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). Work on a branch and open a pull request. The owner merges it.
 - No build step: files are served as they are, and `file://` must work too.
-- `C:\Users\nicmc\Desktop\RIFF ARRANGER` is a git clone of `main`: work there, commit, push; `git pull` if it falls behind. Old snapshots go in `archive/` (gitignored).
+- Old snapshots go in `archive/` (gitignored).
 - `sw.js` is network first with an offline fallback. Its `PRECACHE` must list every file the app needs: add new `js/`/`css/` files there (and to `index.html`) and bump `C`.
 
-## Names the user uses
+## App terminology
 - **Riffs** = the box for the selected timeline clip(s) (`#sel`). **Browse** = the riff browser/list (`#binList`, `#strip`), shown when nothing is selected. One box, `setTab()` picks the view; title `#tabR` (says Section when `secOn()`).
 - On screen, timeline items are "riffs", never "parts". Code still says blocks/parts.
 - The dice = Randomise.
 
-## How to work with the user
-- Be a creative collaborator: a fellow guitarist/producer. Suggest musical improvements; point out what DAW users expect (Bitwig, Guitar Pro, Ableton).
-- If an ask can be read more than one way, ask with 2–4 concrete options, recommendation first. Say plainly when you made a musical or design call yourself.
-- Replies brief and plain: what changed and how to try it, what you verified, what needs their ears.
-- Keep tokens lean: grep `js/` for a function, then read just that range. Never read `vendor/` or `css/sigil.css` (base64).
-- Organblender is a separate project. Don't touch it.
+## Source navigation
+Search `js/` for the function you need. Skip `vendor/` and the embedded base64 data in `css/sigil.css`.
 
 ## Design rules
 - Colours pop, no clutter, quiet controls. Menus only show items that can apply.
@@ -85,7 +81,8 @@ Files in load order:
 - Service worker only registers on https.
 
 ## Testing
-Headless Playwright (Chromium is preinstalled) on `file://` or `python3 -m http.server`. The page loads synthesised demo riffs when it has no files. Globals are callable from `page.evaluate` (`all()`, `blocks`). Never drive the user's desktop.
+`bash tools/dev/verify.sh` must pass before you open a pull request.
+Use headless Playwright with Chromium on `file://` or `python3 -m http.server`. The page loads synthesised demo riffs when it has no files. Globals are callable from `page.evaluate` (`all()`, `blocks`).
 
 ## Parked
 - MIDI clips linked by filename (`riff 1 64 bpm.mid`), stitched along the timeline.
