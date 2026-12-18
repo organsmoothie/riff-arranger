@@ -631,7 +631,8 @@ function tbeat(tm,s){let acc=0;for(let i=0;i<tm.length;i++){const a=tm[i][0],z=i
 const rlen=r=>r.tmap?tsec(r.tmap,r.bars*4):r.bars*240/r.bpm;
 const TOUCH=()=>matchMedia('(hover:none) and (pointer:coarse)').matches,tapTxt=(d,t)=>TOUCH()?t:d;// phones/tablets: no keyboard, no right-click
 const eb=b=>b.bpm||b.src||riffs.get(b.key)?.bpm||120;
-const rsrc=b=>b.src||riffs.get(b.key)?.bpm||120;// a cut clip can carry its own source tempo (b.src)
+const rsrc=b=>b.src||riffs.get(b.key)?.bpm||120;
+function cx(r){return !!r?.rec?.b?.length}// a container: a consolidated riff or a collection, played from its clips (see leafClips)// a cut clip can carry its own source tempo (b.src)
 const boff=b=>{const RB=rbt(b),o=b.off||0;return o>=0&&o<rab(b)-1e-4?o:((o%RB)+RB)%RB};
 /* audio beats: a recording can run past its last whole bar (a tail). A clip that does not wrap can play into it (per = how riff beats wrap for this clip). */
 const rab=b=>{const r=riffs.get(b.key),RB=rbt(b);if(!r||r.tmap)return RB;const d=r.buf?.duration||r.dur;if(!d)return RB;const A=Math.floor(d*rsrc(b)/60*4+1e-3)/4;return A>=RB+1?A:RB};// tails under a beat are just ring-out
@@ -837,6 +838,10 @@ function peaksL(r){
 const rx=n=>String(Math.round(n*100)/100);
 function tsegs(b,bt){const ch=tchanges(b),NB=nbt(b);return ch.map(([a,t],j)=>{const z=j+1<ch.length?ch[j+1][0]:NB,x0=bTime(b,a)*pps,x1=bTime(b,z)*pps,bp=60/t*pps;return `<u class="ts" style="left:${x0}px;width:${x1-x0}px;--c:${col(t)};--bar:${bp*4}px;--beat:${bp}px;background-position:${-((((bt+a)%4)+4)%4)*bp}px 0"></u>`}).join('')}
 function clipWave(r,b){
+  if(cx(r)){/* a container: drawn from its clips' own waveforms */const T=blen(b),W=Math.max(1,Math.min(1500,Math.round(Math.max(96*T/rlen(r),T*12)))),ls=leafClips(b);ls.forEach(x=>x.T=blen(x.b));let d='',any=false;
+    for(let i=0;i<W;i++){const s=(i+.5)/W*T;let v=0;for(const x of ls)if(s>=x.t&&s<x.t+x.T){const R=riffs.get(x.b.key),pk=R&&peaks(R),D=R&&(R.buf?.duration||R.dur);if(pk&&D){const p=bBeat(x.b,s-x.t),q=(boff(x.b)+(cph(x.b)+p)%clen(x.b))%per(x.b);v=pk[Math.min(159,Math.floor(osec(x.b,q)/D*160))]||0;any=true}break}
+      const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
+    return any?`<svg class="bw" viewBox="0 0 ${W} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`:''}
   const pk=peaksL(r);if(!pk)return'';let d='';
   if(r.tmap){const T=blen(b),RL=rlen(r),W=Math.max(1,Math.round(96*T/RL)),RB=rbt(b),CL=clen(b),o0=boff(b),h0=cph(b);
     for(let i=0;i<W;i++){const p=bBeat(b,(i+.5)/W*T),q=(o0+(h0+p)%CL)%RB,v=pk[Math.max(0,Math.min(95,Math.floor(osec(b,q)/RL*96)))];const h=Math.max(.3,v*11);d+=`M${i+.5} ${(12-h).toFixed(1)}v${(2*h).toFixed(1)}`}
@@ -1100,7 +1105,7 @@ const who=r=>/^\s*\d+(?:\.\d+)?\s*bpm/i.test(r.file||r.key)?'bpmFirst':'riffFirs
 function partRiff(d){const b=blocks.find(x=>x.id===sel);if(!b||ms.size!==1)return;const me=riffs.get(b.key),w=who(me);
   const order=[...new Set([...shown,b.key])].map(k=>riffs.get(k)).filter(r=>r&&who(r)===w).sort((a,c)=>(a.num??1e9)-(c.num??1e9)||a.label.localeCompare(c.label)||a.bpm-c.bpm).map(r=>r.key);
   if(order.length<2){toast(fAct()?'No other riffs by this player match the filters':'No other riffs from this naming style');return}const k=order[(order.indexOf(b.key)+d+order.length)%order.length];audSet(b,k,x=>{delete x.bpm})}
-function hasA(r){return !!(r&&(r.buf||r.lazy))}
+function hasA(r){if(cx(r))return leafKeys(r.key).every(k=>{const x=riffs.get(k);return x!==r&&!!(x&&(x.buf||x.lazy))});return !!(r&&(r.buf||r.lazy))}
 /* Edited riffs. Hearting a cut or trimmed clip (or adding it to a playlist) saves that cut as its own riff in the library, next to the
    original. The key is the recipe, 'ed:<riff key>|<from s>|<to s>|<bpm>', so likes and playlists carry it to every device and its audio is
    sliced from the original when needed (edAudio). The recording itself, on Drive or on disk, is never changed. */
@@ -1117,7 +1122,7 @@ function edFill(r){const e=r.ed,o=riffs.get(e.k);if(!o)return;const b0=e.a*r.bpm
 function edMake(k){let r=riffs.get(k);if(r)return r;const e=edParse(k);if(!e||!riffs.has(e.k))return null;const o=riffs.get(e.k),d=e.z-e.a;
   r={key:k,file:o.file,label:o.label,num:o.num,bpm:e.bpm,bars:Math.max(.25,Math.round(d*e.bpm/60)/4),noBpm:false,note:'',buf:null,...(o.demo?{demo:true}:{}),...edBits(k)};edFill(r);riffs.set(k,r);return r}
 function edSync(){const fk=[...favs.liked,...favs.lists.flatMap(l=>l.keys)];for(const k of fk)if(k.startsWith('ed:')&&!riffs.has(k))edMake(k);for(const k of fk)if(k.startsWith('co:')&&!riffs.has(k))coMake(k);
-  for(const [k,r] of riffs)if(k.startsWith('co:')&&!r.buf&&!r._pk)coPeaks(r);
+  for(const [k,r] of riffs)if(cx(r)&&!r._cpk){coPeaks(r);if(!r.dur)r.dur=rlen(r)}
   for(const [k,r] of riffs)if(k.startsWith('ed:')){if(!r.ed)Object.assign(r,edBits(k));if(r.ed&&(r.label===r.key||!r.peaks)&&riffs.has(r.ed.k))edFill(r)}}
 async function edAudio(r){const o=riffs.get(r.ed.k);const buf=o&&(o.buf||await gdNeed(o,true));if(!buf)throw Object.assign(new Error('missing'),{why:'the riff it was cut from isn\'t loaded'});
   const sr=buf.sampleRate,s0=Math.min(buf.length-1,Math.round(r.ed.a*sr)),s1=Math.min(buf.length,Math.round(r.ed.z*sr)),n=Math.max(1,s1-s0),out=ac().createBuffer(buf.numberOfChannels,n,sr);
@@ -1125,7 +1130,7 @@ async function edAudio(r){const o=riffs.get(r.ed.k);const buf=o&&(o.buf||await g
 const edNew=k=>{if(k.startsWith('co:')&&!riffs.has(k)){const r=coMake(k);if(r)toast(r.rec.b.length>1?'Saved these '+r.rec.b.length+' riffs together as one collection':'Saved '+r.label+' as its own riff. The original stays as it is');return}if(!k.startsWith('ed:')||riffs.has(k))return;const r=edMake(k);if(r)toast('Saved '+r.label+' as its own riff. The original stays as it is')};
 /* Collections. Hearting (or adding to a playlist) with several riffs selected saves those clips together as one library item:
    'co:' + base64url of their recipe (the clip data a song keeps: riff, cut, loops, tempo, gaps), so likes and playlists carry it to every
-   device. In Browse it plays as one riff, rendered from the recipe like a consolidated riff (consRebuild); + or a drag puts the separate
+   device. In Browse it plays as one riff, straight from its clips like a consolidated riff (a container, leafClips); + or a drag puts the separate
    clips back on the timeline (putRiff). Nothing is written to the recordings. */
 const isCn=k=>k.startsWith('cn:')||k.startsWith('co:');
 const coEnc=s=>{let t='';new TextEncoder().encode(s).forEach(c=>t+=String.fromCharCode(c));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -1138,17 +1143,48 @@ function coParse(k){if(!k.startsWith('co:'))return null;try{const a=JSON.parse(c
 function coPeaks(r){const g=r.rec.b,o=new Array(160).fill(0);let s=0;const st=g.map(b=>{s+=b.gap||0;const a=s;s+=nbt(b);return a});if(!(s>0))return;let ok=true,mx=1e-6;
   for(let i=0;i<160;i++)for(let u=0;u<4;u++){const q=(i+(u+.5)/4)/160*s;let j=g.length-1;while(j>0&&st[j]>q)j--;const b=g[j],w=q-st[j];if(w<0||w>=nbt(b))continue;
     const R=riffs.get(b.key),pk=R&&peaks(R),D=R&&(R.buf?.duration||R.dur);if(!pk||!D){ok=false;continue}const sec=osec(b,boff(b)+(cph(b)+w)%clen(b)),v=pk[Math.min(pk.length-1,Math.floor(sec/D*pk.length))]||0;if(v>o[i])o[i]=v}
-  o.forEach(v=>{if(v>mx)mx=v});r.peaks=o.map(v=>v/mx);if(ok)r._pk=1}
+  o.forEach(v=>{if(v>mx)mx=v});r.peaks=o.map(v=>v/mx);r._pl=null;if(ok)r._cpk=1}
+const cxLabel=g=>{const labs=[...new Set(g.map(b=>riffs.get(b.key).label))];return labs.length===1?labs[0]:labs.slice(0,2).join(' + ')+(labs.length>2?' + '+(labs.length-2)+' more':'')};
+/* a container riff from its clips g (gaps included, the first one dropped): tempo map, length and waveform worked out from them */
+function cxRiff(k,g,label){const tm=[];let bt=0;g.forEach(b=>{bt+=b.gap||0;for(const [p,t] of tchanges(b)){const x=r4(bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}bt+=nbt(b)});
+  let end=0;tm.forEach(([x,t],i)=>end+=((i+1<tm.length?tm[i+1][0]:bt)-x)*60/t);const same=tm.length<2;
+  const r={key:k,file:label,label,num:0,bpm:same?tm[0][1]:Math.round(60*bt/end*1000)/1000,...(same?{}:{tmap:tm}),bars:r4(bt/4),noBpm:false,note:'',rec:{b:g},buf:null,lazy:k,...(g.every(b=>riffs.get(b.key).demo)?{demo:true}:{})};
+  r.dur=rlen(r);coPeaks(r);return r}
 function coMake(k){let r=riffs.get(k);if(r)return r;const g=coParse(k);if(!g)return null;for(const x of g)if(x.key.startsWith('ed:'))edMake(x.key);if(g.some(x=>!riffs.has(x.key)))return null;
-  const labs=[...new Set(g.map(b=>riffs.get(b.key).label))],tm=[];let bt=0;g.forEach(b=>{bt+=b.gap||0;for(const [p,t] of tchanges(b)){const x=r4(bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}bt+=nbt(b)});
-  let end=0;tm.forEach(([x,t],i)=>end+=((i+1<tm.length?tm[i+1][0]:bt)-x)*60/t);const same=tm.length<2,one=g.length===1&&g[0],label=one?labs[0]+' ('+[one.off||one.cl?'cut':'',Math.abs((one.reps??1)-1)>1e-6?'×'+r4(one.reps):'',one.bpm?fmt(one.bpm)+' bpm':''].filter(Boolean).join(' · ')+')':labs.slice(0,2).join(' + ')+(labs.length>2?' + '+(labs.length-2)+' more':'');
-  r={key:k,file:label,label,num:0,bpm:same?tm[0][1]:Math.round(60*bt/end*1000)/1000,...(same?{}:{tmap:tm}),bars:r4(bt/4),noBpm:false,note:'',rec:{b:g},buf:null,lazy:k,co:true,...(g.every(b=>riffs.get(b.key).demo)?{demo:true}:{})};
-  coPeaks(r);riffs.set(k,r);return r}
+  const one=g.length===1&&g[0],label=one?riffs.get(one.key).label+' ('+[one.off||one.cl?'cut':'',Math.abs((one.reps??1)-1)>1e-6?'×'+r4(one.reps):'',one.bpm?fmt(one.bpm)+' bpm':''].filter(Boolean).join(' · ')+')':cxLabel(g);
+  r=cxRiff(k,g,label);r.co=true;riffs.set(k,r);return r}
+/* Containers, like a Bitwig audio clip holding audio events. A consolidated riff (cn:) or a saved collection (co:) is its recipe,
+   r.rec.b: the clips it was made from, with their trims, loops, tempos and gaps. No audio is rendered: it plays those clips
+   straight from the band's riffs, each stretched on its own, so it works on every device that has the riffs. Its own clip edits
+   (trim, loops, start, tempo) apply on top, so the outer clip is a window over the inner ones. */
+function cxStarts(g){let s=0;return g.map(b=>{s+=b.gap||0;const a=s;s+=nbt(b);return a})}
+/* the plain clips a block plays, through any containers: [{b: a clip of a real recording, t: seconds from the block's start, k: the block's loop piece}] */
+function leafClips(b,dp=0){const r=riffs.get(b.key);if(!cx(r))return [{b,t:0,k:0}];if(dp>8)return [];
+  const g=r.rec.b,st=cxStarts(g),kk=rsrc(b)/r.bpm,sc=eb(b)/rsrc(b),out=[],RB=rbt(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
+  for(let k=0;p<NB-1e-6;k++){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),a=q/kk,z=(q+len)/kk;
+    g.forEach((x,j)=>{if(x.muted||!riffs.has(x.key))return;const u=Math.max(a,st[j]),v=Math.min(z,st[j]+nbt(x));if(v-u<1e-6)return;
+      const vb={...x,id:b.id,ph:cph(x)+(u-st[j]),reps:(v-u)/clen(x)};delete vb.gap;delete vb.muted;
+      if(Math.abs(sc-1)>1e-6)vb.bpm=Math.round(eb(x)*sc*1000)/1000;if(vb.bpm&&Math.abs(vb.bpm-rsrc(vb))<1e-3&&!riffs.get(vb.key)?.tmap)delete vb.bpm;
+      const t=bTime(b,p+u*kk-q);for(const L of leafClips(vb,dp+1))out.push({b:L.b,t:t+L.t,k})});
+    p+=len}
+  return out}
+/* the recordings a riff is made of (itself, or every riff inside a container) */
+function leafKeys(k,dp=0){const r=riffs.get(k);if(!cx(r)||dp>8)return [k];return [...new Set(r.rec.b.flatMap(x=>leafKeys(x.key,dp+1)))]}
+function usedKeys(){const u=new Set();for(const b of blocks)for(const k of [b.key,...leafKeys(b.key)])u.add(k);return u}// the timeline's riffs, with the ones inside its containers
+/* a container on the timeline (or in Browse) loads its riffs; resolves true once they are all decoded */
+function cxNeed(r,quiet){const rs=leafKeys(r.key).map(k=>riffs.get(k)).filter(x=>x&&x!==r);if(rs.some(x=>!hasA(x)))return Promise.resolve(null);
+  return r._ld||(r._ld=Promise.all(rs.map(x=>gdNeed(x,quiet))).then(bs=>{r._ld=null;return bs.every(Boolean)||null}))}
+/* unpack: put a container's clips back on the timeline in its place (only when its own clip is untouched) */
+const cxPlain=b=>cx(riffs.get(b.key))&&!b.off&&!b.cl&&!b.ph&&!b.bpm&&!b.src&&b.reps===1;
+function cxUnpack(id){const i=blocks.findIndex(b=>b.id===id),b=blocks[i];if(!b||!cxPlain(b))return;if(lkAny([b]))return;const r=riffs.get(b.key);
+  const g=r.rec.b.filter(x=>riffs.has(x.key)).map((x,j)=>{const y={...x,id:nid++,locked:false};if(!j){if(b.gap)y.gap=b.gap;else delete y.gap}return y});if(!g.length)return;
+  if(b.note)g[0].note=[b.note,g[0].note].filter(Boolean).join('\n');if(b.sec){g[0].sec=b.sec;if(b.sn)g[0].sn=b.sn}if(b.sx)g[0].sx=b.sx;
+  push();blocks.splice(i,1,...g);ms=new Set(g.map(x=>x.id));sel=g.at(-1).id;anchor=g[0].id;all();save();toast('Unpacked into '+g.length+' riff'+(g.length>1?'s':''))}
 /* put a riff (or a collection's clips, as one group) on the timeline at time t, on the grid */
 function putRiff(k,t,grid){const r=riffs.get(k);if(!r)return null;const g=k.startsWith('co:')?(coParse(k)||[]).filter(x=>riffs.has(x.key)).map(x=>({...x,id:nid++})):[],grp=g.length?g:[{id:nid++,key:k,reps:1,locked:false}];
   place(grp,planPlace([],t,grid,r.bpm,rlen(r)),true);setSel(grp[0].id);if(grp.length>1){ms=new Set(grp.map(b=>b.id));sel=grp.at(-1).id;anchor=grp[0].id}return grp}
 // offline: only riffs whose audio is on this device can play, so the dice skip the rest
-function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
+function offOk(r){if(cx(r))return leafKeys(r.key).every(k=>{const x=riffs.get(k);return x===r||offOk(x)});if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
 function offPool(keys){keys=(n=>n.length?n:keys)(keys.filter(diceOk));const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
 function stopPv(){pvWant=null;if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
 function pvSrc(r){const c=ac();const src=c.createBufferSource();const L=rlen(r);let bf=r.buf;if(L>bf.duration+.005){if(r._pb?.length!==Math.ceil(L*bf.sampleRate)||r._pb.src!==bf){const p=c.createBuffer(bf.numberOfChannels,Math.ceil(L*bf.sampleRate),bf.sampleRate);for(let ch=0;ch<bf.numberOfChannels;ch++)p.copyToChannel(bf.getChannelData(ch),ch);p.src=bf;r._pb=p}bf=r._pb}// pad to the bar so the loop stays in time
@@ -1175,9 +1211,18 @@ function pvHead(k,r,h){const c=ac();c.resume();const L=rlen(r),d=Math.min(h.dura
   const s={stop(){try{src.stop()}catch(e){}try{s.full?.stop()}catch(e){}}};pv={k,s,t0,len:Math.min(L,r.dur||L),dur:r.dur||L,head:d};renderBin();pvTick(s)}
 function pvFull(r){const P=pv,c=ac();if(!P?.head||!r.buf)return;const src=pvSrc(r),len=src.loopEnd,when=Math.max(c.currentTime+.005,P.t0+P.head);
   src.start(when,(when-P.t0)%len);P.s.full=src;P.len=len;P.dur=r.buf.duration;P.head=0}
-function pvTick(src){const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q){const g=q.closest('svg');q.setAttribute('width',((+g.dataset.w||160)*el/(+g.dataset.v||pv.dur)).toFixed(2))};const w=document.querySelector('#strip .lrow.pv svg');if(w){const x=Math.min(96,96*el/pv.dur).toFixed(2);w.querySelector('.pvr')?.setAttribute('width',x);w.querySelector('.phl')?.setAttribute('x',x)}requestAnimationFrame(tick)};requestAnimationFrame(tick);}
+function pvTick(src){const tick=()=>{if(!pv||pv.s!==src)return;const el=Math.max(0,ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q){const g=q.closest('svg');q.setAttribute('width',((+g.dataset.w||160)*el/(+g.dataset.v||pv.dur)).toFixed(2))};const w=document.querySelector('#strip .lrow.pv svg');if(w){const x=Math.min(96,96*el/pv.dur).toFixed(2);w.querySelector('.pvr')?.setAttribute('width',x);w.querySelector('.phl')?.setAttribute('x',x)}requestAnimationFrame(tick)};requestAnimationFrame(tick);}
+/* Browse preview of a container: load its riffs (and stretches), then play its clips, looping */
+function cxPreview(k,r){if(playing)stop();pvWant=k;renderBin();const want=()=>pvWant===k&&!pv&&!playing,one={id:-9,key:k,reps:1,locked:false};
+  (async()=>{if(!await gdNeed(r))return false;
+    for(let n=0;n<480;n++){const ls=leafClips(one).filter(x=>x.b.bpm);ls.forEach(x=>stretched(riffs.get(x.b.key),x.b.bpm,rsrc(x.b)));if(ls.every(x=>stretchReady(riffs.get(x.b.key),x.b.bpm,rsrc(x.b))))break;if(!want())return true;await new Promise(ok=>setTimeout(ok,200))}
+    if(!want())return true;pvWant=null;const c=ac();c.resume();const len=rlen(r),at=c.currentTime+.04,keep=blocks;let sc;
+    blocks=[{...one,reps:Math.max(1,Math.min(64,Math.ceil(600/len)))}];try{sc=schedule(0,at,Infinity,c,true)}finally{blocks=keep}
+    const s={stop(){for(const x of sc.srcs)try{x.n.stop()}catch(e){}}};pv={k,s,t0:at,len,dur:len};renderBin();pvTick(s);return true})()
+  .then(ok=>{if(!ok&&pvWant===k){pvWant=null;renderBin();toast('Some of the riffs in '+r.label+' are not loaded')}})}
 function preview(k){
   const was=pv?.k??pvWant;stopPv();if(was===k)return;
+  if(cx(riffs.get(k)))return cxPreview(k,riffs.get(k));
   const r=riffs.get(k);if(!r?.buf&&r?.lazy){// still downloading: remember which riff is wanted, so a swipe meanwhile keeps previewing and only the last pick plays
     if(playing)stop();pvWant=k;renderBin();headGet(r).then(h=>{if(h&&pvWant===k&&!pv&&!playing&&!r.buf){pvWant=null;pvHead(k,r,h)}});
     gdNeed(r).then(b=>{if(pv?.k===k&&pv.head){if(b)pvFull(r);return}if(pvWant!==k||pv||playing)return;pvWant=null;if(b)preview(k);else renderBin()});return}
@@ -1372,45 +1417,20 @@ function delSel(){if(!ms.size)return;if(selBlocks().some(b=>b.locked)){lkMsg();c
 function copySel(){if(!ms.size)return false;clip=selBlocks().map(b=>({...bdata(b),locked:false,sec:undefined,sn:undefined}));toast(clip.length+' riff'+(clip.length>1?'s':'')+' copied');return true}
 function pasteAt(idx,items){const nb=items.filter(c=>riffs.has(c.key)).map(c=>({...c,id:nid++}));if(!nb.length)return;push();blocks.splice(idx,0,...nb);ms=new Set(nb.map(b=>b.id));sel=nb.at(-1).id;anchor=nb[0].id;all();save()}
 function paste(){if(!clip.length){toast('Nothing copied yet');return}const j=lastSelIdx();pasteAt(j<0?blocks.length:j+1,clip)}
-/* consolidate: render the selected run of riffs (with their tempos, trims, loops and gaps) into one new riff, kept in this browser */
-function wav(buf){const ch=Math.min(2,buf.numberOfChannels),n=buf.length,sr=buf.sampleRate,v=new DataView(new ArrayBuffer(44+n*ch*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
-  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
-  const d=[...Array(ch)].map((_,c)=>buf.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
-  return v.buffer}
-let consBusy=false;
-/* render a run of clips offline into one buffer, with its tempo map */
-async function consRender(g0){const keep=blocks,ring=opt.ring;let end,endBeat,L2,off;blocks=g0;
-  try{({end,endBeat,L:L2}=layout());const sr=riffs.get(g0[0].key).buf.sampleRate;off=new OfflineAudioContext(2,Math.max(1,Math.ceil(end*sr)),sr);opt.ring=false;schedule(0,0,Infinity,off,true)}finally{blocks=keep;opt.ring=ring}
-  const buf=await off.startRendering(),tm=[];g0.forEach((b,j)=>{for(const [p,t] of tchanges(b)){const x=r4(L2[j].bt+p);if(!tm.length||tm.at(-1)[1]!==t)tm.push([x,t])}});return {buf,end,endBeat,tm}}
-/* a consolidated riff travels as its recipe (r.rec: the clips it was made from), so any device rebuilds it from the band riffs */
-async function consRebuild(r){const g=r.rec.b.map((x,j)=>({...x,id:-1-j})),rs=g.map(b=>riffs.get(b.key)),no=why=>Object.assign(new Error('missing'),{why});
-  if(!g.length||rs.some(x=>!hasA(x)))throw no('some of the riffs it was made from are not here');
-  gdShow('Rebuilding '+r.label+'…');
-  try{for(const x of rs)if(!x.buf)await gdNeed(x);if(rs.some(x=>!x.buf))throw no('could not load the riffs it was made from');
-    const busy=()=>g.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)));for(let n=0;n<480&&busy();n++)await new Promise(ok=>setTimeout(ok,250));
-    const {buf}=await consRender(g);r.dur=buf.duration;r.peaks=peaks({buf});r._pl=null;try{await kv(r.key,{ab:wav(buf),meta:{dur:buf.duration,peaks:r.peaks,pv:2}})}catch(e){}return buf}
-  finally{gdShow()}}
-async function consolidate(){const sb=selBlocks();if(!sb.length||consBusy)return;
-  const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),grp=blocks.slice(i0,i1+1),R0=riffs.get(grp[0].key);
-  if(grp.length===1&&!grp[0].off&&grp[0].reps===1&&!grp[0].bpm){toast('Nothing to consolidate: select two or more riffs');return}
-  if(grp.some(b=>!hasA(riffs.get(b.key)))){toast('Some of those riffs have no audio loaded');return}
-  consBusy=true;try{toast('Consolidating…');
-    for(const b of grp){const r=riffs.get(b.key);if(!r.buf)await gdNeed(r)}
-    if(grp.some(b=>!riffs.get(b.key).buf)){toast('Could not load all the audio');return}
-    for(let n=0;n<240&&grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)));n++)await new Promise(ok=>setTimeout(ok,250));
-    if(grp.some(b=>b.bpm&&!b.muted&&!stretched(riffs.get(b.key),b.bpm,rsrc(b)))){toast('Still stretching. Try again in a moment');return}
-    if(blocks.indexOf(grp[0])!==i0||grp.some(b=>!blocks.includes(b))){toast('The timeline changed. Try again');return}
-    const g0=grp.map((b,j)=>{const x={...b};if(!j)delete x.gap;return x}),{buf,end,endBeat,tm}=await consRender(g0);
-    const same=tm.length<2,bpm=same?eb(grp[0]):Math.round(60*endBeat/end*1000)/1000;
-    let k,nn=0;do k='cn:'+Date.now().toString(36)+(nn++||'');while(riffs.has(k));
-    const labs=[...new Set(grp.map(b=>riffs.get(b.key).label))],label=labs.length===1?labs[0]:labs.slice(0,2).join(' + ')+(labs.length>2?' + '+(labs.length-2)+' more':'');
-    const r={key:k,file:label+'.wav',label,num:0,bpm,...(same?{}:{tmap:tm}),...(R0.ts?{ts:R0.ts}:{}),bars:r4(endBeat/4),noBpm:false,note:'',rec:{b:g0.map(b=>{const x={...bdata(b),src:rsrc(b)};delete x.sx;delete x.sec;delete x.sn;return x})},buf,lazy:k,dur:buf.duration,demo:grp.every(b=>riffs.get(b.key).demo)};r.peaks=peaks({buf});
-    try{await kv(k,{ab:wav(buf),meta:{dur:buf.duration,peaks:r.peaks,pv:2}})}catch(e){toast('Could not store the consolidated audio in this browser')}
-    riffs.set(k,r);push();
-    const nb={id:nid++,key:k,reps:1,locked:grp.some(b=>b.locked)},f=grp[0];if(f.gap)nb.gap=f.gap;{const LL=layout().L,b0=LL[i0].bt,sx=[];grp.forEach((b,j)=>(b.sx||[]).forEach(x=>{const so=r4(LL[i0+j].bt+(x.so||0)-b0);sx.push({...x,...(so?{so}:{})});if(!so)delete sx.at(-1).so}));if(sx.length)nb.sx=sx}
-    const nt=grp.map(b=>b.note).filter(Boolean).join('\n');if(nt)nb.note=nt;
-    blocks.splice(i0,grp.length,nb);setSel(nb.id);all();save();toast('Consolidated '+grp.length+' riff'+(grp.length>1?'s':'')+' into one');
-  }finally{consBusy=false}}
+/* consolidate (Ctrl+J): the selected run of riffs becomes one clip that holds them, like a Bitwig audio clip holding audio events.
+   Nothing is rendered: the new riff (cn:) keeps the clips as its recipe (riff, trim, loops, tempo, gaps) and plays them from the
+   band's riffs (leafClips), so it works on every device. Unpack puts the clips back. */
+function consolidate(){const sb=selBlocks();if(!sb.length)return;
+  const i0=blocks.indexOf(sb[0]),i1=blocks.indexOf(sb.at(-1)),grp=blocks.slice(i0,i1+1),f=grp[0];
+  if(grp.length===1&&!f.off&&!f.cl&&!f.ph&&f.reps===1&&!f.bpm){toast('Nothing to consolidate: select two or more riffs');return}
+  if(grp.some(b=>!riffs.has(b.key)))return;
+  const g0=grp.map((b,j)=>{const x={...bdata(b),src:rsrc(b),locked:false};delete x.sx;delete x.sec;delete x.sn;delete x.note;if(!j)delete x.gap;return x});
+  let k,nn=0;do k='cn:'+Date.now().toString(36)+(nn++||'');while(riffs.has(k));
+  const r=cxRiff(k,g0,cxLabel(g0));r.file=r.label;if(riffs.get(f.key)?.ts)r.ts=riffs.get(f.key).ts;riffs.set(k,r);push();
+  const nb={id:nid++,key:k,reps:1,locked:grp.some(b=>b.locked)};if(f.gap)nb.gap=f.gap;if(f.sec){nb.sec=f.sec;if(f.sn)nb.sn=f.sn}
+  {const LL=layout().L,b0=LL[i0].bt,sx=[];grp.forEach((b,j)=>(b.sx||[]).forEach(x=>{const so=r4(LL[i0+j].bt+(x.so||0)-b0);sx.push({...x,...(so?{so}:{})});if(!so)delete sx.at(-1).so}));if(sx.length)nb.sx=sx}
+  const nt=grp.map(b=>b.note).filter(Boolean).join('\n');if(nt)nb.note=nt;
+  blocks.splice(i0,grp.length,nb);setSel(nb.id);all();save();toast('Consolidated '+grp.length+' riff'+(grp.length>1?'s':'')+' into one clip. '+tapTxt('Right-click','Its ⋯ menu')+(TOUCH()?' unpacks it':' it to unpack'))}
 function dupSel(){if(!ms.size)return;const cs=secOn();pasteAt(lastSelIdx()+1,selBlocks().map(b=>({...bdata(b),locked:false,sx:cs&&b.sx?b.sx.map(x=>({...x})):undefined})))}
 function secRep(cs){const S=blocks.slice(cs.a,cs.z),n=S.length,g=(b,i)=>[b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.src||0,b.bpm||0,b.muted?1:0,i?b.gap||0:0].join();
   for(let p=1;p<=n;p++){if(n%p)continue;if(S.every((b,i)=>g(b,i%p===0?0:1)===g(S[i%p],i%p===0?0:1)))return {p,n:n/p}}return {p:n,n:1}}
@@ -1554,13 +1574,24 @@ function stop(){
   if(playing){for(const s of playing.srcs){try{s.n.stop()}catch(e){}}cancelAnimationFrame(playing.raf);playing=null}
   setPlayBtn(false);setPartBtn();renderTL();zvPh(-1);
 }
+/* one plain clip's audio from t0 (song seconds), its loop pieces tagged k (or the container piece kc) */
+function schedAudio(c,b,t0,from,at,to,srcs,kc,ring){const r=riffs.get(b.key),abuf=r&&(b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf);if(!abuf)return;
+  const RB=per(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
+  for(let k=0;p<NB-1e-6;k++){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),tA=bTime(b,p),s0=t0+tA,L=bTime(b,p+len)-tA;p+=len;
+    if(s0>=to-1e-6)return;if(s0+L<=from+1e-6)continue;
+    const off=Math.max(0,from-s0),when=at+s0+off-from,bo=osec(b,q)*rsrc(b)/eb(b);if(!(bo+off<abuf.duration))continue;
+    const src=c.createBufferSource(),g=c.createGain();src.buffer=abuf;src.connect(g).connect(c.destination);
+    const rg=ring&&p>=NB-1e-6,d=rg?abuf.duration-bo-off:Math.min(L-off,abuf.duration-bo-off);
+    if(off>0||bo>0){g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(1,when+.004)}
+    if(!rg){g.gain.setValueAtTime(1,Math.max(when,when+d-.012));g.gain.linearRampToValueAtTime(0,when+d)}
+    src.start(when,bo+off,d);srcs.push({n:src,id:b.id,k:kc??k})}}
 function schedule(from,at,to=Infinity,c=ac(),noClick=false){
   const srcs=[],map=[],{L}=layout();let t=0;
   const tick=(bt,acc,id,k)=>{const o=c.createOscillator(),g=c.createGain(),w=at+bt-from;
     o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(acc?.32:.18,w);g.gain.exponentialRampToValueAtTime(.001,w+.05);
     o.connect(g).connect(c.destination);o.start(w);o.stop(w+.06);srcs.push({n:o,id,k})};
   outer:for(let i=0;i<blocks.length;i++){
-    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),beat=60/eb(b),abuf=b.muted?null:b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf;
+    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),box=cx(r),lv=box&&!b.muted?leafClips(b):null,abuf=b.muted||box?null:b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf;
     if(b.gap&&opt.click&&!noClick){const gb=60/gapTempo(i),g0=L[i].t-b.gap*gb;for(let n=0;n<b.gap-1e-6;n++){const bt=g0+n*gb;if(bt>=to-1e-6)break outer;if(bt>=from-1e-4)tick(bt,n%4===0,b.id,-2)}}
     const t0=L[i].t,RB=per(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
     for(let k=0;p<NB-1e-6;k++){
@@ -1568,6 +1599,7 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
       if(s0>=to-1e-6)break outer;
       if(t<=from+1e-6)continue;
       map.push({id:b.id,k,key:b.key,s0,L,q,pb,rel:tA,SL:L0});
+      if(lv)for(const x of lv)if(x.k===k)schedAudio(c,x.b,t0+x.t,from,at,to,srcs,k,false);
       const off=Math.max(0,from-s0),when=at+s0+off-from,bo=osec(b,q)*rsrc(b)/eb(b);
       if(abuf&&bo+off<abuf.duration){
         const src=c.createBufferSource(),g=c.createGain();src.buffer=abuf;src.connect(g).connect(c.destination);
@@ -1583,7 +1615,7 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
   }
   return {srcs,map,end:Math.min(t,to)};
 }
-const sig=()=>JSON.stringify([blocks.map(b=>[b.id,b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.bpm||0,b.muted?1:0,b.gap||0,b.bpm&&riffs.get(b.key)?.buf?stretchReady(riffs.get(b.key),b.bpm,rsrc(b)):1]),opt.loop&&loopRange(),[...new Set(blocks.map(b=>b.key))].map(k=>{const r=riffs.get(k);return[r.bpm,r.bars,!!r.buf]}),opt.click,opt.ring]);
+const sig=()=>JSON.stringify([blocks.map(b=>[b.id,b.key,b.reps,b.off||0,b.cl||0,b.ph||0,b.bpm||0,b.muted?1:0,b.gap||0,b.bpm&&riffs.get(b.key)?.buf?stretchReady(riffs.get(b.key),b.bpm,rsrc(b)):1]),opt.loop&&loopRange(),[...new Set(blocks.map(b=>b.key))].map(k=>{const r=riffs.get(k);return[r.bpm,r.bars,!!r.buf]}),blocks.filter(b=>!b.muted&&cx(riffs.get(b.key))).flatMap(b=>leafClips(b).map(x=>{const R=riffs.get(x.b.key);return !R?.buf?0:x.b.bpm?stretchReady(R,x.b.bpm,rsrc(x.b)):1})),opt.click,opt.ring]);
 const curPos=()=>playing.from+(ac().currentTime-playing.t0);
 function zvPh(pos){const el=zvEl('r'),S=ZV.r;if(!el||!S.o)return;const u=el.querySelector('.zp');if(!u)return;const b=pos>=0&&blocks.find(x=>x.id===S.id);let x=-1;
   if(b){const rel=pos-startOf(b.id);if(rel>=0&&rel<blen(b))x=bBeat(b,rel)/(S.o.s1-S.o.s0)*100}u.hidden=x<0;if(x>=0)u.style.left=x+'%'}
@@ -1857,7 +1889,7 @@ function blkMenu(id,mx,my){{
     ['Copy'+n,'Ctrl C',copySel],['Cut'+n,'Ctrl X',()=>{copySel();delSel()}]];
   if(clip.length)it.push(['Paste after','Ctrl V',paste]);
   if(phIn)it.push(['Split at playhead','',()=>{if(!playing)cursor=phT;splitAt(inner.getBoundingClientRect().left+phT*pps,1/256)}]);
-  it.push(['Duplicate'+n,'Ctrl D',dupSel],['Consolidate'+(n?'':' (bake trims)'),'Ctrl J',consolidate],null,['More repeats','+',()=>reps(1)]);
+  it.push(['Duplicate'+n,'Ctrl D',dupSel],['Consolidate'+n,'Ctrl J',consolidate],...(one&&cxPlain(sb[0])?[['Unpack into its riffs','',()=>cxUnpack(sb[0].id)]]:[]),null,['More repeats','+',()=>reps(1)]);
   if(sb.some(b=>b.reps>1))it.push(['Fewer repeats','−',()=>reps(-1)]);
   if(one)it.push(['Swap for another riff','S',swap]);
   it.push([lk?'Unlock':'Lock'+(n?' all':''),'L',lockSel],[sb.every(b=>b.muted)?'Unmute':'Mute'+(n?' all':''),'M',muteSel],['Name section…','N',sectionSel],null,['Tempo change from here…','',()=>tempoFrom(blocks.findIndex(b=>b.id===id))],['Tempo +1','Shift ↑',()=>tempoSel(1)],['Tempo −1','Shift ↓',()=>tempoSel(-1)]);
@@ -2659,8 +2691,8 @@ function encMp3(L,R,sr){return new Promise((ok,no)=>{
   w.postMessage({L,R,sr},[L.buffer,R.buffer]);})}
 async function exportWav(){
   if(!blocks.length){toast('Nothing on the timeline yet');return}
-  await Promise.all(blocks.map(b=>riffs.get(b.key)).filter(r=>r&&r.lazy&&!r.buf).map(r=>gdNeed(r)));
-  const need=blocks.filter(b=>!b.muted),miss=need.filter(b=>!riffs.get(b.key).buf);
+  await Promise.all([...usedKeys()].map(k=>riffs.get(k)).filter(r=>r&&!cx(r)&&r.lazy&&!r.buf).map(r=>gdNeed(r)));
+  const need=blocks.filter(b=>!b.muted).flatMap(b=>cx(riffs.get(b.key))?leafClips(b).map(x=>x.b):[b]),miss=need.filter(b=>!riffs.get(b.key)?.buf);
   if(miss.length){toast(`${new Set(miss.map(b=>b.key)).size} riff${miss.length>1?'s are':' is'} not loaded, so the audio can't be exported yet`);return}
   const wait=need.filter(b=>b.bpm&&!stretchReady(riffs.get(b.key),b.bpm,rsrc(b)));
   if(wait.length){wait.forEach(b=>stretched(riffs.get(b.key),b.bpm,rsrc(b)));toast('Still time-stretching some riffs. Try again in a moment');return}
@@ -2810,7 +2842,7 @@ async function gdFetchAudio(id){
 }
 async function gdAudio(r){
   if(r.lazy.startsWith('ed:'))return edAudio(r);
-  if(isCn(r.lazy)){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){if(r.rec)return consRebuild(r);throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
+  if(isCn(r.lazy)){let c=null;try{c=await kv(r.lazy)}catch(e){}if(!c?.ab){throw Object.assign(new Error('missing'),{why:'it was consolidated before riffs kept their recipe, so its audio is only on the device that made it'})}return gdDecode(c.ab.slice(0))}
   const id=r.lazy.slice(3);let c=null;try{c=await kv(r.lazy)}catch(e){}
   let ab=null;try{ab=c?.ab||(c?.blob?await c.blob.arrayBuffer():null)||(c?.a?await kv('gda:'+id):null)}catch(e){ab=null}
   if(ab){try{return await gdDecode(ab.slice(0))}catch(e){}}
@@ -2819,7 +2851,7 @@ async function gdAudio(r){
   if(c){try{await gdKeep(id,c,ab)}catch(e){}}
   try{return await gdDecode(ab.slice(0))}catch(e){throw Object.assign(new Error('decode'),{why:'could not decode'})}
 }
-function gdNeed(r,quiet){
+function gdNeed(r,quiet){if(cx(r))return cxNeed(r,quiet);
   if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
   if(!offOk(r)){if(!quiet&&!gdNeed.off?.has(r.key)){(gdNeed.off||=new Set()).add(r.key);toast(r.label+' isn\'t saved on this device. It loads when you\'re back online')}return Promise.resolve(null)}
   return r._ld||(r._ld=gdAudio(r).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);headSave(r,b);if(r.pv!==2)gdRepeak(r);if(!quiet||gdShows(r.key))all()}return b||null},
@@ -2835,7 +2867,7 @@ async function gdRepeak(r){// old one-channel waveform: redo it from the audio a
   r.peaks=null;r._pl=null;peaks(r);r.pv=2;try{const c=await kv(r.lazy);if(c){c.meta={...c.meta,peaks:r.peaks,pv:2};await kv(r.lazy,c)}}catch(e){}}
 function gdTouch(k){const i=gdRecent.indexOf(k);if(i>=0)gdRecent.splice(i,1);gdRecent.push(k)}
 function gdTrim(){
-  const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);if(pvWant)used.add(pvWant);if(bk)used.add(bk);for(const k of gdPin)used.add(k);if(aud){used.add(aud.o.key);for(const h of aud.h)used.add(h.key)}/* the original being tried against stays loaded, so ✕ plays it straight away */
+  const used=usedKeys();if(pv)for(const k of leafKeys(pv.k))used.add(k);if(pvWant)for(const k of leafKeys(pvWant))used.add(k);if(bk)used.add(bk);for(const k of gdPin)used.add(k);if(aud){used.add(aud.o.key);for(const h of aud.h)used.add(h.key)}/* the original being tried against stays loaded, so ✕ plays it straight away */
   for(const b of blocks){const r=riffs.get(b.key);if(r&&r.lazy&&!r.buf)gdNeed(r)}
   let extra=gdRecent.filter(k=>!used.has(k));
   while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
@@ -2851,9 +2883,9 @@ function cnPurge(used){if(cnPurge.t)return;cnPurge.t=1;const ks=[...riffs].filte
   (async()=>{let n=0;for(const k of ks){let c=null;try{c=await kv(k)}catch(e){}if(c?.ab){cnOk.add(k);continue}if(!riffs.has(k)||blocks.some(b=>b.key===k))continue;
     riffs.delete(k);favs.liked=favs.liked.filter(x=>x!==k);for(const l of favs.lists)l.keys=l.keys.filter(x=>x!==k);n++}
     if(n){save();try{favChanged()}catch(e){}all()}})()}
-function ghostPurge(){if(!GD.synced||GD.busy)return;const used=new Set(blocks.map(b=>b.key));if(aud)used.add(aud.o.key);let n=0;
+function ghostPurge(){if(!GD.synced||GD.busy)return;const used=usedKeys();if(aud)used.add(aud.o.key);let n=0;
   for(const [k,r] of riffs)if(!r.buf&&!r.lazy&&!r.demo&&!used.has(k)){riffs.delete(k);n++}if(n){save();if(!ghostPurge.t){ghostPurge.t=1;toast('Removed '+n+' riff'+(n>1?'s':'')+' with no audio from the library')}}}
-{const _all=all;all=function(){try{edSync()}catch(e){}try{ghostPurge()}catch(e){}try{cnPurge(new Set(blocks.map(b=>b.key)))}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
+{const _all=all;all=function(){try{edSync()}catch(e){}try{ghostPurge()}catch(e){}try{cnPurge(usedKeys())}catch(e){}_all.apply(this,arguments);try{gdTrim()}catch(e){}try{pfPlan()}catch(e){}}}
 /* Preloading. Downloaded audio is kept in IndexedDB for good (meta in gd:<id>, audio in gda:<id>, so opening the app
    doesn't read every recording), and decoding a cached riff takes a blink. So:
    - the dice pick their next riffs ahead (pfQ) and those load, decoded, before you press it (Riffs dice: also time-stretched);
@@ -2923,7 +2955,7 @@ function pfAsk(){
   if(GD.cfg.pre===true)pfFill();
 }
 // Drive menu: clear downloaded audio (meta and waveforms stay; riffs on the timeline keep theirs)
-function pfClearable(){const used=new Set(blocks.map(b=>riffs.get(b.key)?.lazy).filter(Boolean));return [...gdHave].filter(id=>!used.has('gd:'+id))}
+function pfClearable(){const used=new Set([...usedKeys()].map(k=>riffs.get(k)?.lazy).filter(Boolean));return [...gdHave].filter(id=>!used.has('gd:'+id))}
 async function pfClear(){const ids=pfClearable();GD.cfg.pre=false;GD.cfg.ok={};gdSave();let n=0;
   for(const id of ids){try{const c=await kv('gd:'+id);if(c&&!c.meta)continue;// old entries without meta need their audio to show up
       if(c&&(c.ab||c.blob||c.a)){delete c.ab;delete c.blob;delete c.a;await kv('gd:'+id,c)}await gdDel0('gda:'+id);gdHave.delete(id);n++}catch(e){}}
