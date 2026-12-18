@@ -1744,12 +1744,13 @@ $('#binList').addEventListener('click',e=>{
 $('#strip').addEventListener('pointerdown',e=>{const go=e.target.closest('[data-go]');if(go)gdWarm(go.dataset.go)},{passive:true});
 $('#strip').addEventListener('scroll',()=>pfPlan(),{passive:true});
 $('#binList').addEventListener('pointerdown',e=>{const st=e.target.closest('[data-step]');if(st&&shown.length){const i=shown.indexOf(bk);gdWarm(shown[(i+(+st.dataset.step)+shown.length)%shown.length])}},{passive:true});
-$('#strip').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(!go||e.target.closest('[data-fav]'))return;const k=go.dataset.go;
-  if(e.target.closest('[data-add]')){bk=k;addRiff(k);return}/* + adds after the last riff in either view */
-  if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b?.key===k){if(aud)audUse();/* tapping it again keeps it: no ✕ / ✓ step */opt.flt=false;setTab();qShow(false);all();return}/* the riff already in the slot: tap it again to go back to Riffs */pickRiff(k);if(!playing&&blocks.find(x=>x.id===sel)?.key===k)playPart();renderBin();return}/* one riff selected: a tap tries the riff in the slot and plays it, the list stays */
-  if(ms.size){qShow(false);pickRiff(k);return}/* Browse: the list is the browser. A click plays the riff; clicking the playing riff again adds it at the playhead and opens it in Riffs; + adds without leaving */
-  if(e.target.closest('[data-add]')){bk=k;addRiff(k);return}if(e.detail>1)return;bk=k;if(pvWant===k||pv?.k===k&&e.detail===1){stopPv();const g=addRiff(k);if(g){setSel(g[0].id);ms=new Set(g.map(x=>x.id));opt.flt=false;setTab();qShow(false);all()}return}if(hasA(riffs.get(k)))preview(k);else{renderBin();toast('Audio for this riff is not loaded')}});
-$('#strip').addEventListener('dblclick',e=>{const go=e.target.closest('[data-go]');if(!go||ms.size||e.target.closest('button'))return;if(!blocks.some(b=>b.key===go.dataset.go&&ms.has(b.id))){if(pv?.k===go.dataset.go)stopPv();addRiff(go.dataset.go)}});/* the second click of a double-click already added it */
+$('#strip').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(!go||e.target.closest('[data-fav]'))return;const k=go.dataset.go,add=e.target.closest('[data-add]');
+  /* a tap always previews (and restarts it); + (or a drag) is the choice. Browse: + adds after the last riff. Riffs: + puts it in the slot and keeps it */
+  if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(add){if(b&&b.key!==k)pickRiff(k);if(aud)audUse();opt.flt=false;setTab();qShow(false);all();save();return}
+    pickRiff(k);if(blocks.find(x=>x.id===sel)?.key===k){if(playing)stop();playPart()}renderBin();return}
+  if(ms.size){qShow(false);pickRiff(k);return}
+  if(add){bk=k;if(pv?.k===k||pvWant===k)stopPv();addRiff(k);return}
+  bk=k;if(hasA(riffs.get(k))){stopPv();preview(k)}else{renderBin();toast('Audio for this riff is not loaded')}});
 $('#strip').addEventListener('dragstart',e=>{const go=e.target.closest('.lrow.b');if(!go){e.preventDefault();return}dragKey=go.dataset.go;e.dataTransfer.setData('text/plain','riff:'+go.dataset.go)});
 $('#strip').addEventListener('dragend',()=>{dragKey=null});
 /* touch: hold a list row, then drag it onto the timeline (the mouse uses HTML drag and drop) */
@@ -1759,12 +1760,12 @@ $('#strip').addEventListener('dragend',()=>{dragKey=null});
    td={k:row.dataset.go,row,x:p.clientX,y:p.clientY,on:false,h:setTimeout(()=>{if(!td)return;td.on=true;buzz(15);row.classList.add('held');const g=document.createElement('div');g.className='lghost';g.textContent=riffs.get(td.k)?.label||'Riff';document.body.appendChild(g);td.g=g;g.style.left=td.x+'px';g.style.top=td.y+'px'},400)}},{passive:true});
  st.addEventListener('touchmove',e=>{if(!td)return;const p=e.touches[0];if(!td.on){if(Math.hypot(p.clientX-td.x,p.clientY-td.y)>10)end();return}e.preventDefault();td.x=p.clientX;td.y=p.clientY;td.g.style.left=td.x+'px';td.g.style.top=td.y+'px';
    const ok=over(td.x,td.y);td.g.classList.toggle('ok',ok);if(ok){const r=riffs.get(td.k),q=planPlace([],Math.max(0,(td.x-inner.getBoundingClientRect().left)/pps),opt.grid,r?.bpm,r?rlen(r):0);ins.style.left=q.t*pps+'px';ins.style.display='block'}else ins.style.display='none'},{passive:false});
- const fin=e=>{const t=end();if(!t||!t.on)return;e.preventDefault();stripEat=Date.now();if(e.type!=='touchend'||!over(t.x,t.y)||!riffs.get(t.k))return;if(pv)stopPv();putRiff(t.k,Math.max(0,(t.x-inner.getBoundingClientRect().left)/pps),opt.grid);all();save();buzz(20)};
+ const fin=e=>{const t=end();if(!t||!t.on)return;e.preventDefault();stripEat=Date.now();if(e.type!=='touchend'||!over(t.x,t.y)||!riffs.get(t.k))return;if(pv)stopPv();const on=document.elementFromPoint(t.x,t.y)?.closest?.('.blk');if(ms.size===1&&on&&on.dataset.id==sel){const b=blocks.find(x=>x.id===sel);if(b&&b.key!==t.k)pickRiff(t.k);if(aud)audUse();opt.flt=false;setTab();qShow(false);all();save();buzz(20);return}/* dropped on the selected riff: swap it in */putRiff(t.k,Math.max(0,(t.x-inner.getBoundingClientRect().left)/pps),opt.grid);all();save();buzz(20)};
  st.addEventListener('touchend',fin);st.addEventListener('touchcancel',fin);
  st.addEventListener('click',e=>{if(Date.now()-stripEat<500){e.stopImmediatePropagation();e.preventDefault()}},true)}
 $('#strip').addEventListener('keydown',e=>{const it=e.target.closest?.('.lrow');if(!it||e.target!==it)return;const k=it.dataset.go;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();const n=e.key==='ArrowDown'?it.nextElementSibling:it.previousElementSibling;if(!n)return;if(ms.size){n.focus();return}goRiff(n.dataset.go);requestAnimationFrame(()=>{const c=$('#strip .lrow.cur');c?.focus({preventScroll:true});c?.scrollIntoView({block:'nearest'})});return}
-  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ms.size){qShow(false);pickRiff(k)}else addRiff(k)}
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(ms.size===1){it.querySelector('[data-add]')?.click()}else if(ms.size){qShow(false);pickRiff(k)}else addRiff(k)}
   else if(e.key===' '&&!ms.size){e.preventDefault();e.stopPropagation();bk=k;preview(k)}
   else if((e.key==='Delete'||e.key==='Backspace')&&!ms.size){const d=binDelItems(k)[0];if(d){e.preventDefault();e.stopPropagation();d[2]()}}});
 $('#bDice').onclick=()=>rndRiff();
@@ -2050,6 +2051,7 @@ inner.addEventListener('drop',e=>{
   if(e.dataTransfer.files.length)return;
   e.preventDefault();ins.style.display='none';
   const d=e.dataTransfer.getData('text/plain');if(!d.startsWith('riff:'))return;const k=d.slice(5),r=riffs.get(k);if(!r)return;
+  const on=e.target.closest?.('.blk');if(ms.size===1&&on&&on.dataset.id==sel){const b=blocks.find(x=>x.id===sel);if(b&&b.key!==k)pickRiff(k);if(aud)audUse();all();save();return}/* dropped on the selected riff: swap it in */
   putRiff(k,tAt(e),gridOf(e));all();save();
 });
 /* tempo: a change runs from a part until the tempo next changes */
