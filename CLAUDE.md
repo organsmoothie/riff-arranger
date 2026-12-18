@@ -2,7 +2,7 @@
 
 A browser app for the band **To the Grave** (Sydney deathcore). It arranges the band's riff recordings into songs. The user (organ, guitarist/producer) reads the app, not the code.
 
-Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). The user works from `C:\Users\nicmc\Desktop\RIFF ARRANGER` (a copy of this repo's files; not a git clone yet). Open `index.html` there, or run `Make desktop shortcut.bat` for an app-window shortcut. An older copy also sits on the T7 drive at `J:\TEMP (SEND ACROSS)\CLAUDE\Riff Arranger\`. Keep the desktop folder in step with `index.html` after each change.
+Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). The user works from `C:\Users\nicmc\Desktop\RIFF ARRANGER` (a copy of this repo's files; not a git clone yet). Open `index.html` there, or run `Make desktop shortcut.bat` for an app-window shortcut. An older copy also sits on the T7 drive at `J:\TEMP (SEND ACROSS)\CLAUDE\Riff Arranger\`. Keep the desktop folder in step with the repo after each change (all of `index.html`, `sw.js`, `css/`, `js/`, `vendor/`, `assets/`).
 
 ## Names the user uses
 - One box, no tabs (`setTab()` picks the view from the selection): **Riffs** (`#sel`) when timeline riffs are selected, **Browse** (`#binList`, the deck) when nothing is. The title `#tabR` says which (Section when a section is selected, `secOn()`). Any tap, click or box select on the timeline that leaves riffs selected closes the search row and list, so it always lands in Riffs. The filter button `#fltB` (`opt.flt`) shows the search/tempo/player/playlist row `#bhB` and opens the list straight away (no tap on the search bar needed); `fAct()` = a filter is on, and then the dice and ‹ › only pick from `shown`. The search list `#strip` sits in `#pbody` and works in both views (`pickRiff`): while the filter row is open and a filter changes (`qFlt`), it replaces the card with a scrollable list of waveform rows (`.lrow`, `miniWave`), sized to fill the phone sheet; in Riffs the list shows exactly while the magnifier is lit (`setTab` calls `qShow(f)`; the old close-on-tap-outside was removed because it left the search row over the card for a moment, the "pop up and down"); on phones the list fills the sheet to its exact max height so the sheet does not move between card and list. The filter view hides the notes (`#pane.flt`) so nothing scrolls.
@@ -14,7 +14,7 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 - Be a creative collaborator: a fellow guitarist and producer. Suggest musical improvements, and point out what DAW users expect (Bitwig, Guitar Pro, Ableton).
 - If an ask can be read more than one way, ask with 2–4 concrete options and give your recommendation first. If you make a musical or design call yourself, say so plainly.
 - Replies: brief and plain. Lead with what changed and how to try it. Then say what you verified and what still needs their ears.
-- Keep token use lean. `index.html` is about 550 KB because of the embedded base64 assets and wasm. Read it by line ranges and grep. Never read it whole.
+- Keep token use lean. Grep `js/` to find a function, then read just that file (or its line range). Never read `vendor/` or `css/sigil.css` (base64).
 - Organblender is a separate project. Don't touch it.
 
 ## Design rules (from the user)
@@ -29,8 +29,28 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 - Band artwork is embedded as base64: the sigil (a CSS mask in `--sig`, also used for the icons) and the doberman cut-out in the footer.
 - Tempo colours (`TC`): 60 grey-blue, 95 bone, 125 orange, 160 red, 210 pink-red. Riffs within 6 BPM form one tempo group.
 
-## Architecture (single file, `index.html`)
-- Plain HTML, CSS and JS in one `<script>` block, plus two `type="text/plain"` scripts: `#rbjs` (rubberband-wasm UMD) and `#rbwasm` (base64 wasm).
+## Where things live (split Dec 2026; edit these files, not one big index.html)
+No build step: GitHub Pages serves the files as they are, and `file://` works too.
+- `index.html`: markup only, then the `<script src>` tags in load order.
+- `css/app.css`: all styles. `css/sigil.css`: the sigil mask as base64 (`--sig`; masks need CORS, so it stays inline for `file://`).
+- `js/*.js`: plain (classic) scripts, not ES modules (modules break `file://`). They share one global scope: a top-level `const`/`let`/`function` in one file is visible in the others. Load order matters only for code that runs while loading: a file's top-level code may only call functions from earlier files (functions used later, from events, can live anywhere). Files, in load order:
+  - `core.js` helpers (`$`, `esc`, `vendor()`), state (`riffs`, `blocks`, `opt`, `songs`, `favs`), `ICONS`, tempo/beat maths (`layout`, `bTime`, `clipOf`), undo (`push`), locked riffs
+  - `library.js` demo riffs, loading audio files (`parse`, `addFiles`)
+  - `timeline-view.js` `renderTL`, ruler, section lane (`renderSecs`, `secSpans`, section menu)
+  - `zoom-view.js` waveform cards and mini timeline (`zview`, `zvRiffs`, `zvBrowse`)
+  - `favourites-trying.js` whose riff, likes/playlists, trying riffs in a slot (`aud*`), edited riffs (`ed*`), collections (`co*`), `putRiff`
+  - `preview.js` instant previews (head start `HD`, `preview`)
+  - `box.js` Riffs/Browse box (`setTab`, `renderSel`, notes), source tempo and bars, and `all()`, the redraw hub
+  - `songs.js` songs, folders, share codes · `edits.js` insert/delete/copy, consolidate, nudge, loop range, prompts (`ask`, `confirmBox`, `askFolder`) · `randomise.js` dice and Randomise
+  - `playback.js` `schedule`, play/stop · `events.js` button wiring, phone sheet, Songs animation, list row drag, `#addEnd` · `context-menu.js` right-click menus, deleting from Browse
+  - `timeline-edit.js` pointer editing (place, edges, cut line) · `tempo-length.js` tempo changes, tempo/length popovers · `tour.js` new song, `choiceBox`, the tour, tips, `openBrowse`, `newTrack`
+  - `shortcuts-zoom.js` keyboard shortcuts, zoom · `stretch.js` Rubber Band worker · `tooltips-touch.js` · `export.js` MIDI tempo map, MP3 · `folder.js` · `drive.js` Google Drive (`GD_*`; `tools/build-index.py` reads `GD_API_KEY` and `GD_FOLDERS` from it) · `preload.js` · `riff-index.js` · `shared-store.js` · `start.js` start-up, runs last
+- `vendor/`: Rubber Band (js + base64 wasm) and lamejs, as text in `window.VENDOR_TXT`, loaded on first use by `vendor(name)` (a script tag, so `file://` works) and run in workers.
+- `assets/footer/`: footer artwork (webp files, lazy loaded).
+- `sw.js`: network first, offline fallback. Its `PRECACHE` list must name every file the app needs: add any new `js/`/`css/` file there (and to `index.html`), and bump `C`.
+- Code is prettier-formatted (printWidth 110, single quotes, `arrowParens: avoid`, no trailing commas). Keep that style.
+
+## Architecture
 - **Riffs:** loaded from audio files. Filename formats are `riff 1 64 bpm` and `110bpm riff 1` (`parse()`). Every riff is treated as 4/4 and starts on the downbeat. Bar count is `floor(dur*bpm/240+0.1)`.
 - **Timeline:** `blocks[]` of `{id,key,reps,locked,muted?,bpm?,sec?,note?,sn?,gap?,off?,cl?,ph?}`.
   - A block is a clip: `cl` beats of its riff from `off` (default the whole riff), looped `reps` times (can be fractional), starting `ph` beats into the loop (`clipOf`, `clipSet`, `subClip`, `nbt`). Splits and trims make a new clip shown as ×1; extending past the clip loops it. Ctrl while dragging duplicates (decided on release). Clip edges are dragged (`edgeAt`, `edgeMove`): at a shared edge the middle 5 px moves the boundary, either side resizes that riff only; growing pushes later riffs, shrinking leaves a gap.
@@ -66,7 +86,7 @@ Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`
 - **Touch:** on the timeline (Move mode) a swipe always scrolls; holding still 450 ms picks up the riff under the finger (selects it, buzz, `.held` lift), then it drags (no clip-edge trimming on touch: trim in the mini timeline). A new first finger clears `pinchOn` (a lost pinch touchend used to block drags after zooming) (`pend`, `pickUp`, non-passive touchmove blocks scrolling while held). The riff menu is on the ⋯ button (`#more2`, phone header next to play, Riffs tab only) via `blkMenu(id,x,y)`; it has Split at playhead (no Split here). Long-press elsewhere (ruler, tempos, sections, hearts, Browse cards, songs, Riffs dice, Save) opens the right-click menu when the finger lifts; the browser's own touch menu is blocked on those and on the lane. `TOUCH()`/`tapTxt(desktop,touch)` swap keyboard/right-click hints for tap wording; the context menu hides shortcut keys on touch.
 
 ## Testing
-Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, `/usr/bin/google-chrome`) on `file://` or `python3 -m http.server`. The page loads synthesised demo riffs when it has no files. Top-level variables are inside a block scope, so for debugging inject `window.__d={...}` into a temp copy. Never drive the user's desktop.
+Use headless Playwright with Chrome (`/opt/node22/lib/node_modules/playwright`, `/usr/bin/google-chrome`) on `file://` or `python3 -m http.server`. The page loads synthesised demo riffs when it has no files. Top-level functions and variables are global now, so `page.evaluate` can call them (e.g. `all()`, `blocks`) directly. Never drive the user's desktop.
 
 ## Open calls (made by Claude; the user may change them)
 - Saving over the song you currently have loaded doesn't prompt.

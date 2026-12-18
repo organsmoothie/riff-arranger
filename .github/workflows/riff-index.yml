@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [index.html, tools/build-index.py]
+    paths: [js/drive.js, tools/build-index.py]
 permissions:
   contents: write
 concurrency: riff-index

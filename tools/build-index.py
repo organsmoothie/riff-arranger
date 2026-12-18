@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Builds riffs-index.json: length and waveform of every riff in the band's Drive folders.
 The app reads it so a first visit doesn't download every recording. Only new or changed files
-(by md5) are downloaded. Needs ffmpeg. Folders and API key are read from index.html."""
+(by md5) are downloaded. Needs ffmpeg. Folders and API key are read from js/drive.js."""
 import time, base64, json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-KEY = re.search(r"const GD_API_KEY='([^']+)'", html).group(1)
-FOLDERS = re.findall(r"\{id:'([\w-]+)',name:'[^']*'\}", re.search(r"const GD_FOLDERS=\[(.*?)\];", html).group(1))
+html = open(os.path.join(ROOT, 'js', 'drive.js'), encoding='utf-8').read()
+KEY = re.search(r"const GD_API_KEY\s*=\s*'([^']+)'", html).group(1)
+FOLDERS = re.findall(r"\{\s*id:\s*'([\w-]+)',\s*name:\s*'[^']*'\s*\}", re.search(r"const GD_FOLDERS\s*=\s*\[(.*?)\];", html, re.S).group(1))
 REF = 'https://organsmoothie.github.io/riff-arranger/'
 AUD = re.compile(r'\.(wav|mp3|flac|ogg|aif|aiff|m4a)$', re.I)
 OUT = os.path.join(ROOT, 'riffs-index.json')
