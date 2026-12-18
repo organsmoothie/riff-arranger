@@ -5,13 +5,14 @@ let st = null;
 try {
   st = JSON.parse(localStorage.getItem(LS));
 } catch (e) {}
-if (st && st.favs && Array.isArray(st.favs.liked))
+if (st?.favs)
   favs = {
-    liked: st.favs.liked.map(String),
+    liked: [],
     lists: (st.favs.lists || [])
       .filter(l => l && l.id)
-      .map(l => ({ id: String(l.id), name: String(l.name || 'Playlist'), keys: (l.keys || []).map(String) }))
+      .map(l => ({ id: String(l.id), name: String(l.name || 'Playlist'), keys: (l.keys || []).map(String), at: shAt(l) }))
   };
+loadBallot();
 if (st && st.opt) Object.assign(opt, st.opt);
 setTMode(opt.tmode || 'move');
 setTab();
@@ -173,5 +174,17 @@ shStart();
   }
 }
 hashSong();
+const memberDlg = $('#memberDlg');
+memberDlg.oncancel = e => {
+  if (!me) e.preventDefault();
+};
+memberDlg.onkeydown = e => e.stopPropagation();
+memberDlg.onclick = e => {
+  const name = e.target.closest('button')?.value;
+  if (!FOLDERS.includes(name)) return;
+  memberDlg.close();
+  selectMember(name);
+};
+if (!me) memberDlg.showModal();
 if (location.protocol === 'https:' && 'serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

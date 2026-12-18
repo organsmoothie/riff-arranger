@@ -219,6 +219,7 @@ $('#expBtn').onclick = e => {
       ['Export tempo map (MIDI)', 'T', () => $('#mapBtn').click()],
       ['Export audio (MP3)', '', () => $('#wavBtn').click()]
     );
+  it.push(null, ['Switch listener (' + me + ')', '', () => memberDlg.showModal()]);
   if (!TOUCH()) it.push(null, ['Keyboard shortcuts', '?', () => $('#keysBtn').click()]);
   openCtx(Math.max(8, r.right - 220), r.bottom + 6, it);
 };

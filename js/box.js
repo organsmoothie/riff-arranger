@@ -115,6 +115,7 @@ function setTab() {
   $('#pane').classList.toggle('flt', f);
   const fb = $('#fltB');
   fb.setAttribute('aria-expanded', f);
+  $('#swipeOpen').hidden = r;
   $('#bDice').hidden = r && !(f && ms.size === 1);
   /* Browse, or one riff selected with the search row / list open (it rolls into that slot) */ if (!r) {
     if (!(opt.songsOpen && qShow.sq)) qShow(true);

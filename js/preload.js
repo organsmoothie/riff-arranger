@@ -69,7 +69,7 @@ function gdTrim() {
    saves made with files this device doesn't have. Once Drive has synced, they're dropped from the library unless the timeline
    uses them, so they stop showing up blank in Browse and in the dice. Only this app's own data; recordings are never touched. */
 /* old consolidated riffs (cn:, made before riffs kept their recipe) whose audio isn't on this device can't play
-   anywhere: drop them from the library, Liked and playlists, unless the timeline uses them */
+   here: drop them from this device only, unless the timeline uses them */
 /* the dice and Randomise: no saved collections (co:), and a consolidated riff (cn:) only once it can play here */
 const cnOk = new Set();
 function diceOk(k) {
@@ -97,15 +97,10 @@ function cnPurge(used) {
       }
       if (!riffs.has(k) || blocks.some(b => b.key === k)) continue;
       riffs.delete(k);
-      favs.liked = favs.liked.filter(x => x !== k);
-      for (const l of favs.lists) l.keys = l.keys.filter(x => x !== k);
       n++;
     }
     if (n) {
       save();
-      try {
-        favChanged();
-      } catch (e) {}
       all();
     }
   })();

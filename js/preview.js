@@ -151,6 +151,7 @@ function pvTick(src) {
       const g = q.closest('svg');
       q.setAttribute('width', (((+g.dataset.w || 160) * el) / (+g.dataset.v || pv.dur)).toFixed(2));
     }
+    if (swipeDlg.open) $('#swipeWave').style.setProperty('--position', (100 * el) / pv.dur + '%');
     const w = document.querySelector('#strip .lrow.pv svg');
     if (w) {
       const x = Math.min(96, (96 * el) / pv.dur).toFixed(2);
@@ -211,7 +212,9 @@ function cxPreview(k, r) {
     }
   });
 }
-function preview(k) {
+let previewSerial = 0;
+function preview(k, offset = 0) {
+  const serial = ++previewSerial;
   const was = pv?.k ?? pvWant;
   stopPv();
   if (was === k) return;
@@ -223,19 +226,21 @@ function preview(k) {
     pvWant = k;
     renderBin();
     headGet(r).then(h => {
-      if (h && pvWant === k && !pv && !playing && !r.buf) {
+      if (!offset && serial === previewSerial && h && pvWant === k && !pv && !playing && !r.buf) {
         pvWant = null;
         pvHead(k, r, h);
       }
     });
     gdNeed(r).then(b => {
+      if (serial !== previewSerial) return;
       if (pv?.k === k && pv.head) {
         if (b) pvFull(r);
+        else stopPv();
         return;
       }
       if (pvWant !== k || pv || playing) return;
       pvWant = null;
-      if (b) preview(k);
+      if (b) preview(k, offset);
       else renderBin();
     });
     return;
@@ -248,8 +253,9 @@ function preview(k) {
   const c = ac();
   c.resume();
   const src = pvSrc(r);
-  src.start();
-  pv = { k, s: src, t0: c.currentTime, len: src.loopEnd, dur: r.buf.duration };
+  offset %= src.loopEnd;
+  src.start(0, offset);
+  pv = { k, s: src, t0: c.currentTime - offset, len: src.loopEnd, dur: r.buf.duration };
   renderBin();
   pvTick(src);
 }

@@ -16,6 +16,25 @@
 <link rel="stylesheet" href="css/sigil.css">
 <link rel="stylesheet" href="css/app.css">
 </head><body>
+<dialog id="swipeDlg" aria-label="Swipe">
+  <div class="swipeBar">
+    <button id="swipeUndo"><span aria-hidden="true">&#8630;</span> Undo</button>
+    <span id="swipeResult" aria-live="polite"></span>
+    <button id="swipeClose" aria-label="Close Swipe">&times;</button>
+  </div>
+  <button id="swipeWave" aria-label="Pause preview"></button>
+  <p id="swipeStatus" role="status"></p>
+  <div class="swipeBar">
+    <button id="swipeLeft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-8 11z"/></svg>Dislike</button>
+    <button id="swipeSkip">Skip</button>
+    <button id="swipeRight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg>Like</button>
+  </div>
+</dialog>
+<dialog id="memberDlg" aria-labelledby="memberTitle">
+  <h2 id="memberTitle">Who are you?</h2>
+  <p>This device remembers your name. Anyone can switch names in More.</p>
+  <div><button value="Nic">Nic</button><button value="Matt">Matt</button><button value="Jack">Jack</button><button value="Dane">Dane</button></div>
+</dialog>
 <header class="top">
   <div class="brand"><div class="sig" role="img" aria-label="To the Grave sigil"></div><h1>To the Grave<small>Riff arranger</small></h1></div>
   <div class="sbh">
@@ -67,7 +86,7 @@
 </section>
 <main>
   <section id="pane">
-    <div class="bh"><div class="tabs"><button id="tabR" class="tab on">Browse</button><button id="fltB" class="ib" data-ic="zoom" aria-label="Search and filter riffs" aria-expanded="false" title="Search and filter riffs. The filters also narrow what the dice picks from"></button><button id="bDice" class="ib" data-ic="dice" aria-label="Random riff" title="Play a random riff from the list (D)"></button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><button id="more2" class="ib tplay" data-ic="more" aria-label="More options for this riff" aria-haspopup="menu" title="More: split, duplicate, tempo…"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsw wsw" title="Show riffs by who wrote them"><span id="whoFace" aria-hidden="true"></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select></span><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
+    <div class="bh"><div class="tabs"><button id="tabR" class="tab on">Browse</button><button id="fltB" class="ib" data-ic="zoom" aria-label="Search and filter riffs" aria-expanded="false" title="Search and filter riffs. The filters also narrow what the dice picks from"></button><button id="bDice" class="ib" data-ic="dice" aria-label="Random riff" title="Play a random riff from the list (D)"></button><button id="swipeOpen">Swipe</button></div><div id="bhR" class="bhc"></div><button id="undo2" class="ib tplay" data-ic="undo" aria-label="Undo" title="Undo (Ctrl Z)"></button><button id="redo2" class="ib tplay" data-ic="redo" aria-label="Redo" title="Redo (Ctrl Y)"></button><button id="play2" class="ib tplay" data-ic="play" aria-label="Play" title="Play / pause (Space)"></button><button id="more2" class="ib tplay" data-ic="more" aria-label="More options for this riff" aria-haspopup="menu" title="More: split, duplicate, tempo…"></button><div id="bhB" class="bhc"><input type="search" id="q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search riffs" aria-label="Search riffs"><span class="tpw"><button id="tpoBtn" aria-haspopup="true" aria-expanded="false" title="Show riffs in a 10 bpm range"></button><div id="tpoPop" hidden role="listbox" aria-label="Tempo ranges"></div></span><span class="lsw wsw" title="Show riffs by who wrote them"><span id="whoFace" aria-hidden="true"></span><select id="whoSel" aria-label="Whose riffs" title="Show riffs by who wrote them"><option value="all">All</option><option value="Jack">Jack</option><option value="Nic">Nic</option></select></span><span class="lsel"><span class="lsw"><span id="listFace" aria-hidden="true"></span><select id="listSel" aria-label="Show riffs from" title="All riffs, Liked or a playlist"></select></span><button id="listMenu" class="ib" aria-label="Playlist options" title="New, share, rename or delete playlists">⋯</button></span></div></div>
     <div id="pbody"><div id="strip" hidden></div><div id="binList" class="cards"><div id="deck"></div><p class="small" id="binNote"></p></div>
     <div id="selWrap">
     <div id="sel" class="cards"></div>
@@ -149,5 +168,6 @@
 <script src="js/preload.js"></script>
 <script src="js/riff-index.js"></script>
 <script src="js/shared-store.js"></script>
+<script src="js/swipe.js"></script>
 <script src="js/start.js"></script>
 </body></html>

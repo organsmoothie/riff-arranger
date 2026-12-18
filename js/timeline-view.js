@@ -715,7 +715,7 @@ function cwave(r, b) {
   }
   return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 }
-function wave(r) {
+function wave(r, highlight = true) {
   const pk = peaks(r);
   if (!pk)
     return '<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none"><path d="M0 12H160" stroke-dasharray="3 3"/></svg>';
@@ -726,5 +726,5 @@ function wave(r) {
       return `M${i + 0.5} ${(12 - h).toFixed(2)}v${(2 * h).toFixed(2)}`;
     })
     .join('');
-  return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/>${pv?.k === r.key ? `<clipPath id="pvc"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#pvc)" d="${d}"/>` : ''}${tail < 0.995 ? `<rect x="${(160 * tail).toFixed(2)}" y="0" width="${(160 * (1 - tail)).toFixed(2)}" height="24"/>` : ''}</svg>`;
+  return `<svg class="wf" viewBox="0 0 160 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/>${highlight && pv?.k === r.key ? `<clipPath id="pvc"><rect class="pvr" x="0" y="0" width="0" height="24"/></clipPath><path class="hl" clip-path="url(#pvc)" d="${d}"/>` : ''}${tail < 0.995 ? `<rect x="${(160 * tail).toFixed(2)}" y="0" width="${(160 * (1 - tail)).toFixed(2)}" height="24"/>` : ''}</svg>`;
 }

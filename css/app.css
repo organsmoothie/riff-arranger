@@ -10,6 +10,50 @@
   --or: #e01d25;
   --tan: #a8977a;
 }
+#memberDlg {
+  width: min(340px, 90vw);
+  padding: 20px;
+  background: var(--p);
+  color: var(--ink);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+}
+#memberDlg::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+#memberDlg h2 {
+  margin: 0;
+}
+#memberDlg p {
+  color: var(--mu);
+  line-height: 1.5;
+}
+#memberDlg div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#memberDlg button {
+  min-height: 44px;
+}
+.la .votes {
+  order: -1;
+}
+.la .votes,
+.rt .votes,
+.rc.big .rt .votes {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline: 4px;
+  color: var(--ink);
+  font: 14px/1 sans-serif;
+  vertical-align: middle;
+}
+.votes i {
+  width: 11px;
+  text-align: center;
+  font-style: normal;
+}
 * {
   box-sizing: border-box;
   min-width: 0;
@@ -1067,7 +1111,7 @@ select {
   background: #0f0c0b;
   border-radius: 5px;
 }
-.lrow path {
+.lrow > svg path {
   stroke: var(--c);
   stroke-width: 1.6px;
   vector-effect: non-scaling-stroke;
@@ -4580,4 +4624,219 @@ body.mvh #rndPop:not([style*="left"]) {
   .top .loads button.ib {
     width: 40px;
   }
+}
+
+#swipeOpen {
+  padding: 0 10px;
+  min-height: 32px;
+  border-color: #5a1d1f;
+  font: 500 13px/1 Oswald, Inter, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+#swipeOpen:hover { border-color: var(--ac); }
+#swipeOpen[hidden] { display: none; }
+#swipeDlg {
+  --like: var(--or);
+  --nope: #96a0ac;
+  --lean: transparent;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  border: 0;
+  background:
+    radial-gradient(120% 55% at 50% 0%, #2a0d0e 0%, transparent 60%),
+    radial-gradient(90% 40% at 50% 100%, #1c0b0b 0%, transparent 70%),
+    var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  user-select: none;
+}
+#swipeDlg[data-lean='like'] { --lean: var(--like); }
+#swipeDlg[data-lean='nope'] { --lean: var(--nope); }
+#swipeDlg[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 14px;
+}
+.swipeBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(100%, 640px);
+  margin: auto;
+  gap: 10px;
+}
+.swipeBar button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  touch-action: manipulation;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+.swipeBar button:active:not(:disabled) { transform: scale(0.96); }
+.swipeBar button:disabled { opacity: 0.35; cursor: default; }
+#swipeUndo,
+#swipeClose {
+  border-color: transparent;
+  background: rgb(255 255 255 / 5%);
+  border-radius: 999px;
+  color: var(--mu);
+}
+#swipeUndo { font-size: 14px; padding: 0 16px; }
+#swipeUndo:hover:not(:disabled),
+#swipeClose:hover { color: var(--ink); border-color: var(--ln); }
+#swipeClose { width: 48px; padding: 0; font-size: 26px; line-height: 1; }
+#swipeResult {
+  font: 500 12px/1 Oswald, Inter, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mu);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#swipeResult .votes {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 5%);
+  color: var(--ink);
+  font: 15px/1 sans-serif;
+  letter-spacing: 0;
+}
+#swipeStatus {
+  text-align: center;
+  color: var(--mu);
+  margin: 0;
+  font: 500 13px/1 Oswald, Inter, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#swipeWave {
+  --c: var(--ink);
+  --pull: 0;
+  position: relative;
+  width: min(100%, 960px);
+  height: 100%;
+  min-height: 0;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--lean) calc(var(--pull) * 100%), #3a2e29);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 4%), transparent 30%),
+    radial-gradient(80% 60% at 50% 50%, #241a18 0%, #151110 100%);
+  box-shadow:
+    0 18px 40px rgb(0 0 0 / 55%),
+    0 0 calc(var(--pull) * 48px) color-mix(in srgb, var(--lean) calc(var(--pull) * 55%), transparent),
+    inset 0 1px 0 rgb(255 255 255 / 6%);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  will-change: transform;
+}
+#swipeWave:hover { border-color: color-mix(in srgb, var(--lean) calc(var(--pull) * 100%), #4a3b35); }
+#swipeWave:focus-visible { outline: 2px solid var(--ac); outline-offset: 3px; }
+#swipeWave:disabled {
+  box-shadow: none;
+  background: rgb(255 255 255 / 2%);
+  border-color: var(--ln);
+}
+#swipeWave .wf {
+  position: relative;
+  z-index: 1;
+  height: 56%;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgb(236 227 210 / 18%));
+}
+#swipeWave .wf path { stroke-width: 1.1; }
+#swipeWave .wf rect { fill: #151110; }
+/* Played part of the riff: a red wash trailing the playhead. */
+#swipeWave::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--position, 0);
+  background: linear-gradient(90deg, rgb(200 22 29 / 0%), rgb(200 22 29 / 22%));
+  pointer-events: none;
+}
+#swipeWave::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 16% auto 16% var(--position, -10px);
+  width: 2px;
+  border-radius: 2px;
+  background: var(--or);
+  box-shadow: 0 0 10px var(--or);
+}
+#swipeWave:disabled::before,
+#swipeWave:disabled::after { display: none; }
+.swStamp {
+  position: absolute;
+  z-index: 3;
+  top: 22px;
+  padding: 6px 14px;
+  border: 3px solid var(--lean);
+  border-radius: 10px;
+  color: var(--lean);
+  font: 600 30px/1 Oswald, Inter, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: var(--pull);
+  pointer-events: none;
+}
+#swipeDlg:not([data-lean]) .swStamp { display: none; }
+#swipeDlg[data-lean='like'] .swStamp { left: 20px; transform: rotate(-12deg); }
+#swipeDlg[data-lean='like'] .swStamp::before { content: 'Like'; }
+#swipeDlg[data-lean='nope'] .swStamp { right: 20px; transform: rotate(12deg); }
+#swipeDlg[data-lean='nope'] .swStamp::before { content: 'Dislike'; }
+#swipeWave.deal { animation: swipeDeal 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes swipeDeal {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #swipeWave.deal { animation: none; }
+  .swipeBar button { transition: none; }
+}
+.swipeBar:last-child { gap: 12px; }
+.swipeBar:last-child button {
+  flex: 1;
+  min-height: 58px;
+  border-radius: 999px;
+  font: 500 16px/1 Oswald, Inter, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  gap: 8px;
+}
+.swipeBar:last-child svg { width: 20px; height: 20px; flex: none; }
+#swipeLeft { border: 2px solid #4b545e; color: #c6ced8; }
+#swipeLeft svg { fill: var(--nope); }
+#swipeRight { border: 2px solid #6e1c1f; }
+#swipeRight svg { fill: var(--or); }
+#swipeSkip {
+  flex: 0.6;
+  min-height: 48px;
+  border-color: transparent;
+  background: rgb(255 255 255 / 5%);
+  color: var(--mu);
+  font-size: 13px;
+}
+#swipeSkip:hover:not(:disabled) { color: var(--ink); border-color: var(--ln); }
+#swipeLeft:hover:not(:disabled) { border-color: var(--nope); }
+#swipeRight:hover:not(:disabled) { border-color: var(--ac); }
+#swipeLeft.on { background: #151b21; border-color: var(--nope); color: var(--ink); }
+#swipeRight.on { background: #2a0f10; border-color: var(--ac); color: var(--ink); }
+#swipeDlg button:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+@media (max-width: 359px) {
+  .swipeBar:last-child { gap: 8px; }
+  .swipeBar:last-child button { padding: 0 8px; gap: 6px; letter-spacing: 0.04em; }
 }

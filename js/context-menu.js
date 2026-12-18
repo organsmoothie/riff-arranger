@@ -189,20 +189,17 @@ $('#pbody').addEventListener('contextmenu', e => {
   if (dm.length) it.push(null, ...dm);
   openCtx(e.clientX, e.clientY, it);
 });
-/* Deleting from Browse. A saved clip (ed:/co:, a cut or a shaped/collected recipe) only exists through likes and playlists,
-   so deleting it takes it out of all of them and out of the library. An original recording is never deleted: in a playlist
-   view it leaves that playlist; in Liked it leaves Liked and every playlist (a playlist riff is always liked too). */
+/* Removing a playlist entry, clearing a personal like and deleting a saved clip are separate actions. */
 const isSaved = k => /^(ed|co):/.test(k);
 function binDelItems(k) {
   if ($('#tour')) return [];
   const it = [],
     v = bf.list,
-    l = favs.lists.find(x => x.id === v),
-    inAny = isLiked(k) || favs.lists.some(x => x.keys.includes(k));
+    l = favs.lists.find(x => x.id === v);
   if (l && l.keys.includes(k)) it.push(['Remove from ' + l.name, 'Delete', () => binUnlist(k, l)]);
-  if (isSaved(k) && inAny) it.push(['Delete saved clip…', l ? '' : 'Delete', () => binDelSaved(k)]);
-  else if (!isSaved(k) && v === 'liked' && inAny)
-    it.push(['Remove from Liked and playlists', 'Delete', () => binUnlike(k)]);
+  if (isLiked(k) && (v === 'liked' || isSaved(k)))
+    it.push(['Remove from My likes', l ? '' : 'Delete', () => setVote(k, 0)]);
+  if (isSaved(k) && !isLiked(k)) it.push(['Delete saved clip…', l ? '' : 'Delete', () => binDelSaved(k)]);
   return it;
 }
 function binUnlist(k, l) {
@@ -212,26 +209,18 @@ function binUnlist(k, l) {
   favChanged();
   toast('Removed from ' + l.name);
 }
-function binUnlike(k) {
-  const n = favs.lists.filter(x => x.keys.includes(k)).length;
-  favs.liked = favs.liked.filter(x => x !== k);
-  for (const x of favs.lists) x.keys = x.keys.filter(y => y !== k);
-  favChanged();
-  toast('Removed from Liked' + (n ? ' and ' + n + ' playlist' + (n > 1 ? 's' : '') : ''));
-}
 function binDelSaved(k) {
   const r = riffs.get(k),
     nm = r?.label || 'this clip',
     ls = favs.lists.filter(x => x.keys.includes(k)).map(x => x.name);
   confirmBox(
     'Delete "' + nm + '"?',
-    'This saved clip comes out of Liked' +
-      (ls.length ? ' and ' + ls.join(', ') : '') +
-      ', for the whole band. The original recording stays.',
+    'Remove this clip from this device' +
+      (ls.length ? ' and from shared playlists (' + ls.join(', ') + ')' : '') +
+      '? The original recording stays.',
     'Delete',
     () => {
       if (pv?.k === k) stopPv();
-      favs.liked = favs.liked.filter(x => x !== k);
       for (const x of favs.lists) x.keys = x.keys.filter(y => y !== k);
       if (!blocks.some(b => b.key === k) && aud?.o?.key !== k) riffs.delete(k);
       favChanged();

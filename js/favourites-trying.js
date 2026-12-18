@@ -3,15 +3,24 @@
 /* whose riff: Nic names files "110bpm riff 1", Jack names them "riff 1 64 bpm" */
 const whoOf = r => (/^\s*\d+(?:\.\d+)?(?:\s*-\s*\d+)?\s*bpm/i.test(r.file || '') ? 'Nic' : 'Jack');
 const whoOk = r => !opt.who || opt.who === 'all' || whoOf(r) === opt.who;
-/* favourites: one Liked bank plus your own playlists (shareable) */
+/* favourites: personal Likes and shared playlists */
 const isLiked = k => favs.liked.includes(k);
 const listsOf = k => favs.lists.filter(l => l.keys.includes(k));
 const listKeys = id =>
   id === 'all' ? null : new Set(id === 'liked' ? favs.liked : favs.lists.find(l => l.id === id)?.keys || []);
+function voteMarks(k) {
+  const result = voteTotals[k];
+  if (!me || !myVotes[k] || !result) return '';
+  const { likes, dislikes, pending } = result;
+  if (![likes, dislikes, pending].every(n => Number.isInteger(n) && n >= 0) ||
+      likes + dislikes + pending !== 4) return '';
+  const label = `${likes} like${likes === 1 ? '' : 's'}, ${dislikes} dislike${dislikes === 1 ? '' : 's'}, ${pending} pending`;
+  return `<span class="votes" role="img" aria-label="${label}">${'<i>♥</i>'.repeat(likes)}${'<i>▼</i>'.repeat(dislikes)}${'<i>○</i>'.repeat(pending)}</span>`;
+}
 function heart(k) {
   const on = isLiked(k),
     ls = listsOf(k).map(l => l.name);
-  return `<button class="heart${on ? ' on' : ''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on ? 'Unlike' : 'Like'}" title="${on ? 'Liked' : 'Like'}${ls.length ? ' · in ' + esc(ls.join(', ')) : ''}. Right-click to add to a playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg></button>`;
+  return `<button class="heart${on ? ' on' : ''}" data-fav="${esc(k)}" aria-pressed="${on}" aria-label="${on ? 'Unlike' : 'Like'}" title="${on ? 'Liked' : 'Like'}${ls.length ? ' · in ' + esc(ls.join(', ')) : ''}. Right-click to add to a playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.2 12.6A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 7.8 6.2z"/></svg></button>${voteMarks(k)}`;
 }
 function favChanged() {
   save();
@@ -20,11 +29,7 @@ function favChanged() {
   renderLists();
 }
 function toggleLike(k) {
-  edNew(k);
-  const i = favs.liked.indexOf(k);
-  if (i >= 0) favs.liked.splice(i, 1);
-  else favs.liked.push(k);
-  favChanged();
+  setVote(k, isLiked(k) ? 0 : 1);
 }
 function toggleIn(l, k) {
   edNew(k);
@@ -38,10 +43,7 @@ function toggleIn(l, k) {
     i >= 0
   )
     l.keys.splice(i, 1);
-  else {
-    l.keys.push(k);
-    if (!isLiked(k)) favs.liked.push(k);
-  }
+  else l.keys.push(k);
   favChanged();
   toast((i >= 0 ? 'Removed from ' : 'Added to ') + l.name);
 }
@@ -51,7 +53,6 @@ function newList(k) {
     if (!v) return;
     const l = { id: 'p' + Date.now().toString(36), name: v, keys: k ? [k] : [] };
     favs.lists.push(l);
-    if (k && !isLiked(k)) favs.liked.push(k);
     favChanged();
     if (k) toast('Added to ' + v);
   });
@@ -74,7 +75,7 @@ function listMenu(e) {
     };
   openCtx(r.left, r.bottom + 4, [
     ['All riffs', '', () => set('all')],
-    ['♥ Liked · ' + favs.liked.length, '', () => set('liked')],
+    ['♥ My likes · ' + favs.liked.length, '', () => set('liked')],
     ...favs.lists.map(l => [l.name + ' · ' + l.keys.length, '', () => set(l.id)])
   ]);
 }
@@ -83,7 +84,7 @@ function renderLists() {
   if (!el) return;
   if (bf.list !== 'all' && bf.list !== 'liked' && !favs.lists.some(l => l.id === bf.list)) bf.list = 'all';
   el.innerHTML =
-    `<option value="all">All riffs</option><option value="liked">♥ Liked · ${favs.liked.length}</option>` +
+    `<option value="all">All riffs</option><option value="liked">♥ My likes · ${favs.liked.length}</option>` +
     favs.lists.map(l => `<option value="${esc(l.id)}">${esc(l.name)} · ${l.keys.length}</option>`).join('');
   el.value = bf.list;
   const f = $('#listFace');
@@ -188,6 +189,7 @@ function goRiff(k) {
 let pv = null,
   pvWant = null;
 function renderBin() {
+  if (swipeDlg.open) renderSwipe();
   if (zvHeld) {
     zvStale = true;
     return;

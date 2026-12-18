@@ -15,6 +15,9 @@ const ago = t => {
         ? Math.round(m / 60) + ' h ago'
         : Math.round(m / 1440) + ' d ago';
 };
+function songMetadata(d) {
+  return Object.fromEntries(['st', 'ex', 'seed'].filter(k => d && k in d).map(k => [k, d[k]]));
+}
 function clean(d) {
   const num = (v, lo, hi, df) => {
     v = +v;
@@ -63,6 +66,7 @@ function clean(d) {
     name: String(d?.name || 'Untitled'),
     by: d?.by ? String(d.by) : null,
     at: +d?.at || 0,
+    ...songMetadata(d),
     ...(d?.fd ? { fd: String(d.fd).slice(0, 40) } : {}),
     notes: String(d?.notes || '').slice(0, 5000),
     blocks: (Array.isArray(d?.blocks) ? d.blocks : []).map(cb).filter(b => b.key),
@@ -253,8 +257,8 @@ function saveSong(named) {
   const name = cur ? cur.name : $('#songName').value.trim();
   const same = listSongs().find(x => x.s.name.trim().toLowerCase() === name.toLowerCase());
   const put = id => {
-    const f = songs[id]?.fd;
-    songs[id] = payload(name);
+    const old = songs[id], f = old?.fd;
+    songs[id] = { ...payload(name), ...songMetadata(old), by: old?.by || me };
     if (f) songs[id].fd = f;
     loadedId = id;
     $('#songName').value = name;
@@ -396,6 +400,7 @@ async function importCode(t) {
   try {
     const s = await readCode(t);
     s.fd = curFolder();
+    s.by = me;
     const id = 'l' + Date.now().toString(36);
     songs[id] = s;
     save();
