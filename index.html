@@ -772,7 +772,9 @@ function secPut(x,B,L=layout().L){if(!blocks.length)return;let i=0;for(let j=0;j
 function secDrop(x){for(const b of blocks)if(b.sx){const k=b.sx.indexOf(x);if(k>=0){b.sx.splice(k,1);if(!b.sx.length)delete b.sx}}}
 function secMv(x,B){secDrop(x);secPut(x,Math.max(0,B))}
 function secNorm(){const {L}=layout(),A=[];blocks.forEach((b,i)=>{if(b.sec){(b.sx||=[]).unshift({sec:b.sec,...(b.sn?{sn:b.sn}:{})})}delete b.sec;delete b.sn;if(b.sx)for(const x of b.sx)A.push([x,L[i].bt+(x.so||0)]);delete b.sx});
-  const seen=new Set();A.sort((p,q)=>p[1]-q[1]);for(const [x,B] of A){const k=Math.round(B*1e3);if(seen.has(k))continue;seen.add(k);secPut(x,B,L)}}
+  const seen=new Set();A.sort((p,q)=>p[1]-q[1]);for(const [x,B] of A){const k=Math.round(B*1e3);if(seen.has(k))continue;seen.add(k);secPut(x,B,L)}secMerge()}
+/* neighbouring sections with the same name become one (the user asked) */
+function secMerge(){const n=x=>x.sec.trim().toLowerCase();for(let t=0;t<50;t++){const S=secSpans();let hit=0;for(let k=1;k<S.length&&!hit;k++){const a=S[k-1],b=S[k];if(n(a.b)!==n(b.b)||b.s>a.e+1e-6)continue;if(!b.b.sl)delete a.b.sl;else a.b.sl=r4(b.e-a.s);if(b.b.sn)a.b.sn=a.b.sn?a.b.sn+'\n'+b.b.sn:b.b.sn;secDrop(b.b);if(selSec===b.b)selSec=a.b;hit=1}if(!hit)return}}
 function secLenOf(k){const s=secSpans()[k];return s?{S:s,beats:s.e-s.s}:null}
 /* set a section's length in bars: only the section bar changes; a section after it gives way (its end stays) */
 function setSecLen(k,bars){const S=secSpans(),s=S[k];if(!s||!(bars>0))return;let E=r4(s.s+bars*4);const nx=S[k+1];push();
@@ -798,7 +800,7 @@ function renderSecs(){
   $('#secLane').innerHTML=S.map(s=>{const x=tAtBeat(s.s)*pps,w=tAtBeat(s.e)*pps-x;
     const R=blocks.slice(s.a,s.z),lk=R.length&&R.every(b=>b.locked),mu=R.length&&R.every(b=>b.muted);
     return `<div class="sg${cs&&cs.b===s.b?' on':''}${lk?' lk':''}${mu?' mut':''}" data-si="${s.k}" style="--sc:${sc(s.b.sec)};left:${x}px;width:${Math.max(14,w-2)}px" title="${esc(s.b.sec)}${lk?' (locked: stays when you randomise)':''}${mu?' (muted)':''}: click to select, drag to move its riffs, drag an edge to resize, Alt+click to split">${lk?'<span class="slk">'+I('lock')+'</span>':''}${esc(s.b.sec)}${s.b.sn?'<span class="sn">✎</span>':''}</div>`}).join('')
-    +(S.length||!blocks.length?'':`<button type="button" class="hint" data-defsec>+ Intro (4 bars) and Verse</button>`);
+    +(S.length||!blocks.length?'':`<button type="button" class="hint" data-addsec title="${tapTxt('Select riffs, then click to name a section','Select riffs, then tap to name a section')}">+ Section</button>`);
 }
 /* section menu: right-click a section bar, or ⋯ in Riffs while a section is selected (B = beat clicked, for Split here) */
 function secMenu(k,X,Y,B){const s=secSpans()[k];if(!s)return;const nb=secNb(s),cut=B!=null&&B>s.s+1e-6&&B<s.e-1e-6,PB=r4(beatAt(phNow()).beat),pcut=PB>s.s+1e-3&&PB<s.e-1e-3;
@@ -1415,7 +1417,7 @@ function muteSel(){if(!ms.size)return;push();const v=selBlocks().some(b=>!b.mute
 function tempoSel(d){if(!ms.size)return;push();selBlocks().forEach(b=>{const r=riffs.get(b.key),nb=Math.round(Math.min(400,Math.max(20,eb(b)+d))*10)/10;if(Math.abs(nb-r.bpm)<.05)delete b.bpm;else b.bpm=nb});all();save()}
 function tempoReset(){if(!ms.size)return;push();selBlocks().forEach(b=>delete b.bpm);all();save()}
 function tempoMatch(){const sb=selBlocks();if(sb.length<2)return;push();const t=eb(sb[0]);sb.forEach(b=>{const r=riffs.get(b.key);if(Math.abs(t-r.bpm)<.05)delete b.bpm;else b.bpm=t});all();save()}
-function sectionSel(){const b=blocks.find(x=>x.id===firstSel());if(!b)return;const cs=curSec()||(b.sx||[]).find(x=>!x.so)&&{b:(b.sx||[]).find(x=>!x.so)};ask('Section name','Name where this section starts, like Intro, Verse or Breakdown. Leave empty to remove it.',cs?.b.sec||'',v=>{push();v=v.trim().slice(0,40);if(cs){if(v)cs.b.sec=v;else secDrop(cs.b)}else if(v){const x={sec:v};secPut(x,layout().L[blocks.indexOf(b)].bt);selSec=x}all();save()})}
+function sectionSel(){const b=blocks.find(x=>x.id===firstSel());if(!b)return;const cs=curSec()||(b.sx||[]).find(x=>!x.so)&&{b:(b.sx||[]).find(x=>!x.so)};ask('Section name','Name where this section starts, like Intro, Verse or Breakdown. Leave empty to remove it.',cs?.b.sec||'',v=>{push();v=v.trim().slice(0,40);if(cs){if(v)cs.b.sec=v;else secDrop(cs.b)}else if(v){const x={sec:v},L=layout().L,i0=blocks.indexOf(b);if(ms.size>1){const iz=Math.max(...blocks.map((y,j)=>ms.has(y.id)?j:-1));x.sl=r4(L[iz].bt+L[iz].beats-L[i0].bt)}/* several riffs: the section covers just them */secPut(x,L[i0].bt);selSec=x}all();save()})}
 function selectSection(k){const s=secSpans()[k];if(!s)return;selSec=s.b;if(s.z>s.a){const c=blocks.slice(s.a,s.z);ms=new Set(c.map(b=>b.id));sel=c.at(-1).id;anchor=c[0].id}if(!playing)cursor=tAtBeat(s.s);all()}
 function confirmBox(title,help,ok,cb){const d=$('#askDlg');$('#askFd').hidden=true;d.classList.remove('mid');$('#askTour').hidden=true;$('#askAlt').hidden=true;$('#askTitle').textContent=title;$('#askHelp').textContent=help;$('#askIn').style.display='none';$('#askOk').textContent=ok;d.hidden=false;d._cb=()=>cb();setTimeout(()=>$('#askOk').focus(),0)}
 /* name prompt with folder chips: cb(name, folder) */
@@ -1492,7 +1494,7 @@ function randomise(scope){
       if(j>i){const dir=i>0&&bpmOf(blocks[i-1].key)>bpmOf(blocks[i].key)?-1:1;const run=blocks.slice(i,j+1).sort((a,b)=>dir*(bpmOf(a.key)-bpmOf(b.key)));blocks.splice(i,run.length,...run)}
       i=j+1}}
   if(scope)return;
-  defSecs();
+  /* no starter sections: the section lane starts blank with a + Section button (the user asked) */
   prune();
   all();save();
   const ch=tempoChanges();toast(ch?ch+' tempo change'+(ch>1?'s':''):'One tempo all the way');
@@ -1951,7 +1953,7 @@ function tipAt(x,y,t){if(t==null){dTip.style.display='none';return}dTip.textCont
    if(eg.on||eg.touch)tipAt(e.clientX,e.clientY,eg.m==='both'?rx(nbt(blocks[eg.i])/4)+' | '+rx(nbt(b)/4)+' bars':rx(nbt(b)/4)+' bar'+(nbt(b)/4===1?'':'s'))};
  const mqUpd=e=>{const ir=inner.getBoundingClientRect(),cx=e.clientX-ir.left,x0=Math.min(mq.x,cx),x1=Math.max(mq.x,cx),y0=Math.min(mq.y,e.clientY)-ir.top,y1=Math.max(mq.y,e.clientY)-ir.top;
    Object.assign(mqEl.style,{left:x0+'px',top:y0+'px',width:(x1-x0)+'px',height:(y1-y0)+'px',display:'block'});
-   const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1&&!b.locked)n.add(b.id)});/* box-select skips locked riffs */
+   const L=layout().L,n=new Set(mq.base);blocks.forEach((b,i)=>{const a=L[i].t*pps,z=(L[i].t+L[i].len)*pps;if(z>x0&&a<x1)n.add(b.id)});/* box-select skips locked riffs */
    ms=n;const ids=[...n];sel=ids.length?ids.at(-1):null;anchor=ids[0]??null;lane.querySelectorAll('.blk').forEach(x=>x.classList.toggle('on',n.has(+x.dataset.id)))};
  /* hold near either side of the timeline while dragging and it keeps scrolling, faster the closer you are */
  const asTick=()=>{asR=0;const e=asE;if(!e||!(dg?.on||eg?.on||mq?.on))return;const r=sc.getBoundingClientRect(),z=48;let v=0;
@@ -2003,7 +2005,7 @@ function rulerMenu(e){
   it.push(['Play from here','',()=>play(Math.min(t,songLen()))]);openCtx(e.clientX,e.clientY,it);
 }
 $('#ruler').addEventListener('contextmenu',rulerMenu);
-$('#secLane').addEventListener('click',e=>{if(e.target.closest('[data-defsec]')){push();defSecs();all();save();return}if(!e.target.closest('[data-namesec]'))return;if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click here','Tap a riff on the timeline first, then tap here'))});
+$('#secLane').addEventListener('click',e=>{if(e.target.closest('[data-addsec]')){if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click + Section','Select riffs first, then tap + Section'));return}if(!e.target.closest('[data-namesec]'))return;if(ms.size)sectionSel();else toast(tapTxt('Select riffs first, then click here','Tap a riff on the timeline first, then tap here'))});
 if(TOUCH())$('#tlHelp').textContent="Hold a riff until it lifts, then drag it. Tap ⋯ in the Riffs box for more. Long-press the ruler or a tempo to change the tempo.";
 {const L=$('#secLane');let dg=null,rz=null;
  const bounds=k=>{const S=secSpans(),B=new Set(S.map(s=>s.a));B.add(blocks.length);B.add(0);return [...B]};
@@ -2250,8 +2252,8 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
   {h:'Tools',t:'Tap the tools button and switch to Cut.',el:['#tmode'],skipIf:()=>!TOUCH(),prep:()=>{shut();setTMode('move');UL();if(sel!=null)setSel(null);all();if(isSheet())pn.classList.add('open')},done:{ok:()=>opt.tmode==='cut'}},
   {h:'Cut a riff',t:tt('Hold Alt and click the unlocked riff to cut it in two.','Tap the unlocked riff to cut it in two.'),el:[()=>blocks.filter(b=>!b.locked).map(b=>'.blk[data-id="'+b.id+'"]').join(',')||'#none'],prep:()=>{UL();if(opt.tmode!=='cut')setTMode('cut');pl.un=blocks.filter(b=>!b.locked).length},done:{ok:()=>blocks.filter(b=>!b.locked).length>pl.un}},
   {h:'Select tool',t:'Cut goes back to Move after one cut. Tap the tools button until it shows Select.',el:['#tmode'],skipIf:()=>!TOUCH(),prep:()=>{if(isSheet())pn.classList.add('open')},done:{ok:()=>opt.tmode==='sel'}},
-  {h:'Select everything',t:tt('Drag from empty space across the whole song. Locked riffs stay out of it.','Drag across the whole song. Locked riffs stay out of it.'),el:['#lane'],prep:()=>{if(TOUCH()&&opt.tmode!=='sel')setTMode('sel');setSel(null);all()},done:{ok:()=>{const u=blocks.filter(b=>!b.locked);return u.length>0&&u.every(b=>ms.has(b.id))&&!down}}},
-  {h:'Delete',t:tt('Press remove (or Delete) to clear them.','Tap remove to clear them.'),el:['#bDel'],box:'#pane',prep:()=>{if(isSheet())pn.classList.add('open')},done:{ok:()=>!blocks.some(b=>!b.locked)}},
+  {h:'Select your locked riffs',t:tt('Click your first locked riff, then Shift+click the last one.','Drag across your locked riffs to select them.'),el:['#lane'],prep:()=>{if(TOUCH()&&opt.tmode!=='sel')setTMode('sel');setSel(null);all()},done:{ok:()=>{const k=blocks.filter(b=>b.locked);return k.length>0&&k.every(b=>ms.has(b.id))&&!down}}},
+  {h:'Make a section',t:tt('Click + Section and name it.','Tap + Section and name it.'),el:['#secLane [data-addsec]','#askDlg'],prep:()=>{const k=blocks.filter(b=>b.locked);if(k.length&&!k.every(b=>ms.has(b.id))){const a=blocks.indexOf(k[0]),z=blocks.indexOf(k.at(-1));ms=new Set(blocks.slice(a,z+1).map(b=>b.id));sel=k.at(-1).id;all()}},done:{ok:()=>secSpans().length>0&&$('#askDlg').hidden}},
   {h:'The big dice',t:'Fills out the rest of the song. Locked riffs stay.',el:['#go','#rndPop'],prep:()=>{shut();setTMode('move')},done:{click:'#go'}},
   {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
  const LOOP=new Set(['Shape']);/* parts on one riff: it slides left and play loops it */
