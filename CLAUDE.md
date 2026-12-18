@@ -3,7 +3,7 @@
 Browser app for the band **To the Grave** (Sydney deathcore) that arranges riff recordings into songs. The user (organ, guitarist/producer) reads the app, not the code.
 
 ## Deploy
-- Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). Push every change straight to `main`.
+- Live at https://organsmoothie.github.io/riff-arranger/ (GitHub Pages from `main`, root). Work on a branch and open a pull request. The owner merges it.
 - No build step: files are served as they are, and `file://` must work too.
 - `C:\Users\nicmc\Desktop\RIFF ARRANGER` is a git clone of `main`: work there, commit, push; `git pull` if it falls behind. Old snapshots go in `archive/` (gitignored).
 - `sw.js` is network first with an offline fallback. Its `PRECACHE` must list every file the app needs: add new `js/`/`css/` files there (and to `index.html`) and bump `C`.
@@ -85,6 +85,7 @@ Files in load order:
 - Service worker only registers on https.
 
 ## Testing
+`bash tools/dev/verify.sh` must pass before you open a pull request.
 Headless Playwright (Chromium is preinstalled) on `file://` or `python3 -m http.server`. The page loads synthesised demo riffs when it has no files. Globals are callable from `page.evaluate` (`all()`, `blocks`). Never drive the user's desktop.
 
 ## Parked
