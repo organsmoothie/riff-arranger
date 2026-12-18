@@ -1151,16 +1151,41 @@ function putRiff(k,t,grid){const r=riffs.get(k);if(!r)return null;const g=k.star
 function offOk(r){if(!r||r.buf||navigator.onLine!==false||!r.lazy?.startsWith('gd:'))return true;try{return gdHave.has(r.lazy.slice(3))}catch(e){return true}}
 function offPool(keys){keys=(n=>n.length?n:keys)(keys.filter(diceOk));const a=keys.filter(k=>offOk(riffs.get(k)));return a.length?a:keys}
 function stopPv(){pvWant=null;if(pv){try{pv.s.stop()}catch(e){}pv=null;renderBin()}}
+function pvSrc(r){const c=ac();const src=c.createBufferSource();const L=rlen(r);let bf=r.buf;if(L>bf.duration+.005){if(r._pb?.length!==Math.ceil(L*bf.sampleRate)||r._pb.src!==bf){const p=c.createBuffer(bf.numberOfChannels,Math.ceil(L*bf.sampleRate),bf.sampleRate);for(let ch=0;ch<bf.numberOfChannels;ch++)p.copyToChannel(bf.getChannelData(ch),ch);p.src=bf;r._pb=p}bf=r._pb}// pad to the bar so the loop stays in time
+  src.buffer=bf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(L,bf.duration);src.connect(c.destination);return src}
+/* Kontakt-style head start: the first second and a half of every riff on the device is kept as plain PCM (no decoding),
+   so a preview starts at once from that while the whole recording decodes, then the full riff takes over at the same spot */
+const HD={m:new Map(),have:new Set(),len:1.5};
+const hdId=r=>r?.lazy?.startsWith('gd:')?r.lazy.slice(3):null,hdTag=id=>GD.cfg?.seen?.[id]?.s||'';
+async function headGet(r){const id=hdId(r);if(!id)return null;if(HD.m.has(id)){const b=HD.m.get(id);HD.m.delete(id);HD.m.set(id,b);return b}
+  let h=null;try{h=await kv('gdh:'+id)}catch(e){}if(!h||h.m!==hdTag(id))return null;HD.have.add(id);
+  const c=ac(),b=c.createBuffer(h.ch.length,h.ch[0].length,h.sr);h.ch.forEach((x,i)=>{const f=b.getChannelData(i);for(let j=0;j<x.length;j++)f[j]=x[j]/32767});hdMem(id,b);return b}
+function hdMem(id,b){HD.m.set(id,b);while(HD.m.size>64)HD.m.delete(HD.m.keys().next().value)}// ~64 heads in memory, a few MB
+async function headSave(r,buf){const id=hdId(r);if(!id||HD.have.has(id))return;HD.have.add(id);const n=Math.min(buf.length,Math.ceil(buf.sampleRate*HD.len)),ch=[];
+  const c=ac(),b=c.createBuffer(buf.numberOfChannels,n,buf.sampleRate);
+  for(let i=0;i<buf.numberOfChannels;i++){const f=buf.getChannelData(i).subarray(0,n),x=new Int16Array(n);for(let j=0;j<n;j++)x[j]=Math.max(-1,Math.min(1,f[j]))*32767;ch.push(x);b.copyToChannel(f,i)}
+  hdMem(id,b);try{await kv('gdh:'+id,{m:hdTag(id),sr:buf.sampleRate,ch})}catch(e){HD.have.delete(id)}}
+/* builds the missing heads in the background, one riff at a time, only while nothing is playing (once per device; new riffs get theirs when they first decode) */
+async function hdFill(){if(hdFill.on)return;hdFill.on=true;const sl=ms=>new Promise(ok=>setTimeout(ok,ms));
+  try{if(!hdFill.k){hdFill.k=1;for(const k of await idbKeys('gdh:'))HD.have.add(k.slice(4))}
+    for(;;){if(document.hidden)break;if(playing||pv||pvWant||pfL.n){await sl(1500);continue}
+      let r=null;for(const x of riffs.values()){const id=hdId(x);if(id&&gdHave.has(id)&&!HD.have.has(id)&&!x._ld){r=x;break}}if(!r)break;
+      try{headSave(r,r.buf||await gdAudio(r))}catch(e){HD.have.add(hdId(r))}await sl(250)}}catch(e){}finally{hdFill.on=false}}
+function pvHead(k,r,h){const c=ac();c.resume();const L=rlen(r),d=Math.min(h.duration,L),src=c.createBufferSource();src.buffer=h;src.connect(c.destination);const t0=c.currentTime;src.start(t0,0,d);
+  const s={stop(){try{src.stop()}catch(e){}try{s.full?.stop()}catch(e){}}};pv={k,s,t0,len:Math.min(L,r.dur||L),dur:r.dur||L,head:d};renderBin();pvTick(s)}
+function pvFull(r){const P=pv,c=ac();if(!P?.head||!r.buf)return;const src=pvSrc(r),len=src.loopEnd,when=Math.max(c.currentTime+.005,P.t0+P.head);
+  src.start(when,(when-P.t0)%len);P.s.full=src;P.len=len;P.dur=r.buf.duration;P.head=0}
+function pvTick(src){const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q){const g=q.closest('svg');q.setAttribute('width',((+g.dataset.w||160)*el/(+g.dataset.v||pv.dur)).toFixed(2))};const w=document.querySelector('#strip .lrow.pv svg');if(w){const x=Math.min(96,96*el/pv.dur).toFixed(2);w.querySelector('.pvr')?.setAttribute('width',x);w.querySelector('.phl')?.setAttribute('x',x)}requestAnimationFrame(tick)};requestAnimationFrame(tick);}
 function preview(k){
   const was=pv?.k??pvWant;stopPv();if(was===k)return;
   const r=riffs.get(k);if(!r?.buf&&r?.lazy){// still downloading: remember which riff is wanted, so a swipe meanwhile keeps previewing and only the last pick plays
-    if(playing)stop();pvWant=k;renderBin();gdNeed(r).then(b=>{if(pvWant!==k||pv||playing)return;pvWant=null;if(b)preview(k);else renderBin()});return}
+    if(playing)stop();pvWant=k;renderBin();headGet(r).then(h=>{if(h&&pvWant===k&&!pv&&!playing&&!r.buf){pvWant=null;pvHead(k,r,h)}});
+    gdNeed(r).then(b=>{if(pv?.k===k&&pv.head){if(b)pvFull(r);return}if(pvWant!==k||pv||playing)return;pvWant=null;if(b)preview(k);else renderBin()});return}
   if(!r?.buf){toast('Audio for this riff is not loaded');return}
   if(playing)stop();
-  const c=ac();c.resume();const src=c.createBufferSource();const L=rlen(r);let bf=r.buf;if(L>bf.duration+.005){if(r._pb?.length!==Math.ceil(L*bf.sampleRate)||r._pb.src!==bf){const p=c.createBuffer(bf.numberOfChannels,Math.ceil(L*bf.sampleRate),bf.sampleRate);for(let ch=0;ch<bf.numberOfChannels;ch++)p.copyToChannel(bf.getChannelData(ch),ch);p.src=bf;r._pb=p}bf=r._pb}// pad to the bar so the loop stays in time
-  src.buffer=bf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(L,bf.duration);src.connect(c.destination);src.start();
+  const c=ac();c.resume();const src=pvSrc(r);src.start();
   pv={k,s:src,t0:c.currentTime,len:src.loopEnd,dur:r.buf.duration};renderBin();
-  const tick=()=>{if(!pv||pv.s!==src)return;const el=(ac().currentTime-pv.t0)%pv.len,q=document.querySelector('#deck .pvr');if(q){const g=q.closest('svg');q.setAttribute('width',((+g.dataset.w||160)*el/(+g.dataset.v||pv.dur)).toFixed(2))};const w=document.querySelector('#strip .lrow.pv svg');if(w){const x=Math.min(96,96*el/pv.dur).toFixed(2);w.querySelector('.pvr')?.setAttribute('width',x);w.querySelector('.phl')?.setAttribute('x',x)}requestAnimationFrame(tick)};requestAnimationFrame(tick);
+  pvTick(src);
 }
 function barsAsk(k){const r=riffs.get(k);if(!r)return;const d=r.dur||r.buf?.duration,full=d?fullBars(r,d):r.bars;
   ask('Riff length','How many bars '+r.label+' lasts before it loops'+(d?'. The whole recording is '+rx(full)+' bars; leave it empty for that':'')+'. Riffs already on the timeline keep their length.',rx(r.bars),v=>{v=String(v).trim();push();if(!v||(d&&Math.abs(parseFloat(v)-full)<1e-6))delete bfix[k];else{const n=parseFloat(v.replace(',','.'));if(!(n>0&&n<=256)){toast('Length must be more than 0 bars');return}bfix[k]=r4(n)}all();save()})}
@@ -1716,6 +1741,9 @@ $('#binList').addEventListener('click',e=>{
   if(e.target.closest('[data-brst]')){push();delete bfix[k];all();save();return}
   if(playing&&e.target.closest('[data-pv]')){stop();return}
   if(e.detail>1)return;preview(k)});
+$('#strip').addEventListener('pointerdown',e=>{const go=e.target.closest('[data-go]');if(go)gdWarm(go.dataset.go)},{passive:true});
+$('#strip').addEventListener('scroll',()=>pfPlan(),{passive:true});
+$('#binList').addEventListener('pointerdown',e=>{const st=e.target.closest('[data-step]');if(st&&shown.length){const i=shown.indexOf(bk);gdWarm(shown[(i+(+st.dataset.step)+shown.length)%shown.length])}},{passive:true});
 $('#strip').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(!go||e.target.closest('[data-fav]'))return;const k=go.dataset.go;
   if(e.target.closest('[data-add]')){bk=k;addRiff(k);return}/* + adds after the last riff in either view */
   if(ms.size===1){const b=blocks.find(x=>x.id===sel);if(b?.key===k){if(aud)audUse();/* tapping it again keeps it: no ✕ / ✓ step */opt.flt=false;setTab();qShow(false);all();return}/* the riff already in the slot: tap it again to go back to Riffs */pickRiff(k);if(!playing&&blocks.find(x=>x.id===sel)?.key===k)playPart();renderBin();return}/* one riff selected: a tap tries the riff in the slot and plays it, the list stays */
@@ -2661,7 +2689,8 @@ if(window.self!==window.top)document.querySelectorAll('.dl').forEach(b=>b.hidden
 
 /* ---------- remembered riff folder ---------- */
 const canDir=!!window.showDirectoryPicker;
-function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('riffArranger',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function idb(){return idb.p||(idb.p=new Promise((ok,no)=>{const r=indexedDB.open('riffArranger',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{const d=r.result;d.onclose=d.onversionchange=()=>{idb.p=null;try{d.close()}catch(e){}};ok(d)};r.onerror=()=>{idb.p=null;no(r.error)}}))}// one connection, kept open (opening it for every read cost a few ms each on phones)
+async function idbKeys(pre){const d=await idb();return new Promise((ok,no)=>{const r=d.transaction('kv','readonly').objectStore('kv').getAllKeys(IDBKeyRange.bound(pre,pre+'\uffff'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function kv(key,val){const d=await idb();return new Promise((ok,no)=>{const tx=d.transaction('kv',val===undefined?'readonly':'readwrite'),st=tx.objectStore('kv');const r=val===undefined?st.get(key):st.put(val,key);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function walk(dir,out=[],depth=0){for await(const h of dir.values()){if(h.kind==='file'&&/\.(wav|mp3|flac|ogg|aif|aiff|m4a)$/i.test(h.name))out.push(await h.getFile());else if(h.kind==='directory'&&depth<3)await walk(h,out,depth+1)}return out}
 let dirH=null;
@@ -2758,7 +2787,7 @@ const gdStamp=f=>'2:'+(f.md5Checksum||f.modifiedTime),gdSame=f=>{const s=GD.cfg.
 async function gdDel(key){try{const d=await idb(),st=d.transaction('kv','readwrite').objectStore('kv');st.delete(key);if(key.startsWith('gd:'))st.delete('gda:'+key.slice(3))}catch(e){}}
 /* Drive riffs are lazy: the mp3 stays in IndexedDB, length and waveform are kept as meta, and audio is
    decoded only for riffs on the timeline or being previewed (the last GD_KEEP others stay decoded). */
-const GD_KEEP=24,gdRecent=[];
+const GD_KEEP=(m=>m>=8?48:m&&m<=3?16:24)(navigator.deviceMemory),gdRecent=[],gdPin=new Set();// decoded riffs kept: more on big-memory devices, fewer on small ones (iPhones don't say: 24)
 const gdDecode=x=>(x instanceof ArrayBuffer?Promise.resolve(x):x.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const r=ac().decodeAudioData(ab,ok,no);if(r&&r.then)r.then(ok,no)}));
 /* Audio is cached as an ArrayBuffer, not a Blob: iOS Safari can lose Blobs kept in IndexedDB. A cached copy
    that won't decode is fetched again; downloads run 3 at a time and retry once. */
@@ -2791,14 +2820,20 @@ async function gdAudio(r){
 function gdNeed(r,quiet){
   if(r.buf||!r.lazy)return Promise.resolve(r.buf||null);
   if(!offOk(r)){if(!quiet&&!gdNeed.off?.has(r.key)){(gdNeed.off||=new Set()).add(r.key);toast(r.label+' isn\'t saved on this device. It loads when you\'re back online')}return Promise.resolve(null)}
-  return r._ld||(r._ld=gdAudio(r).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);if(r.pv!==2)gdRepeak(r);all()}return b||null},
+  return r._ld||(r._ld=gdAudio(r).then(b=>{r._ld=null;if(b&&riffs.get(r.key)===r){r.buf=b;gdTouch(r.key);headSave(r,b);if(r.pv!==2)gdRepeak(r);if(!quiet||gdShows(r.key))all()}return b||null},
     e=>{r._ld=null;if(quiet)return null;toast('Could not load '+r.label+' from Drive ('+(e&&e.why||e&&e.message||'error')+')');return null}));
 }
+const gdShows=k=>blocks.some(b=>b.key===k)||pv?.k===k||pvWant===k||bk===k||aud?.o.key===k;// a preload of a riff nobody is looking at doesn't redraw the app
+const gdLocal=r=>!!r?.lazy?.startsWith('gd:')&&gdHave.has(r.lazy.slice(3));
+/* preload queue: two decodes at a time, so a tap on another riff never waits behind a long line of them */
+const pfL={q:[],n:0};function pfLoad(rs){pfL.q=rs.filter(r=>!r.buf&&!r._ld);pfPump()}
+function pfPump(){while(pfL.n<2&&pfL.q.length){const r=pfL.q.shift();if(r.buf||r._ld)continue;pfL.n++;gdNeed(r,true).finally(()=>{pfL.n--;pfPump()})}}
+function gdWarm(k){const r=riffs.get(k);if(r?.lazy&&!r.buf&&offOk(r))gdNeed(r,true)}// a finger or the mouse is on its way: start decoding before the tap lands
 async function gdRepeak(r){// old one-channel waveform: redo it from the audio and keep it
   r.peaks=null;r._pl=null;peaks(r);r.pv=2;try{const c=await kv(r.lazy);if(c){c.meta={...c.meta,peaks:r.peaks,pv:2};await kv(r.lazy,c)}}catch(e){}}
 function gdTouch(k){const i=gdRecent.indexOf(k);if(i>=0)gdRecent.splice(i,1);gdRecent.push(k)}
 function gdTrim(){
-  const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);if(aud){used.add(aud.o.key);for(const h of aud.h)used.add(h.key)}/* the original being tried against stays loaded, so ✕ plays it straight away */
+  const used=new Set(blocks.map(b=>b.key));if(pv)used.add(pv.k);if(pvWant)used.add(pvWant);if(bk)used.add(bk);for(const k of gdPin)used.add(k);if(aud){used.add(aud.o.key);for(const h of aud.h)used.add(h.key)}/* the original being tried against stays loaded, so ✕ plays it straight away */
   for(const b of blocks){const r=riffs.get(b.key);if(r&&r.lazy&&!r.buf)gdNeed(r)}
   let extra=gdRecent.filter(k=>!used.has(k));
   while(extra.length>GD_KEEP){const k=extra.shift(),r=riffs.get(k);gdRecent.splice(gdRecent.indexOf(k),1);if(r&&r.lazy&&r.buf){r.buf=null;r._pl=null}}
@@ -2839,14 +2874,18 @@ const swapPool=b=>{const o=aud&&aud.id===b.id?aud.o.key:null,all0=(fAct()?shown:
 const swapPick=b=>pool=>pool[wpick(pool,swapPrev(b),bpmOf,recW)],browsePick=pool=>wrand(pool,recW);
 function pfPlan(){clearTimeout(pfT);pfT=setTimeout(pfRun,350)}
 function pfRun(){
-  const t=netTier();if(!t||document.hidden)return;
-  const want=[],lazy=k=>{const r=riffs.get(k);if(r?.lazy&&!r.buf&&!want.includes(r))want.push(r)};
+  const t=netTier();if(document.hidden)return;
+  /* riffs already on the device cost no data, only a quick decode: those load ahead on any connection and further out
+     (dice picks, ±4 either side of the card, and the rows showing in the list); riffs still on Drive follow the network tier */
+  const want=[],lazy=(k,far)=>{const r=riffs.get(k);if(r?.lazy&&!r.buf&&!want.includes(r)&&(gdLocal(r)?true:!far&&t>0))want.push(r)};
+  const st=$('#strip');if(st&&!st.hidden&&st.clientHeight){const R0=st.getBoundingClientRect();for(const el of st.querySelectorAll('.lrow')){const q=el.getBoundingClientRect();if(q.bottom<R0.top)continue;if(q.top>R0.bottom)break;lazy(el.dataset.go,true)}}
   const b=ms.size===1&&blocks.find(x=>x.id===sel);
-  if(b){const q=diceFill(b.id,swapPool(b),swapPick(b),t>1?2:1);q.forEach(lazy);
+  if(b){const q=diceFill(b.id,swapPool(b),swapPick(b),2);q.forEach((k,j)=>lazy(k,j>=(t>1?2:1)));
     const r=riffs.get(q[0]);if(r?.buf&&b.bpm&&!RB.busy&&!RB.queue.length)stretched(r,b.bpm,rsrc({...b,key:q[0]}))}
-  const bp=shown.filter(k=>k!==bk);if(bp.length)diceFill('b',bp,browsePick,t>1?2:1).forEach(lazy);
-  const i=shown.indexOf(bk),w=t>1?3:1;if(i>=0)for(let d=1;d<=w;d++){lazy(shown[i+d]);lazy(shown[i-d])}
-  want.slice(0,8).forEach(r=>gdNeed(r,true));
+  const bp=shown.filter(k=>k!==bk);if(bp.length)diceFill('b',bp,browsePick,2).forEach((k,j)=>lazy(k,j>=(t>1?2:1)));
+  const i=shown.indexOf(bk),w=t>1?3:1;if(i>=0)for(let d=1;d<=4;d++){lazy(shown[i+d],d>w);lazy(shown[i-d],d>w)}
+  const pick=want.slice(0,Math.min(12,GD_KEEP-4));gdPin.clear();pick.forEach(r=>gdPin.add(r.key));pfLoad(pick);
+  setTimeout(hdFill,3000);if(!t)return;
   if(t>1)pfAsk();else if(GD.cfg.pre===true)pfFill();// iPhone: only after a manual yes from the Drive menu
 }
 async function pfFill(){
