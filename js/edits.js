@@ -3,7 +3,7 @@
 /* ---------- edits ---------- */
 function insert(key, idx) {
   const g = key.startsWith('co:') && coParse(key);
-  if (g) return pasteAt(idx ?? blocks.length, g);
+  if (g) return pasteAt(idx ?? blocks.length, coSec(g));
   push();
   const b = { id: nid++, key, reps: 1, locked: false };
   blocks.splice(idx ?? blocks.length, 0, b);

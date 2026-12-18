@@ -714,9 +714,11 @@ const edNew = k => {
     const r = coMake(k);
     if (r)
       toast(
-        r.rec.b.length > 1
-          ? 'Saved these ' + r.rec.b.length + ' riffs together as one collection'
-          : 'Saved ' + r.label + ' as its own riff. The original stays as it is'
+        r.rec.nm
+          ? 'Saved the ' + r.label + ' section'
+          : r.rec.b.length > 1
+            ? 'Saved these ' + r.rec.b.length + ' riffs together as one collection'
+            : 'Saved ' + r.label + ' as its own riff. The original stays as it is'
       );
     return;
   }
@@ -752,8 +754,9 @@ function clipKey(b) {
   if (Math.abs(t - src) >= 0.01) x.bpm = t;
   return 'co:' + coEnc(JSON.stringify([x]));
 }
-function coKey(sb) {
-  if (sb.length < 2) return null;
+/* nm: a section's name, kept on the first clip, so a hearted section shows as "Chorus" in Browse and comes back as that section */
+function coKey(sb, nm) {
+  if (sb.length < (nm ? 1 : 2)) return null;
   return (
     'co:' +
     coEnc(
@@ -767,6 +770,7 @@ function coKey(sb) {
           delete x.sn;
           delete x.note;
           if (!j) delete x.gap;
+          if (!j && nm) x.nm = nm;
           if (x.reps === 1) delete x.reps;
           return x;
         })
@@ -778,12 +782,18 @@ function coParse(k) {
   if (!k.startsWith('co:')) return null;
   try {
     const a = JSON.parse(coDec(k.slice(3)));
-    return Array.isArray(a) && a.length && a.every(x => x && typeof x.key === 'string')
-      ? a.map(x => ({ reps: 1, ...x, locked: false }))
-      : null;
+    if (!(Array.isArray(a) && a.length && a.every(x => x && typeof x.key === 'string'))) return null;
+    const g = a.map(({ nm, ...x }) => ({ reps: 1, ...x, locked: false }));
+    if (typeof a[0].nm === 'string') g.nm = a[0].nm;
+    return g;
   } catch (e) {
     return null;
   }
+}
+/* a hearted section put back on the timeline starts its section again */
+function coSec(g) {
+  if (g.nm && g[0]) g[0].sec = g.nm;
+  return g;
 }
 function coPeaks(r) {
   const g = r.rec.b,
@@ -872,20 +882,23 @@ function coMake(k) {
   for (const x of g) if (x.key.startsWith('ed:')) edMake(x.key);
   if (g.some(x => !riffs.has(x.key))) return null;
   const one = g.length === 1 && g[0],
-    label = one
-      ? riffs.get(one.key).label +
-        ' (' +
-        [
-          one.off || one.cl ? 'cut' : '',
-          Math.abs((one.reps ?? 1) - 1) > 1e-6 ? '×' + r4(one.reps) : '',
-          one.bpm ? fmt(one.bpm) + ' bpm' : ''
-        ]
-          .filter(Boolean)
-          .join(' · ') +
-        ')'
-      : cxLabel(g);
+    label = g.nm
+      ? g.nm
+      : one
+        ? riffs.get(one.key).label +
+          ' (' +
+          [
+            one.off || one.cl ? 'cut' : '',
+            Math.abs((one.reps ?? 1) - 1) > 1e-6 ? '×' + r4(one.reps) : '',
+            one.bpm ? fmt(one.bpm) + ' bpm' : ''
+          ]
+            .filter(Boolean)
+            .join(' · ') +
+          ')'
+        : cxLabel(g);
   r = cxRiff(k, g, label);
   r.co = true;
+  if (g.nm) r.rec.nm = g.nm;
   riffs.set(k, r);
   return r;
 }
@@ -1005,7 +1018,9 @@ function putRiff(k, t, grid) {
   const r = riffs.get(k);
   if (!r) return null;
   const g = k.startsWith('co:')
-      ? (coParse(k) || []).filter(x => riffs.has(x.key)).map(x => ({ ...x, id: nid++ }))
+      ? coSec(coParse(k) || [])
+          .filter(x => riffs.has(x.key))
+          .map(x => ({ ...x, id: nid++ }))
       : [],
     grp = g.length ? g : [{ id: nid++, key: k, reps: 1, locked: false }];
   place(grp, planPlace([], t, grid, r.bpm, rlen(r)), true);
