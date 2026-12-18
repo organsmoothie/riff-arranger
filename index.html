@@ -2240,6 +2240,7 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
  const lk=()=>!!blocks.find(b=>b.id===sel)?.locked,sb0=()=>blocks.find(b=>b.id===sel),blk=()=>sel!=null?'.blk[data-id="'+sel+'"]':'#none';
  const svR=()=>pl.k&&riffs.get(pl.k)||null,pl={},plI=()=>favs.lists.find(l=>/^interludes$/i.test(l.name.trim())),plIn=()=>{const l=plI(),k=q('#sel [data-fav]')?.dataset.fav;return!!(l&&k&&l.keys.includes(k))};/* the Interludes playlist step: adding a riff that's already there does nothing */
  const tgt=s=>s.bp*2<=400?s.bp*2:s.bp/2,near=s=>{const b=sb0();return!!b&&Math.abs(eb(b)-tgt(s))<.5};
+ const CI=n=>()=>{const it=$('#ctx').hidden?null:$('#ctx')._items,k=it?it.findIndex(x=>x&&n.test(x[0].trim())):-1;return k>=0?'#ctx button[data-i="'+k+'"]':'#none'};/* a menu item, by its label, as a step target */
  const P=[
  {name:'Shape',steps:[
   {h:'Select a riff',t:tt('Click the first riff to select it.','Tap the first riff to select it.'),el:[()=>blocks[0]?'.blk[data-id="'+blocks[0].id+'"]':'#tlScroll'],at:'right',prep:()=>{shut();setSel(null);all()},done:{ok:()=>sel!=null}},
@@ -2280,7 +2281,9 @@ function tour(after){if($('#tour'))return;{const ids=!tour.dl&&GD.synced&&naviga
   {h:'Select your locked riffs',t:tt('Click your first locked riff, then Shift+click the last one.','Drag across your locked riffs to select them.'),el:['#lane'],prep:()=>{if(TOUCH()&&opt.tmode!=='sel')setTMode('sel');setSel(null);all()},done:{ok:()=>{const k=blocks.filter(b=>b.locked);return k.length>0&&k.every(b=>ms.has(b.id))&&!down}}},
   {h:'Make a section',t:tt('Click + Section and name it.','Tap + Section and name it.'),el:['#secLane [data-addsec]','#askDlg'],prep:()=>{const k=blocks.filter(b=>b.locked);if(k.length&&!k.every(b=>ms.has(b.id))){const a=blocks.indexOf(k[0]),z=blocks.indexOf(k.at(-1));ms=new Set(blocks.slice(a,z+1).map(b=>b.id));sel=k.at(-1).id;all()}},done:{ok:()=>secSpans().length>0&&$('#askDlg').hidden}},
   {h:'The big dice',t:'Fills out the rest of the song. Locked riffs stay.',el:['#go','#rndPop'],prep:()=>{shut();setTMode('move')},done:{click:'#go'}},
-  {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}}]}];
+  {h:'Songs',t:'Save or share your track here, after the tour.',el:['.top .sbh','#songBar','#songTog'],prep:shut,done:{click:'#songTog'}},
+  {h:'Google Drive',t:tt('The band\'s riffs come from Google Drive. Click it any time to check for new ones. Press → to go on.','The band\'s riffs come from Google Drive. Tap it any time to check for new ones. Tap → to go on.'),el:['#gdBtn'],prep:()=>{shut();songsShut()},done:{}},
+  {h:'Export your track',t:tt('Click ⋯, then Export audio (MP3). The tempo map (MIDI) for your DAW is in there too.','Tap ⋯, then Export audio (MP3). The tempo map (MIDI) for your DAW is in there too.'),el:['#expBtn',CI(/^Export audio/),CI(/^Export tempo map/),'#wavBtn','#mapBtn'],fl:1,prep:()=>{shut();songsShut()},done:{click:'#wavBtn'}}]}];
  const LOOP=new Set(['Shape']);/* parts on one riff: it slides left and play loops it */
  const TABS={Shape:'#tabR'};/* light the tab name so it's clear which box you're in */
  const flat=[];P.forEach((p,pi)=>p.steps.forEach((s,si)=>flat.push({...s,el:TABS[p.name]?[TABS[p.name],...s.el]:s.el,box:s.box||(TABS[p.name]?'#pane':null),pi,si})));/* Riffs and Browse steps light the whole box; the things to press get a ring */
