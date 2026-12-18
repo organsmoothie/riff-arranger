@@ -1191,16 +1191,19 @@ function pvSrc(r){const c=ac();const src=c.createBufferSource();const L=rlen(r);
   src.buffer=bf;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(L,bf.duration);src.connect(c.destination);return src}
 /* Kontakt-style head start: the first second and a half of every riff on the device is kept as plain PCM (no decoding),
    so a preview starts at once from that while the whole recording decodes, then the full riff takes over at the same spot */
-const HD={m:new Map(),have:new Set(),len:1.5};
+const HD={m:new Map(),b:new Map(),have:new Set(),miss:new Set(),len:1.5};// m: heads as 16-bit PCM (~290 KB each, 48 kept); b: the few turned into playable buffers
 const hdId=r=>r?.lazy?.startsWith('gd:')?r.lazy.slice(3):null,hdTag=id=>GD.cfg?.seen?.[id]?.s||'';
-async function headGet(r){const id=hdId(r);if(!id)return null;if(HD.m.has(id)){const b=HD.m.get(id);HD.m.delete(id);HD.m.set(id,b);return b}
-  let h=null;try{h=await kv('gdh:'+id)}catch(e){}if(!h||h.m!==hdTag(id))return null;HD.have.add(id);
-  const c=ac(),b=c.createBuffer(h.ch.length,h.ch[0].length,h.sr);h.ch.forEach((x,i)=>{const f=b.getChannelData(i);for(let j=0;j<x.length;j++)f[j]=x[j]/32767});hdMem(id,b);return b}
-function hdMem(id,b){HD.m.set(id,b);while(HD.m.size>64)HD.m.delete(HD.m.keys().next().value)}// ~64 heads in memory, a few MB
+async function headGet(r){const id=hdId(r);if(!id)return null;if(!HD.m.has(id)){if(HD.miss.has(id))return null;let h=null;try{h=await kv('gdh:'+id)}catch(e){}
+  if(!h||h.m!==hdTag(id)){HD.miss.add(id);return null}HD.have.add(id);hdMem(id,h)}return hdBuf(id)}
+function hdMem(id,h){HD.m.delete(id);HD.m.set(id,h);while(HD.m.size>48)HD.m.delete(HD.m.keys().next().value)}// ~48 heads in memory, about 14 MB
+/* a head as a playable buffer, made on demand (about a millisecond), so timeline playback can use it straight away */
+function hdBuf(id){if(HD.b.has(id))return HD.b.get(id);const h=HD.m.get(id);if(!h)return null;hdMem(id,h);
+  const b=ac().createBuffer(h.ch.length,h.ch[0].length,h.sr);h.ch.forEach((x,i)=>{const f=b.getChannelData(i);for(let j=0;j<x.length;j++)f[j]=x[j]/32767});
+  HD.b.set(id,b);while(HD.b.size>12)HD.b.delete(HD.b.keys().next().value);return b}
 async function headSave(r,buf){const id=hdId(r);if(!id||HD.have.has(id))return;HD.have.add(id);const n=Math.min(buf.length,Math.ceil(buf.sampleRate*HD.len)),ch=[];
   const c=ac(),b=c.createBuffer(buf.numberOfChannels,n,buf.sampleRate);
   for(let i=0;i<buf.numberOfChannels;i++){const f=buf.getChannelData(i).subarray(0,n),x=new Int16Array(n);for(let j=0;j<n;j++)x[j]=Math.max(-1,Math.min(1,f[j]))*32767;ch.push(x);b.copyToChannel(f,i)}
-  hdMem(id,b);try{await kv('gdh:'+id,{m:hdTag(id),sr:buf.sampleRate,ch})}catch(e){HD.have.delete(id)}}
+  const h={m:hdTag(id),sr:buf.sampleRate,ch};HD.miss.delete(id);hdMem(id,h);HD.b.set(id,b);try{await kv('gdh:'+id,h)}catch(e){HD.have.delete(id)}}
 /* builds the missing heads in the background, one riff at a time, only while nothing is playing (once per device; new riffs get theirs when they first decode) */
 async function hdFill(){if(hdFill.on)return;hdFill.on=true;const sl=ms=>new Promise(ok=>setTimeout(ok,ms));
   try{if(!hdFill.k){hdFill.k=1;for(const k of await idbKeys('gdh:'))HD.have.add(k.slice(4))}
@@ -1575,7 +1578,7 @@ function stop(){
   setPlayBtn(false);setPartBtn();renderTL();zvPh(-1);
 }
 /* one plain clip's audio from t0 (song seconds), its loop pieces tagged k (or the container piece kc) */
-function schedAudio(c,b,t0,from,at,to,srcs,kc,ring){const r=riffs.get(b.key),abuf=r&&(b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf);if(!abuf)return;
+function schedAudio(c,b,t0,from,at,to,srcs,kc,ring){const r=riffs.get(b.key),abuf=r&&((b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf)||(!r.buf&&(!b.bpm||Math.abs(b.bpm-rsrc(b))<.01)&&HD.m.has(hdId(r))?hdBuf(hdId(r)):null));if(!abuf)return;
   const RB=per(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
   for(let k=0;p<NB-1e-6;k++){const pc=(h0+p)%CL,q=(o0+pc)%RB,len=Math.min(RB-q,CL-pc,NB-p),tA=bTime(b,p),s0=t0+tA,L=bTime(b,p+len)-tA;p+=len;
     if(s0>=to-1e-6)return;if(s0+L<=from+1e-6)continue;
@@ -1584,14 +1587,14 @@ function schedAudio(c,b,t0,from,at,to,srcs,kc,ring){const r=riffs.get(b.key),abu
     const rg=ring&&p>=NB-1e-6,d=rg?abuf.duration-bo-off:Math.min(L-off,abuf.duration-bo-off);
     if(off>0||bo>0){g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(1,when+.004)}
     if(!rg){g.gain.setValueAtTime(1,Math.max(when,when+d-.012));g.gain.linearRampToValueAtTime(0,when+d)}
-    src.start(when,bo+off,d);srcs.push({n:src,id:b.id,k:kc??k})}}
+    src.start(when,bo+off,d);srcs.push({n:src,id:b.id,k:kc??k,hd:r.buf?0:1,g})}}
 function schedule(from,at,to=Infinity,c=ac(),noClick=false){
   const srcs=[],map=[],{L}=layout();let t=0;
   const tick=(bt,acc,id,k)=>{const o=c.createOscillator(),g=c.createGain(),w=at+bt-from;
     o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(acc?.32:.18,w);g.gain.exponentialRampToValueAtTime(.001,w+.05);
     o.connect(g).connect(c.destination);o.start(w);o.stop(w+.06);srcs.push({n:o,id,k})};
   outer:for(let i=0;i<blocks.length;i++){
-    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),box=cx(r),lv=box&&!b.muted?leafClips(b):null,abuf=b.muted||box?null:b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf;
+    const b=blocks[i],r=riffs.get(b.key),L0=segLen(b),box=cx(r),lv=box&&!b.muted?leafClips(b):null,abuf=b.muted||box?null:(b.bpm?stretched(r,b.bpm,rsrc(b)):r.buf)||(!r.buf&&(!b.bpm||Math.abs(b.bpm-rsrc(b))<.01)&&HD.m.has(hdId(r))?hdBuf(hdId(r)):null);/* not decoded yet: its first 1.5 s plays from the head, and the whole riff takes over when it lands (replan) */
     if(b.gap&&opt.click&&!noClick){const gb=60/gapTempo(i),g0=L[i].t-b.gap*gb;for(let n=0;n<b.gap-1e-6;n++){const bt=g0+n*gb;if(bt>=to-1e-6)break outer;if(bt>=from-1e-4)tick(bt,n%4===0,b.id,-2)}}
     const t0=L[i].t,RB=per(b),CL=clen(b),NB=nbt(b),o0=boff(b),h0=cph(b);let p=0;
     for(let k=0;p<NB-1e-6;k++){
@@ -1607,7 +1610,7 @@ function schedule(from,at,to=Infinity,c=ac(),noClick=false){
         const d=ring?abuf.duration-bo-off:Math.min(L-off,abuf.duration-bo-off);
         if(off>0||bo>0){g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(1,when+.004)}
         if(!ring){g.gain.setValueAtTime(1,Math.max(when,when+d-.012));g.gain.linearRampToValueAtTime(0,when+d)}
-        src.start(when,bo+off,d);srcs.push({n:src,id:b.id,k});
+        src.start(when,bo+off,d);srcs.push({n:src,id:b.id,k,hd:r.buf?0:1,g});
       }
       if(opt.click&&!noClick)for(let n=Math.ceil(q-1e-6);n<q+len-1e-6;n++){const bt=t0+bTime(b,pb+n-q);if(bt<from-1e-4)continue;tick(bt,n%4===0,b.id,k)}
     }
@@ -1657,6 +1660,9 @@ function replan(){
   const r=nb&&riffs.get(nb.key);
   const okSeg=()=>{if(seg.pb==null)return false;const RB=per(nb),CL=clen(nb),p=seg.pb,pc=(cph(nb)+p)%CL,q=(boff(nb)+pc)%RB,lb=Math.min(RB-q,CL-pc,nbt(nb)-p),tA=bTime(nb,p),len=bTime(nb,p+lb)-tA;return Math.abs(segLen(nb)-seg.SL)<1e-6&&Math.abs(q-seg.q)<1e-4&&Math.abs(len-seg.L)<1e-6&&Math.abs(tA-seg.rel)<1e-6};
   if(!seg||!nb||seg.rel==null||!okSeg()){const t=Math.min(pos,songLen());play.noCount=true;play(t);return}
+  if(playing.srcs.some(x=>x.hd&&x.id===seg.id&&x.k===seg.k)){/* the riff playing from its head has decoded: hand over to the whole riff at the same spot */
+    const t=now+.02,from=pos+.02;for(const x of playing.srcs){try{if(x.g&&x.hd){x.g.gain.cancelScheduledValues(now);x.g.gain.setValueAtTime(x.g.gain.value,now);x.g.gain.linearRampToValueAtTime(0,t+.004)}x.n.stop(x.hd?t+.005:now)}catch(e){}}
+    const sc=schedule(from,t);Object.assign(playing,{t0:t,from,srcs:sc.srcs,map:sc.map,end:sc.end,sig:sig()});return}
   const off=pos-seg.s0,ns0=startOf(nb.id)+seg.rel,next=ns0+seg.L,at=now+(seg.L-off);
   const keep=[];for(const x of playing.srcs){if(x.id===seg.id&&x.k===seg.k)keep.push(x);else{try{x.n.stop()}catch(e){}}}
   const sc=schedule(next,at);
@@ -2918,6 +2924,7 @@ function pfRun(){
     const r=riffs.get(q[0]);if(r?.buf&&b.bpm&&!RB.busy&&!RB.queue.length)stretched(r,b.bpm,rsrc({...b,key:q[0]}))}
   const bp=shown.filter(k=>k!==bk);if(bp.length)diceFill('b',bp,browsePick,2).forEach((k,j)=>lazy(k,j>=(t>1?2:1)));
   const i=shown.indexOf(bk),w=t>1?3:1;if(i>=0)for(let d=1;d<=4;d++){lazy(shown[i+d],d>w);lazy(shown[i-d],d>w)}
+  for(const r of want.slice(0,24))headGet(r);for(const k of usedKeys()){const r=riffs.get(k);if(r&&!r.buf&&!cx(r))headGet(r)}
   const pick=want.slice(0,Math.min(12,GD_KEEP-4));gdPin.clear();pick.forEach(r=>gdPin.add(r.key));pfLoad(pick);
   setTimeout(hdFill,3000);if(!t)return;
   if(t>1)pfAsk();else if(GD.cfg.pre===true)pfFill();// iPhone: only after a manual yes from the Drive menu
