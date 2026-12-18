@@ -759,7 +759,7 @@ function renderTL(lite){
   if(!lite)$('#lane').innerHTML=h;$('#ruler').innerHTML=rh;renderSecs();
   $('#undoB').disabled=$('#undo2').disabled=!undo.length;$('#redoB').disabled=$('#redo2').disabled=!redo.length;
   $('#tlInner').style.width=(end*pps+160)+'px';if(!lite)$('#zoom').min=minPps();
-  $('#empty').style.display=blocks.length?'none':'grid';{const a=$('#addEnd');a.hidden=!blocks.length;a.style.left=(end*pps+10)+'px'}
+  $('#empty').style.display=blocks.length?'none':'grid';{const a=$('#addEnd');a.hidden=false;a.style.left=(blocks.length?end*pps+10:10)+'px'}
   const nb=Math.round(endBeat/4*100)/100;
   $('#total').textContent=blocks.length?`${blocks.length} riff${blocks.length>1?'s':''} · ${nb} bars · ${mmss(end)} · ${tempoChanges()} tempo change${tempoChanges()===1?'':'s'}`:'';
   if(!playing){$('#ph').style.left=Math.min(cursor,end)*pps+'px';lcd(Math.min(cursor,end))}
@@ -1164,7 +1164,7 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;if(lkAny(selBlocks()))retur
   push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
-const addRiff=k=>{const g=putRiff(k,phNow(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save();return g};
+const addRiff=k=>{const g=putRiff(k,songLen(),opt.grid);/* always right after the last riff (the start of an empty timeline) */if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save();return g};
 
 function songsShut(){if(opt.songsOpen){songShow(false);renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
