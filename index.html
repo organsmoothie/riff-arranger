@@ -1164,7 +1164,7 @@ function swapIn(k){if(!ms.size||!riffs.has(k))return;if(lkAny(selBlocks()))retur
   push();selBlocks().forEach(b=>{b.key=k;delete b.bpm;delete b.cl;delete b.off;delete b.ph;delete b.src});stopPv();bk=old;all();save();// every clip is its own copy: swapping (even the same riff) drops in a fresh, whole take of it
   const nm=x=>{const r=riffs.get(x);return r.label+' ('+(r.noBpm?'?':fmt(r.bpm))+')'};toast('Swapped: '+nm(k)+' in, '+nm(old)+' back in the browser')}
 // + in Browse (and Enter / double-click): drop the riff at the playhead, on the grid; the playhead then moves to its end so repeated adds line up
-const addRiff=k=>{const g=putRiff(k,songLen(),opt.grid);/* always right after the last riff (the start of an empty timeline) */if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save();return g};
+const addRiff=k=>{const g=putRiff(k,songLen(),opt.grid);/* always right after the last riff (the start of an empty timeline) */if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}all();save();zoomAdd(g);return g};
 
 function songsShut(){if(opt.songsOpen){songShow(false);renderSongs();save()}}// picking a riff or opening Riffs / Browse folds the song list away
 const sheet={open(){},quiet:false,tap:false};// tap: the last touch was a quick tap (not a hold or a drag), the only thing that pops the sheet open
@@ -1659,6 +1659,9 @@ $('#zoom').oninput=e=>{const sc=$('#tlScroll'),t=(sc.scrollLeft+sc.clientWidth/2
 const fitPps=()=>{const tot=songLen(),ph=matchMedia(PHONE).matches;return tot?Math.min(160,Math.max(1,($('#tlScroll').clientWidth-(ph?70:100))*($('#tour')?(fitPps.k||(ph?.42:.5)):1)/tot)):pps};/* during the tour on a computer the song fits the left half, so the tour box sits to the right of the riffs */// long songs on a phone go below the old floor of 6 so the whole song still fits
 /* Zoom holds still while you edit, so ×2 length or ×2 tempo shows as the riff growing/shrinking (like the tour). It refits fully on Fit, a song load, a new roll or the first riffs; otherwise a longer song runs past the right edge and scrolls, like a DAW. */
 function autoZoom(){$('#fit').classList.toggle('on',opt.autoFit!==false);const L=songLen();if(opt.autoFit===false){autoZoom.L=L;return}const f=fitPps(),hard=autoZoom.hard||!autoZoom.L||$('#tour');autoZoom.hard=0;autoZoom.L=L;const np=hard?f:pps;if(Math.abs(np-pps)>1e-6){pps=np;$('#zoom').min=minPps();$('#zoom').value=pps;$('#tlScroll').scrollLeft=0}}
+function zoomAdd(g){if(!g?.length||$('#tour'))return;requestAnimationFrame(()=>{const Ls=layout().L,a=Ls[blocks.indexOf(g[0])],z=Ls[blocks.indexOf(g.at(-1))];if(!a||!z)return;const sc=$('#tlScroll'),len=z.t+z.len-a.t;if(!(len>0))return;
+  pps=Math.min(160,Math.max(1,(sc.clientWidth-30-70)/len));opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').min=minPps();$('#zoom').value=pps;renderTL();
+  sc.scrollLeft+=inner.getBoundingClientRect().left+a.t*pps-(sc.getBoundingClientRect().left+30);save()})}/* after an add: the new riff and the + after it fill the timeline */
 function zoomRiff(id){const i=blocks.findIndex(b=>b.id===id),L=layout().L[i];if(!L)return;const sc=$('#tlScroll');
   pps=Math.min(160,Math.max(6,(sc.clientWidth-60)/L.len));opt.autoFit=false;$('#fit').classList.remove('on');$('#zoom').value=pps;renderTL();
   sc.scrollLeft+=inner.getBoundingClientRect().left+L.t*pps-(sc.getBoundingClientRect().left+30);save()}
@@ -1767,8 +1770,8 @@ const lane=$('#lane'),inner=$('#tlInner'),ins=$('#ins');
 function addEndOpen(){/* + after the last riff: adds a riff at the end straight away (the Browse card's riff, else the first in the list) and selects it. While it stays selected it's a fresh clip (freshId): ‹ ›, the dice and list picks change it in place, no ✓ / ✕ try step */
   audRevert();const k=shown.find(x=>riffs.has(x))||[...riffs.keys()].find(x=>!x.startsWith('co:'));/* the first riff of the list as it's filtered now (Riff 1 with no filter) */if(!k)return;stopPv();
   const g=putRiff(k,songLen(),opt.grid);if(!g)return;const b=g.at(-1);if(!playing){const L=layout().L[blocks.indexOf(b)];if(L)cursor=L.t+L.len}
-  setSel(b.id);ms=new Set(g.map(x=>x.id));freshId=g.length===1?b.id:null;opt.flt=true;setTab();all();save();buzz(15);
-  if(matchMedia(PHONE).matches)$('#pane').classList.add('open');requestAnimationFrame(()=>{qShow(true);$('#strip .lrow.cur')?.scrollIntoView({block:'nearest'})});/* magnifier lit, list open with the new riff marked: pick from it */const sc=$('#tlScroll');sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})}
+  setSel(b.id);ms=new Set(g.map(x=>x.id));freshId=g.length===1?b.id:null;opt.flt=true;setTab();all();save();buzz(15);zoomAdd(g);
+  if(matchMedia(PHONE).matches)$('#pane').classList.add('open');requestAnimationFrame(()=>{qShow(true);$('#strip .lrow.cur')?.scrollIntoView({block:'nearest'})});/* magnifier lit, list open with the new riff marked: pick from it */const sc=$('#tlScroll');if($('#tour'))sc&&sc.scrollTo({left:sc.scrollWidth,behavior:'smooth'})}
 $('#addEnd').onclick=addEndOpen;
 let dTap=null;// double-tap on a phone: a riff zooms to fit it, empty timeline fits the song
 lane.addEventListener('click',e=>{const el=e.target.closest('.blk'),tp=lastPT!=='mouse',now=Date.now(),dt=tp&&dTap&&now-dTap.t<350&&Math.hypot(e.clientX-dTap.x,e.clientY-dTap.y)<30;// by finger position: the first tap may scroll the timeline
