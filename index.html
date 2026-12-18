@@ -2861,10 +2861,10 @@ function pfAsk(){
   const neu=pfMissing().filter(id=>!pfOkd(id));
   if(neu.length&&!pfAsked&&GD.synced&&!GD.busy&&$('#askDlg').hidden&&!$('#tour')){pfAsked=true;// at most once each time the app opens
     const first=GD.cfg.pre!==true,n=neu.length,sz=pfSize(neu),pl=n===1?'':'s';
-    choiceBox(first?'Save riffs on this device?':'New riffs on Drive',
+    choiceBox(first?'Download riffs on this device?':'New riffs on Drive',
       first?n+' riff'+pl+(sz?', '+sz:'')+'. Saved riffs start instantly, even offline. Downloads only on Wi-Fi, in the background, and you can pause from the Drive menu.'
            :n+' new or changed riff'+pl+(sz?', '+sz:'')+'. Download them so they start instantly?',
-      first?'Save them':'Download','Not now',
+      first?'Download them':'Download','Not now',
       ()=>{GD.cfg.pre=true;pfOk(neu);pfFill()},
       ()=>{if(first){GD.cfg.pre=false;gdSave();toast('Riffs load when you play them. Drive menu can save them later')}});
     return}
@@ -3007,7 +3007,7 @@ gdBtn.onclick=e=>{const r=gdBtn.getBoundingClientRect();gdBtn.dispatchEvent(new 
 gdBtn.addEventListener('contextmenu',e=>{e.preventDefault();
   const f=GD.cfg.folders,items=[];
   if(gdWeb&&(GD.cfg.clientId||gdKey())){if(f.length)items.push(['Check Drive now','',()=>gdSync(true)]);{const [n,m]=pfCount(),mi=pfMissing(),no=mi.filter(id=>!pfOkd(id));if(m&&netTier()>0){const wf=netTier()<2?' on Wi-Fi':'';
-  if(GD.cfg.pre!==true&&mi.length)items.push(['Save riffs on this device'+wf+' ('+mi.length+(pfSize(mi)?', '+pfSize(mi):'')+')','',()=>{GD.cfg.pre=true;pfOk(mi);pfFill();toast('Saving riffs in the background')}]);
+  if(GD.cfg.pre!==true&&mi.length)items.push(['Download riffs on this device'+wf+' ('+mi.length+(pfSize(mi)?', '+pfSize(mi):'')+')','',()=>{GD.cfg.pre=true;pfOk(mi);pfFill();toast('Saving riffs in the background')}]);
   else if(GD.cfg.pre===true&&no.length)items.push(['Download '+no.length+' new riff'+(no.length>1?'s':'')+wf+(pfSize(no)?' ('+pfSize(no)+')':''),'',()=>{pfOk(no);pfFill();toast('Downloading in the background')}]);
   if(GD.cfg.pre===true&&mi.length>no.length)items.push(['Pause saving riffs ('+n+'/'+m+' saved)','',()=>{GD.cfg.pre=false;gdSave();toast('Paused. Riffs load when you play them')}]);
   if(!mi.length)items.push(['All '+m+' riffs saved on this device','',()=>{}])}const cl=pfClearable();if(cl.length)items.push(['Clear downloaded riffs ('+cl.length+(pfSize(cl)?', '+pfSize(cl):'')+')','',()=>confirmBox('Clear downloaded riffs?',cl.length+' riff'+(cl.length>1?'s':'')+(pfSize(cl)?', '+pfSize(cl):'')+' come off this device. They stay in the Browse list and download again when you play them. Riffs in the current song are kept. Saving all riffs is turned off until you turn it on again.','Clear',pfClear)])}items.push(['Add a Drive folder','',gdAddFolder])}
